@@ -64,6 +64,7 @@ body { background: var(--m-zemin); color: var(--m-yazi); font-size: 20px; overfl
 .gv h3 { font-size: 40px; font-weight: 700; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gv p { font-size: 22px; color: var(--m-soluk); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gv p i { font-style: normal; font-weight: 600; color: var(--m-yazi); margin-left: 8px; }
+.gv p.nt { font-size: 19px; margin-top: 2px; }
 .pr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .pc { display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 999px; font-size: 22px; font-weight: 600; border: 2px solid var(--m-cizgi); color: var(--m-soluk); white-space: nowrap; }
 .pc .i { width: 20px; height: 20px; }

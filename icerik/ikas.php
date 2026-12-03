@@ -61,6 +61,31 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     } elseif ($e === 'urun_sil') {
       $pdo->prepare('DELETE FROM ikas_urun_esleme WHERE id = ?')->execute([(int)($_POST['id'] ?? 0)]);
       $m = 'Eşleme silindi.';
+    } elseif ($e === 'kural_kaydet') {
+      $anahtar = implode(', ', ikas_liste_ayir(mb_substr((string)($_POST['anahtar'] ?? ''), 0, 255)));
+      $parcalar = implode(', ', ikas_liste_ayir(mb_substr((string)($_POST['parcalar'] ?? ''), 0, 255)));
+      if ($anahtar === '' || $parcalar === '') throw new RuntimeException('Anahtar kelime ve parça boş olamaz.');
+      $id = (int)($_POST['id'] ?? 0);
+      if ($id > 0) $pdo->prepare('UPDATE ikas_parca_kural SET anahtar = ?, parcalar = ? WHERE id = ?')->execute([$anahtar, $parcalar, $id]);
+      else $pdo->prepare('INSERT INTO ikas_parca_kural (anahtar, parcalar, sira) VALUES (?,?,(SELECT COALESCE(MAX(s),0) + 10 FROM (SELECT sira AS s FROM ikas_parca_kural) t))')->execute([$anahtar, $parcalar]);
+      $m = 'Parça kuralı kaydedildi (yeni çekmelerde geçerli; mevcut siparişler için "yeniden uygula").';
+    } elseif ($e === 'kural_sil') {
+      $pdo->prepare('DELETE FROM ikas_parca_kural WHERE id = ?')->execute([(int)($_POST['id'] ?? 0)]);
+      $m = 'Parça kuralı silindi.';
+    } elseif ($e === 'parca_son') {
+      ikas_ayar_yaz('parca_son', trim(mb_substr((string)($_POST['parca_son'] ?? ''), 0, 60)));
+      $m = 'Sondaki parça kaydedildi.';
+    } elseif ($e === 'kural_uygula') {
+      // yalniz ham ikas verisinden; elle degisen alanlara ve ustlenilmis/tamamlanmis parcali siparislere dokunmaz (ikas_siparis_isle)
+      $ids = $pdo->query('SELECT DISTINCT ikas_order_id FROM ikas_siparis_satir WHERE uretim_gerekir = 1 AND iptal = 0')->fetchAll(PDO::FETCH_COLUMN);
+      $in = $ids ? implode(',', array_fill(0, count($ids), '?')) : "''";
+      $st = $pdo->prepare("SELECT json FROM ikas_siparis_ham WHERE ikas_order_id IN ($in)");
+      $st->execute(array_values($ids));
+      $liste = [];
+      foreach ($st->fetchAll() as $r) { $j = json_decode((string)$r['json'], true); if (is_array($j)) $liste[] = $j; }
+      $r = $liste ? ikas_esitle($pdo, $liste) : ['sayac' => ikas_sayac_bos(), 'hata' => 0, 'siparis' => 0, 'ilk_hata' => ''];
+      $m = 'Kurallar uygulandı: ' . $r['siparis'] . ' ham sipariş tarandı, ' . $r['sayac']['guncel'] . ' sipariş güncellendi, ' . $r['sayac']['ayni'] . ' değişmedi, ' . $r['sayac']['eslesmedi'] . ' eşleşmeyen kaldı'
+         . (count($ids) > $r['siparis'] ? ' (' . (count($ids) - $r['siparis']) . ' siparişin ham verisi yok, atlandı)' : '') . ($r['hata'] ? ' — ' . $r['hata'] . ' HATA: ' . $r['ilk_hata'] : '') . '.';
     } elseif ($e === 'alan_kaydet') {
       $ad = trim(mb_substr((string)($_POST['secenek_adi'] ?? ''), 0, 120));
       $alan = (string)($_POST['alan'] ?? '');
@@ -86,6 +111,8 @@ $eslesmeyen = $pdo->query("SELECT urun_id, urun_sku, urun_ad, COUNT(*) adet, MAX
 $sablonlar = $pdo->query('SELECT id, urun_tipi FROM urun_sablonlari WHERE aktif = 1 ORDER BY sira, id')->fetchAll();
 $urunEsleme = $pdo->query('SELECT e.*, s.urun_tipi FROM ikas_urun_esleme e LEFT JOIN urun_sablonlari s ON s.id = e.urun_sablon_id ORDER BY e.sira, e.id')->fetchAll();
 $alanEsleme = $pdo->query('SELECT * FROM ikas_alan_esleme ORDER BY id')->fetchAll();
+$kurallar = ikas_parca_kurallari($pdo);
+$parcaSon = (string)ikas_ayar('parca_son', 'Ambalaj');
 $siparisler = $pdo->query("SELECT x.ikas_order_id, x.siparis_no_ikas, x.urun_ad, x.eslesti, x.uretim_gerekir, x.iptal, x.ikas_guncelleme, x.son_cekim,
     s.id sid, s.siparis_no, s.musteri_adi, s.etkinlik_tarihi, d.ad durum
   FROM ikas_siparis_satir x LEFT JOIN siparisler s ON s.id = x.siparis_id LEFT JOIN durumlar d ON d.id = s.durum_id
@@ -177,6 +204,44 @@ ky_ui_baslat('ikas siparişleri', 'urun', ['alt_aktif' => 'ikas-siparis']);
 <?php if ($s['iptal']): ?><span class="cip cip--gec">iptal</span><?php endif; ?>
     </div>
 <?php endforeach; ?>
+  </section>
+
+  <section class="ik-kutu">
+    <h2>Parça kuralları (ürün adından)</h2>
+    <p>Açık ürün eşlemesi yoksa ürünün <b>adındaki</b> anahtar kelimelerden parça listesi çıkarılır. Kelime başında eşleşir ve büyük/küçük harf, Türkçe karakter, kesme işareti önemsizdir (“gül” → “gülü”, “annegülü” içinde değil; “anne gülü” varken “gül” ayrıca saymaz). Parçalar bu tablodaki sırayla dizilir, aynı parça bir kez olur. Hiç kural tutmazsa ürün “eşleşmedi” kalır. “Ekstra Çikolata”, “Sunumluk Modeli” gibi seçenekler parça eklemez, yalnız notta görünür.</p>
+<?php foreach ($kurallar as $k): ?>
+    <form method="post" class="ik-form">
+      <?= csrf_field() ?><input type="hidden" name="eylem" value="kural_kaydet"><input type="hidden" name="id" value="<?= (int)$k['id'] ?>">
+      <div class="ik-izgara">
+        <div><label for="ka<?= (int)$k['id'] ?>">Anahtar kelimeler (virgülle)</label><input id="ka<?= (int)$k['id'] ?>" type="text" name="anahtar" required maxlength="255" value="<?= ky_e($k['anahtar']) ?>"></div>
+        <div><label for="kp<?= (int)$k['id'] ?>">Parçalar (virgülle, sıra korunur)</label><input id="kp<?= (int)$k['id'] ?>" type="text" name="parcalar" required maxlength="255" value="<?= ky_e($k['parcalar']) ?>"></div>
+      </div>
+      <div style="display:flex;gap:var(--b2);margin-top:var(--b2)">
+        <button class="dg dg--yumusak dg--kucuk" type="submit">Kaydet</button>
+        <button class="dg dg--sade dg--kucuk" type="submit" name="eylem" value="kural_sil" formnovalidate onclick="return confirm('Bu kural silinsin mi?')">Sil</button>
+      </div>
+    </form>
+<?php endforeach; ?>
+    <form method="post" class="ik-form">
+      <?= csrf_field() ?><input type="hidden" name="eylem" value="kural_kaydet">
+      <div class="ik-izgara">
+        <div><label for="kya">Yeni kural: anahtar kelimeler</label><input id="kya" type="text" name="anahtar" required maxlength="255" placeholder="örn. mum, fener"></div>
+        <div><label for="kyp">Parçalar</label><input id="kyp" type="text" name="parcalar" required maxlength="255" placeholder="örn. Mum"></div>
+      </div>
+      <button class="dg dg--yumusak dg--kucuk" type="submit" style="margin-top:var(--b2)">Kural ekle</button>
+    </form>
+    <form method="post" class="ik-form">
+      <?= csrf_field() ?><input type="hidden" name="eylem" value="parca_son">
+      <div class="ik-izgara" style="align-items:end">
+        <div><label for="ps">Her üretim siparişinin sonuna eklenen parça (boş = ekleme)</label><input id="ps" type="text" name="parca_son" maxlength="60" value="<?= ky_e($parcaSon) ?>"></div>
+        <div><button class="dg dg--yumusak dg--kucuk" type="submit">Kaydet</button></div>
+      </div>
+    </form>
+    <form method="post" class="ik-form">
+      <?= csrf_field() ?><input type="hidden" name="eylem" value="kural_uygula">
+      <p class="ik-not">Kayıtlı ham ikas verisinden yeniden hesaplar (ikas’a istek yok). Elle değiştirilmiş alanlara ve parçası üstlenilmiş / tamamlanmış siparişlere dokunmaz; yalnız henüz işlem görmemiş siparişlerin parça listesi yenilenir.</p>
+      <button class="dg dg--ana dg--kucuk" type="submit" onclick="return confirm('Kurallar mevcut siparişlere yeniden uygulansın mı?')">Kuralları mevcut siparişlere yeniden uygula</button>
+    </form>
   </section>
 
   <section class="ik-kutu">

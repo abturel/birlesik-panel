@@ -182,6 +182,7 @@ function ikas_zaman_sql($v): ?string { $ms = ikas_zaman_ms($v); return $ms ? dat
 /* ---------- Eslemeler ---------- */
 /** Turkce duyarsiz karsilastirma anahtari. */
 function ikas_norm(string $s): string {
+  $s = str_replace(["'", '’', '‘', '`', '´'], '', $s); // 101'li = 101’li = 101li
   $s = strtr($s, ['İ' => 'i', 'I' => 'ı']);
   $s = mb_strtolower($s, 'UTF-8');
   $s = strtr($s, ['ı' => 'i', 'ğ' => 'g', 'ü' => 'u', 'ş' => 's', 'ö' => 'o', 'ç' => 'c', 'â' => 'a', 'î' => 'i', 'û' => 'u']);
@@ -230,6 +231,63 @@ function ikas_adimlar_baslat(PDO $pdo, string $urunTipi): string {
   return json_encode((object)$a, JSON_UNESCAPED_UNICODE);
 }
 
+/* ---------- Urun adindan parca cikarma (kural motoru) ---------- */
+/** @return array<int,array{id:int,anahtar:string,parcalar:string,sira:int}> */
+function ikas_parca_kurallari(PDO $pdo): array {
+  return $pdo->query('SELECT id, anahtar, parcalar, sira FROM ikas_parca_kural ORDER BY sira, id')->fetchAll();
+}
+/** "a, b ,c" -> ['a','b','c'] (bos/yinelenen atilir). */
+function ikas_liste_ayir(string $s): array {
+  $o = [];
+  foreach (explode(',', $s) as $x) { $x = trim(preg_replace('/\s+/u', ' ', $x)); if ($x !== '' && !in_array($x, $o, true)) $o[] = $x; }
+  return $o;
+}
+/**
+ * Urun adindan parca listesi. Anahtar kelime, kelime BASINDA eslesir ("gul" -> "gulu"; "annegulu" icinde degil).
+ * En uzun anahtar once tuketilir: "anne gulu" eslesince ayni yerde "gul" (Buket) tetiklenmez. Cikti sirasi kural satir sirasi,
+ * ayni parca bir kez; sonda ayar 'parca_son' (varsayilan Ambalaj). Hic kural tutmazsa null.
+ * @return ?array<int,string>
+ */
+function ikas_parca_cikar(PDO $pdo, string $ad): ?array {
+  $kurallar = ikas_parca_kurallari($pdo);
+  $anahtarlar = [];
+  foreach ($kurallar as $i => $k) foreach (ikas_liste_ayir((string)$k['anahtar']) as $w) { $n = ikas_norm($w); if ($n !== '') $anahtarlar[] = [$n, $i]; }
+  usort($anahtarlar, static fn($a, $b) => mb_strlen($b[0]) <=> mb_strlen($a[0]));
+  $metin = ' ' . ikas_norm($ad) . ' ';
+  $tutan = [];
+  foreach ($anahtarlar as [$n, $i]) {
+    $re = '/(?<![\p{L}\p{N}])' . preg_quote($n, '/') . '/u';
+    if (preg_match($re, $metin)) { $tutan[$i] = true; $metin = preg_replace($re, ' ', $metin); }
+  }
+  if (!$tutan) return null;
+  $p = [];
+  foreach ($kurallar as $i => $k) if (isset($tutan[$i])) foreach (ikas_liste_ayir((string)$k['parcalar']) as $x) if (!in_array($x, $p, true)) $p[] = $x;
+  $son = trim((string)ikas_ayar('parca_son', 'Ambalaj'));
+  if ($son !== '' && !in_array($son, $p, true)) $p[] = $son;
+  return $p ?: null;
+}
+/** Kisa urun adi: ilk 2 parca ("Buket + Cikolata"); sablonla ayni adli bir urun tipi varsa karismasin diye " (ikas)" eklenir. */
+function ikas_parca_tipi(PDO $pdo, array $parcalar): string {
+  $t = mb_substr(implode(' + ', array_slice($parcalar, 0, 2)), 0, 50);
+  $st = $pdo->prepare('SELECT 1 FROM urun_sablonlari WHERE urun_tipi = ?');
+  $st->execute([$t]);
+  return $st->fetchColumn() ? mb_substr($t, 0, 43) . ' (ikas)' : $t;
+}
+/** Ilk adimlar: parca listesi verildiyse her parca = false (parca adi = anahtar; sablon gerekmez), yoksa sablon asamalari. */
+function ikas_adimlar_hazirla(PDO $pdo, string $urunTipi, ?array $parcalar): string {
+  if ($parcalar === null) return ikas_adimlar_baslat($pdo, $urunTipi);
+  $a = []; foreach ($parcalar as $p) $a[(string)$p] = false;
+  return json_encode((object)$a, JSON_UNESCAPED_UNICODE);
+}
+/** Parca ilerlemesi var mi: tamamlanmis parca ya da ustlenilmis parca. */
+function ikas_parca_ilerleme_var(PDO $pdo, int $sid, $adimlarJson): bool {
+  $adm = json_decode((string)$adimlarJson, true);
+  if (is_array($adm) && array_filter($adm, static fn($x) => $x === true || $x === 1 || $x === '1')) return true;
+  $st = $pdo->prepare('SELECT 1 FROM siparis_parca WHERE siparis_id = ? LIMIT 1');
+  $st->execute([$sid]);
+  return (bool)$st->fetchColumn();
+}
+
 /* ---------- Siparis satirini alanlara cevirme (saf; veritabani yok) ---------- */
 function ikas_metal_renk(string $v): ?string {
   $n = ikas_norm($v);
@@ -255,7 +313,12 @@ function ikas_satir_alanlari(array $siparis, array $satir, array $esleme): array
   foreach ((array)($satir['options'] ?? []) as $o) {
     $ad = trim((string)($o['name'] ?? ''));
     $degerler = [];
-    foreach ((array)($o['values'] ?? []) as $v) { $s = trim((string)($v['value'] ?? ($v['name'] ?? ''))); if ($s !== '') $degerler[] = $s; }
+    foreach ((array)($o['values'] ?? []) as $v) {
+      $s = trim((string)($v['value'] ?? ($v['name'] ?? '')));
+      $nm = trim((string)($v['name'] ?? ''));
+      if ($nm !== '' && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $s)) $s = $nm; // CHOICE: value ikas kimligi, okunur olan name
+      if ($s !== '') $degerler[] = $s;
+    }
     $deger = implode(', ', $degerler);
     if ($ad === '' || $deger === '') continue;
     $e = $esleme[ikas_norm($ad)] ?? null;
@@ -269,7 +332,11 @@ function ikas_satir_alanlari(array $siparis, array $satir, array $esleme): array
       case 'etiket_kodu': if (preg_match('/(\d{1,3})\s*$/', $deger, $m)) $etiketNo = (int)$m[1]; break;
       case 'uyari': $uyari = $deger; break;
       case 'yok': break;
-      default: $detay[] = (($e['etiket'] ?? '') !== '' ? $e['etiket'] : $ad) . ': ' . $deger;
+      default:
+        $etk = ($e['etiket'] ?? '') !== '' ? $e['etiket'] : $ad;
+        $dn = ikas_norm($deger);
+        if ($dn === 'false') break; // isaretsiz kutu
+        $detay[] = $dn === 'true' ? $etk : $etk . ': ' . $deger; // isaretli kutu: yalniz etiket
     }
   }
   if ($etiketVar === false) $etiketNo = null;
@@ -357,6 +424,8 @@ function ikas_siparis_isle(PDO $pdo, array $o, array $esleme, array $etiketSablo
     $v = (array)($l['variant'] ?? []);
     $urunId = (string)($v['productId'] ?? ''); $sku = (string)($v['sku'] ?? ''); $urunAd = (string)($v['name'] ?? '');
     [$sablonId, $uretim, $eslesti] = ikas_urun_esle($pdo, $urunId, $sku, $urunAd);
+    $parcalar = null; // acik esleme yoksa urun adindan kural
+    if ($uretim && !$eslesti && ($parcalar = ikas_parca_cikar($pdo, $urunAd)) !== null) $eslesti = true;
     $iptal = ikas_iptal_mi($o, $l);
     $bul->execute([$oid, $lid]);
     $kayit = $bul->fetch();
@@ -371,7 +440,7 @@ function ikas_siparis_isle(PDO $pdo, array $o, array $esleme, array $etiketSablo
 
     // --- uretim gerektiren satir ---
     $a = ikas_satir_alanlari($o, $l, $esleme);
-    $a['urun_tipi'] = $eslesti ? (string)$pdo->query('SELECT urun_tipi FROM urun_sablonlari WHERE id = ' . (int)$sablonId)->fetchColumn() : mb_substr($urunAd !== '' ? $urunAd : 'ikas ürünü', 0, 50);
+    $a['urun_tipi'] = $parcalar !== null ? ikas_parca_tipi($pdo, $parcalar) : ($eslesti ? (string)$pdo->query('SELECT urun_tipi FROM urun_sablonlari WHERE id = ' . (int)$sablonId)->fetchColumn() : mb_substr($urunAd !== '' ? $urunAd : 'ikas ürünü', 0, 50));
     if ($eslesti && $a['urun_tipi'] === '') { $eslesti = false; $a['urun_tipi'] = mb_substr($urunAd !== '' ? $urunAd : 'ikas ürünü', 0, 50); }
     $a['etiket_sablon_id'] = $a['etiket_no'] !== null ? ($etiketSablon[$a['etiket_no']] ?? null) : null;
     $yeni = []; foreach (IKAS_ALAN_LISTESI as $f) $yeni[$f] = $a[$f] ?? null;
@@ -386,9 +455,10 @@ function ikas_siparis_isle(PDO $pdo, array $o, array $esleme, array $etiketSablo
       if (strtoupper((string)($l['status'] ?? '')) !== 'UNFULFILLED') { $say['diger']++; continue; }
       $sn = ikas_siparis_no($pdo, $no, $sira, count($satirlar));
       $cols = array_merge(['siparis_no'], IKAS_ALAN_LISTESI, ['oncelik', 'durum_id', 'adimlar', 'adim_kullanici', 'adim_tarih']);
-      $vals = array_merge([$sn], array_values($yeni), ['normal', $durum['hazirlaniyor'], $eslesti ? ikas_adimlar_baslat($pdo, $yeni['urun_tipi']) : '{}', '{}', '{}']);
+      $vals = array_merge([$sn], array_values($yeni), ['normal', $durum['hazirlaniyor'], $eslesti ? ikas_adimlar_hazirla($pdo, $yeni['urun_tipi'], $parcalar) : '{}', '{}', '{}']);
       $pdo->prepare('INSERT INTO siparisler (' . implode(',', $cols) . ') VALUES (' . implode(',', array_fill(0, count($cols), '?')) . ')')->execute($vals);
       $sid = (int)$pdo->lastInsertId();
+      if ($eslesti && $parcalar !== null) $pdo->prepare('UPDATE siparisler SET parca_sirasi = ? WHERE id = ?')->execute([json_encode($parcalar, JSON_UNESCAPED_UNICODE), $sid]);
       $pdo->prepare('INSERT INTO ikas_siparis_satir (ikas_order_id, ikas_line_id, siparis_id, siparis_no_ikas, urun_id, urun_sku, urun_ad, eslesti, uretim_gerekir, iptal, son_degerler, ikas_guncelleme) VALUES (?,?,?,?,?,?,?,?,1,0,?,?)')
           ->execute([$oid, $lid, $sid, $no, $urunId, $sku, mb_substr($urunAd, 0, 255), $eslesti ? 1 : 0, json_encode($yeni, JSON_UNESCAPED_UNICODE), $ikasGunc]);
       ikas_gecmis($pdo, $sid, 'ikas siparişinden oluşturuldu (' . $no . ')');
@@ -407,9 +477,10 @@ function ikas_siparis_isle(PDO $pdo, array $o, array $esleme, array $etiketSablo
       // onceden uretimsiz sayilan satir artik uretim gerektiriyor: siparis ac
       $sn = ikas_siparis_no($pdo, $no, $sira, count($satirlar));
       $cols = array_merge(['siparis_no'], IKAS_ALAN_LISTESI, ['oncelik', 'durum_id', 'adimlar', 'adim_kullanici', 'adim_tarih']);
-      $vals = array_merge([$sn], array_values($yeni), ['normal', $durum['hazirlaniyor'], $eslesti ? ikas_adimlar_baslat($pdo, $yeni['urun_tipi']) : '{}', '{}', '{}']);
+      $vals = array_merge([$sn], array_values($yeni), ['normal', $durum['hazirlaniyor'], $eslesti ? ikas_adimlar_hazirla($pdo, $yeni['urun_tipi'], $parcalar) : '{}', '{}', '{}']);
       $pdo->prepare('INSERT INTO siparisler (' . implode(',', $cols) . ') VALUES (' . implode(',', array_fill(0, count($cols), '?')) . ')')->execute($vals);
       $sid = (int)$pdo->lastInsertId();
+      if ($eslesti && $parcalar !== null) $pdo->prepare('UPDATE siparisler SET parca_sirasi = ? WHERE id = ?')->execute([json_encode($parcalar, JSON_UNESCAPED_UNICODE), $sid]);
       $pdo->prepare('UPDATE ikas_siparis_satir SET siparis_id=?, eslesti=?, uretim_gerekir=1, son_degerler=?, son_cekim=NOW(), ikas_guncelleme=? WHERE id=?')->execute([$sid, $eslesti ? 1 : 0, json_encode($yeni, JSON_UNESCAPED_UNICODE), $ikasGunc, $kayit['id']]);
       ikas_gecmis($pdo, $sid, 'ikas siparişinden oluşturuldu (' . $no . ')');
       $say['yeni']++; continue;
@@ -457,16 +528,20 @@ function ikas_siparis_isle(PDO $pdo, array $o, array $esleme, array $etiketSablo
       $guncel[$f] = $yenisi; $yazilan[$f] = $yenisi;
     }
     if (isset($guncel['urun_tipi'])) {
-      $adm = json_decode((string)$s['adimlar'], true); $herhangi = is_array($adm) && array_filter($adm, static fn($x) => $x === true || $x === 1 || $x === '1');
-      if (!$herhangi) $guncel['adimlar'] = $eslesti ? ikas_adimlar_baslat($pdo, $yeni['urun_tipi']) : '{}';
+      if (!ikas_parca_ilerleme_var($pdo, $sid, $s['adimlar'])) $guncel['adimlar'] = $eslesti ? ikas_adimlar_hazirla($pdo, $yeni['urun_tipi'], $parcalar) : '{}'; // islem gormemis: parca listesini yenile
     }
     if ($eslesti && !isset($guncel['adimlar'])) { // sablon sonradan eslesti, asamalar henuz yok
       $adm0 = json_decode((string)$s['adimlar'], true);
-      if (!is_array($adm0) || !$adm0) $guncel['adimlar'] = ikas_adimlar_baslat($pdo, (string)($guncel['urun_tipi'] ?? $s['urun_tipi']));
+      if (!is_array($adm0) || !$adm0) $guncel['adimlar'] = ikas_adimlar_hazirla($pdo, (string)($guncel['urun_tipi'] ?? $s['urun_tipi']), $parcalar);
     }
+    if ($eslesti && $parcalar !== null && !isset($guncel['adimlar']) && (string)$s['urun_tipi'] === (string)$yeni['urun_tipi'] && !ikas_parca_ilerleme_var($pdo, $sid, $s['adimlar'])) {
+      // kural tablosu degisti, urun tipi ayni kaldi (elle degistirilmemis): parca listesi farkliysa yenile
+      if (json_decode((string)($s['parca_sirasi'] ?? 'null'), true) !== $parcalar) $guncel['adimlar'] = ikas_adimlar_hazirla($pdo, (string)$yeni['urun_tipi'], $parcalar);
+    }
+    if (isset($guncel['adimlar'])) $guncel['parca_sirasi'] = ($eslesti && $parcalar !== null) ? json_encode($parcalar, JSON_UNESCAPED_UNICODE) : null;
     if ($guncel) {
       $pdo->prepare('UPDATE siparisler SET ' . implode(',', array_map(static fn($f) => "$f = ?", array_keys($guncel))) . ' WHERE id = ?')->execute(array_merge(array_values($guncel), [$sid]));
-      ikas_gecmis($pdo, $sid, 'ikas verisiyle güncellendi: ' . implode(', ', array_diff(array_keys($guncel), ['adimlar'])));
+      ikas_gecmis($pdo, $sid, 'ikas verisiyle güncellendi: ' . implode(', ', array_diff(array_keys($guncel), ['adimlar', 'parca_sirasi'])));
       $say['guncel']++;
     } else $say['ayni']++;
     if (!$eslesti) $say['eslesmedi']++;

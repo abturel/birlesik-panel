@@ -36,6 +36,25 @@ function ky_renk_etiketi(?string $m): string {
   return ['gold' => 'Gold', 'altin' => 'Gold', 'gumus' => 'Gümüş', 'silver' => 'Gümüş', 'rose' => 'Rose Gold', 'rosegold' => 'Rose Gold'][$m] ?? '';
 }
 
+/** Sablonsuz siparis parca sirasi: parca_sirasi (JSON dizi) varsa o, adimlarda olmayan eklenmez; kalanlar adimlar sirasiyla. */
+function ky_parca_sirasi(?string $sirasiJson, array $adm): array {
+  $s = json_decode((string)$sirasiJson, true);
+  $o = [];
+  if (is_array($s)) foreach ($s as $p) if (array_key_exists((string)$p, $adm) && !in_array((string)$p, $o, true)) $o[] = (string)$p;
+  foreach (array_keys($adm) as $k) if (!in_array((string)$k, $o, true)) $o[] = (string)$k;
+  return $o;
+}
+
+/** ikas notlarindan okunur satirlar (yalniz ikas siparisinde). UUID/kimlik satirlari ve serbest "Müşteri notu" (telefon/adres icerebilir) gosterilmez. */
+function ky_ikas_not_satirlari(string $n): array {
+  $o = [];
+  foreach (preg_split('/\R/u', $n) ?: [] as $l) {
+    $l = trim($l);
+    if ($l === '' || preg_match('/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|^Müşteri notu:/iu', $l)) continue;
+    $o[] = $l;
+  }
+  return $o;
+}
 /** Etiket aracinin Toplu Liste satiri: "ET-01 / Ayşe & Ahmet / 16.11.2026 / Gold" (kod yoksa kod alani yazilmaz). */
 function ky_etiket_satiri(array $o): string {
   $p = [];
@@ -67,7 +86,8 @@ function ky_ana_veri(): array {
   }
 
   $sql = "SELECT s.id, s.siparis_no, s.musteri_adi, s.urun_tipi, s.detaylar, s.uyari_notu, s.durum_id, s.adimlar,
-                 s.atanan_kullanici_id, s.adim_kullanici, s.adim_tarih, s.oncelik, s.etkinlik_tarihi, s.manuel_sira, s.olusturma, s.metal_renk, s.beklemede, s.web_siparis_no, s.whatsapp_raw, s.etiket_kodu,
+                 s.atanan_kullanici_id, s.adim_kullanici, s.adim_tarih, s.oncelik, s.etkinlik_tarihi, s.manuel_sira, s.olusturma, s.metal_renk, s.beklemede, s.web_siparis_no, s.whatsapp_raw, s.etiket_kodu, s.parca_sirasi,
+                 CASE WHEN EXISTS(SELECT 1 FROM ikas_siparis_satir x WHERE x.siparis_id = s.id) THEN s.notlar ELSE NULL END AS ikas_notlar,
                  d.ad AS durum_ad, u.ad_soyad AS atanan, es.kod AS sablon_kod,
                  EXISTS(SELECT 1 FROM siparis_isaretleri i WHERE i.siparis_id = s.id AND i.anahtar = 'folyo_basildi' AND i.deger = '1') AS folyo,
                  EXISTS(SELECT 1 FROM siparis_isaretleri i WHERE i.siparis_id = s.id AND i.anahtar = 'etiket_basildi' AND i.deger = '1') AS etiket,
@@ -90,7 +110,7 @@ function ky_ana_veri(): array {
     $atr = json_decode((string)$r['adim_tarih'], true); $atr = is_array($atr) ? $atr : [];
     $toplam = count($adm); $biten = 0; $siradaki = '';
     $parcalar = [];
-    foreach (($asamaSira[$r['urun_tipi']] ?? array_keys($adm)) as $pid) {
+    foreach (($asamaSira[$r['urun_tipi']] ?? ky_parca_sirasi($r['parca_sirasi'], $adm)) as $pid) {
       $parcalar[] = ['id' => (string)$pid, 'ad' => $asama[$r['urun_tipi']][$pid] ?? (string)$pid, 'tamam' => in_array($adm[$pid] ?? false, [true, 1, '1'], true),
                      'tamam_kadi' => (string)($akd[$pid] ?? ''), 'tamam_zaman' => (string)($atr[$pid] ?? '')];
     }
@@ -116,6 +136,7 @@ function ky_ana_veri(): array {
       'geciken' => !$hazir && $fark !== null && $fark < 0,
       'atanan' => (string)$r['atanan'], 'atanan_id' => (int)$r['atanan_kullanici_id'],
       'kaynak' => trim((string)$r['whatsapp_raw']) !== '' ? 'WhatsApp' : (trim((string)$r['web_siparis_no']) !== '' ? 'Web' : ''),
+      'not' => ky_ikas_not_satirlari((string)$r['ikas_notlar']),
       'sablon_kod' => $kod, 'renk' => ky_renk_etiketi($r['metal_renk']),
     ];
   }

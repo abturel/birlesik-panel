@@ -82,6 +82,13 @@ $kart = static function (array $o, bool $benimki) use ($cip, $dugme, $ben): void
 <?php if ($o['uyari'] !== ''): ?>
       <div class="pk-uyari"><svg class="i"><use href="#i-not"/></svg><span><?= ky_e($o['uyari']) ?></span></div>
 <?php endif; ?>
+<?php if ($o['not']): ?>
+      <div class="pk-not"><?= ky_e(implode("\n", array_slice($o['not'], 0, 3))) ?>
+<?php if (count($o['not']) > 3): ?>
+        <details><summary>devamı</summary><?= ky_e(implode("\n", array_slice($o['not'], 3))) ?></details>
+<?php endif; ?>
+      </div>
+<?php endif; ?>
 <?php if ($ozet): ?>
       <p class="pk-ozet"><?php foreach ($ozet as $k => $p): ?><span class="pk-oz pk-oz--<?= $p['durum'] ?>"><?= ky_e($p['ad']) ?>: <?= $p['durum'] === 'tamam' ? 'tamam' . ($p['kim'] !== '' ? ' · ' . ky_e($p['kim']) : '') : ky_e($p['kim']) . ' yapıyor' ?></span><?php endforeach; ?></p>
 <?php endif; ?>

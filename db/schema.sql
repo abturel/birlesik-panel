@@ -342,6 +342,15 @@ CREATE TABLE IF NOT EXISTS `ikas_ayar` (
   PRIMARY KEY (`anahtar`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
 
+CREATE TABLE IF NOT EXISTS `ikas_parca_kural` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `anahtar` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `parcalar` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `sira` int NOT NULL DEFAULT '10',
+  PRIMARY KEY (`id`),
+  KEY `idx_ikas_parca_kural_sira` (`sira`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
 CREATE TABLE IF NOT EXISTS `ikas_siparis_ham` (
   `ikas_order_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
   `json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
@@ -773,6 +782,7 @@ CREATE TABLE IF NOT EXISTS `siparisler` (
   `etiket_sablon_id` int DEFAULT NULL,
   `manuel_sira` int DEFAULT NULL,
   `etiket_kodu` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `parca_sirasi` json DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `siparis_no` (`siparis_no`),
   KEY `durum_id` (`durum_id`),

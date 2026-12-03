@@ -63,13 +63,13 @@ function ky_parca_aktif_siparisler(): array {
 }
 
 /** Parca idleri: sablon varsa sablon sirasi, yoksa adimlar anahtarlari. */
-function ky_parca_idleri(PDO $pdo, string $urunTipi, array $adimlar): array {
+function ky_parca_idleri(PDO $pdo, string $urunTipi, array $adimlar, ?string $sirasi = null): array {
   $st = $pdo->prepare('SELECT asamalar FROM urun_sablonlari WHERE urun_tipi = ? LIMIT 1');
   $st->execute([$urunTipi]);
   $j = json_decode((string)$st->fetchColumn(), true);
   $ids = [];
   if (is_array($j)) foreach ($j as $a) if (isset($a['id'], $a['label'])) $ids[(string)$a['id']] = (string)$a['label'];
-  if (!$ids) foreach (array_keys($adimlar) as $k) $ids[(string)$k] = (string)$k;
+  if (!$ids) foreach (ky_parca_sirasi($sirasi, $adimlar) as $k) $ids[$k] = $k;
   return $ids; // id => etiket
 }
 
@@ -91,7 +91,7 @@ function ky_parca_islem(PDO $pdo, string $eylem, int $sid, string $pid, array $k
   $gecmis = $pdo->prepare('INSERT INTO siparis_gecmis (siparis_id, kullanici_id, kullanici_adi, degisen_alan, eski_deger, yeni_deger) VALUES (?,?,?,?,?,?)');
   try {
     $pdo->beginTransaction();
-    $st = $pdo->prepare('SELECT s.adimlar, s.adim_kullanici, s.adim_tarih, s.urun_tipi, s.durum_id, s.beklemede, d.listeden_dus
+    $st = $pdo->prepare('SELECT s.adimlar, s.parca_sirasi, s.adim_kullanici, s.adim_tarih, s.urun_tipi, s.durum_id, s.beklemede, d.listeden_dus
                          FROM siparisler s LEFT JOIN durumlar d ON d.id = s.durum_id WHERE s.id = ? FOR UPDATE');
     $st->execute([$sid]);
     $s = $st->fetch();
@@ -99,7 +99,7 @@ function ky_parca_islem(PDO $pdo, string $eylem, int $sid, string $pid, array $k
     $adm = json_decode((string)$s['adimlar'], true); $adm = is_array($adm) ? $adm : [];
     $akd = json_decode((string)$s['adim_kullanici'], true); $akd = is_array($akd) ? $akd : [];
     $atr = json_decode((string)$s['adim_tarih'], true); $atr = is_array($atr) ? $atr : [];
-    $parcalar = ky_parca_idleri($pdo, (string)$s['urun_tipi'], $adm);
+    $parcalar = ky_parca_idleri($pdo, (string)$s['urun_tipi'], $adm, $s['parca_sirasi']);
     if (!isset($parcalar[$pid])) { $pdo->rollBack(); return $red('Parça bulunamadı.', 404); }
     $etiket = $parcalar[$pid];
     $tamam = in_array($adm[$pid] ?? false, [true, 1, '1'], true);

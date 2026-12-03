@@ -30,6 +30,9 @@ body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); background: var
 .pk-urun { color: var(--yazi-2); font-size: 15px; margin-top: 2px; }
 .pk-uyari { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 10px 12px; border-radius: var(--k-sm); background: var(--bugun-50); color: #6b3700; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .pk-uyari .i { color: var(--bugun); margin-top: 1px; }
+.pk-not { margin-top: 8px; color: var(--yazi-2); font-size: 14px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
+.pk-not details { margin-top: 2px; }
+.pk-not summary { cursor: pointer; font-weight: 600; color: var(--yazi); min-height: 24px; }
 .pk-ozet { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; font-size: 13.5px; color: var(--yazi-2); line-height: 1.35; }
 .pk-oz--tamam { color: var(--tamam); font-weight: 600; }
 

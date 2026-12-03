@@ -1,9 +1,9 @@
 <?php
 /**
- * Atolye monitoru (1920x1080, koyu): 6 ortak sutun (Sirada, Etiket, Folyo, Montaj, Paket, Kargo), ustte kayan duyuru seridi,
+ * Atolye monitoru (1920x1080, koyu): tek siparis LISTESI (yapilmasi gerekenler, ky_siparis_sirala sirasiyla; sayfa sayfa doner), ustte kayan duyuru seridi,
  * altta canli hareket seridi. Tasarim: tasarim/monitor.html. 20 sn'de bir ?json=1 ile yenilenir (sayfa yenilenmez).
  * Giris: salt-okunur monitor anahtari (?k=..., DB'de yalniz SHA-256 ozeti; Admin -> monitor_ayar.php) ya da admin oturumu.
- * Yalniz monitor verisi okunur; musteri telefonu/adresi/fiyat bu dosyada hic secilmez. Sutun eslemesi: app/parca.php (ky_monitor_*).
+ * Yalniz monitor verisi okunur; musteri telefonu/adresi/fiyat bu dosyada hic secilmez.
  */
 require __DIR__ . '/app/auth.php';
 require __DIR__ . '/app/parca.php';
@@ -22,17 +22,17 @@ if (!$izin) {
   exit;
 }
 
-/** Monitor verisi: sutunlar (anahtar => kartlar), ozet, duyurular, hareketler. Musteri iletisim bilgisi YOK. */
+/** Monitor verisi: yapilmasi gereken siparisler (ky_siparis_sirala sirasi), duyurular, hareketler. Musteri iletisim bilgisi YOK. */
 function ky_monitor_veri(): array {
-  $sip = ky_parca_zenginlestir(ky_ana_veri()['sip']);
-  $sut = [];
-  foreach (KY_MONITOR_SUTUNLAR as $a => $_) $sut[$a] = [];
+  $sip = ky_parca_zenginlestir(ky_ana_veri()['sip']); // zaten tek kuralla sirali (beklemede olanlar sonda)
+  $liste = [];
   $bekle = 0;
   foreach ($sip as $o) {
     if ($o['bekle']) { $bekle++; continue; }
-    $sut[ky_monitor_siparis_sutun($o)][] = $o;
+    if ($o['hazir']) continue;
+    if ($o['parcalar'] && !array_filter($o['parcalar'], static fn($x) => $x['durum'] !== 'tamam')) continue; // hepsi tamam
+    $liste[] = $o;
   }
-  $ozet = ky_ana_veri()['ozet'];
   $pdo = db();
   $duyuru = [];
   try { foreach ($pdo->query('SELECT baslik, icerik FROM duyurular WHERE aktif = 1 ORDER BY id DESC LIMIT 10') as $d) $duyuru[] = ['b' => (string)$d['baslik'], 'i' => (string)$d['icerik']]; } catch (Throwable $e) {}
@@ -58,7 +58,7 @@ function ky_monitor_veri(): array {
       $hareket[] = ['kim' => $kim, 'metin' => $metin, 'z' => (int)strtotime((string)$r['tarih'])];
     }
   } catch (Throwable $e) {}
-  return ['sut' => $sut, 'ozet' => $ozet, 'bekle' => $bekle, 'duyuru' => $duyuru, 'hareket' => $hareket, 'bugun_biten' => count(ky_parca_bugun())];
+  return ['liste' => $liste, 'bekle' => $bekle, 'duyuru' => $duyuru, 'hareket' => $hareket, 'bugun_biten' => count(ky_parca_bugun())];
 }
 
 function ky_monitor_once(int $z): string {
@@ -69,43 +69,34 @@ function ky_monitor_once(int $z): string {
   return intdiv($d, 86400) . ' gün önce';
 }
 
-/** Parca cipi: tamam / yapiyor (kim) / bosta */
+/** Parca: bitmis (soluk + tik) / yapiliyor ("Cikolata · Devran", vurgulu) / bosta (cerceveli "bekliyor") */
 function ky_monitor_cip(array $p): string {
-  $s = $p['durum'] === 'tamam' ? 'tamam' : ($p['durum'] === 'ustlendi' ? 'yap' : 'bos');
-  $k = $p['durum'] === 'ustlendi' ? ' · ' . $p['kim'] : ($p['durum'] === 'tamam' && $p['kim'] !== '' ? ' · ' . $p['kim'] : '');
-  return '<span class="pc pc--' . $s . '">' . ky_e($p['ad'] . $k) . '</span>';
+  if ($p['durum'] === 'tamam') return '<span class="pc pc--tamam"><svg class="i"><use href="#i-tik"/></svg>' . ky_e($p['ad']) . '</span>';
+  if ($p['durum'] === 'ustlendi') return '<span class="pc pc--yap"><b>' . ky_e($p['ad']) . '</b> · ' . ky_e($p['kim']) . '</span>';
+  return '<span class="pc pc--bos">' . ky_e($p['ad']) . ' <em>bekliyor</em></span>';
 }
 
 function ky_monitor_parcalar(array $v): array {
-  $o = $v['ozet'];
-  $kargo = count($v['sut']['kargo']);
-  $ust = '<div class="oz oz--gec"><svg class="i"><use href="#i-uyari"/></svg><b>' . (int)$o['geciken'] . '</b><span>gecikmede</span></div>'
-       . '<div class="oz oz--bugun"><svg class="i"><use href="#i-saat"/></svg><b>' . (int)$o['bugun'] . '</b><span>bugün teslim</span></div>'
-       . '<div class="oz oz--tamam"><svg class="i"><use href="#i-kargo"/></svg><b>' . $kargo . '</b><span>kargoya hazır</span></div>';
-  $ikon = ['sira' => 'sira', 'etiket' => 'etiket', 'folyo' => 'makas', 'montaj' => 'hediye', 'paket' => 'kutu', 'kargo' => 'kargo'];
-  $pano = '';
-  foreach (KY_MONITOR_SUTUNLAR as $a => $ad) {
-    $l = $v['sut'][$a];
-    $pano .= '<section class="sutun' . ($a === 'kargo' ? ' hazir' : '') . '" data-toplam="' . count($l) . '"><div class="sb"><svg class="i"><use href="#i-' . $ikon[$a] . '"/></svg><h2>' . ky_e($ad) . '</h2><em>' . count($l) . '</em></div>';
-    $kap = 12; // en fazla; ekrana sigan kadarini monitor.js birakir, kalani "+N siparis daha" olur
-    foreach (array_slice($l, 0, $kap) as $s) {
-      $f = $s['fark'];
-      if ($a === 'kargo') { $sinif = 'hazir'; $yazi = 'KARGOYA HAZIR'; $ic = 'tik'; }
-      elseif ($f === null) { $sinif = ''; $yazi = 'TARİH YOK'; $ic = ''; }
-      elseif ($f < 0) { $sinif = 'gec'; $yazi = min(99, -$f) . ' GÜN GECİKTİ'; $ic = 'uyari'; }
-      elseif ($f === 0) { $sinif = 'bugun'; $yazi = 'BUGÜN'; $ic = 'saat'; }
-      elseif ($f === 1) { $sinif = 'yarin'; $yazi = 'YARIN'; $ic = ''; }
-      else { $sinif = ''; $yazi = mb_strtoupper(ky_tarih_kisa($s['tarih']), 'UTF-8'); $ic = ''; }
-      $ad2 = $s['cift'] !== '' ? $s['cift'] : $s['musteri'];
-      $pano .= '<article class="kart ' . $sinif . '"><div class="kh"><span class="tarih">' . ($ic ? '<svg class="i"><use href="#i-' . $ic . '"/></svg>' : '') . ky_e($yazi) . '</span></div>'
-             . '<h3>' . ky_e($ad2) . '</h3><p><span class="urun">' . ky_e($s['urun']) . '</span><span class="no">#' . ky_e($s['no']) . '</span></p>';
-      if ($s['uyari'] !== '') $pano .= '<div class="not"><svg class="i"><use href="#i-not"/></svg>' . ky_e(mb_strimwidth($s['uyari'], 0, 70, '…', 'UTF-8')) . '</div>';
-      if ($a !== 'kargo' && $s['parcalar']) $pano .= '<div class="parca">' . implode('', array_map('ky_monitor_cip', $s['parcalar'])) . '</div>';
-      $pano .= '</article>';
-    }
-    if (!$l) $pano .= '<div class="bos">Boş</div>';
-    $pano .= '</section>';
+  $acil = 0; $pano = '';
+  foreach ($v['liste'] as $i => $s) {
+    $sev = ky_aciliyet($s['fark'], (string)$s['oncelik'], false);
+    if ($sev === 0) $acil++;
+    $f = $s['fark'];
+    if ($f === null) $r = 'Tarih yok';
+    elseif ($f < 0) $r = min(99, -$f) . ' gün geçti';
+    elseif ($f === 0) $r = 'Bugün';
+    else $r = $f . ' gün kaldı';
+    $ad = $s['cift'] !== '' ? $s['cift'] : $s['musteri'];
+    $pano .= '<article class="sat sev' . $sev . '"><div class="sn">' . ($i + 1) . '</div>'
+           . '<div class="rz"><span>' . ky_e($r) . '</span>' . ($s['tarih'] ? '<small>' . ky_e(ky_tarih_kisa($s['tarih'])) . '</small>' : '') . '</div>'
+           . '<div class="gv"><h3>' . ky_e($ad) . '</h3><p>' . ky_e($s['urun']) . ' <i>#' . ky_e($s['no']) . '</i></p></div>'
+           . '<div class="pr">' . ($s['parcalar'] ? implode('', array_map('ky_monitor_cip', $s['parcalar'])) : '<span class="pc pc--bos">Parça tanımsız</span>');
+    if ($s['uyari'] !== '') $pano .= '<div class="not"><svg class="i"><use href="#i-not"/></svg>' . ky_e(mb_strimwidth($s['uyari'], 0, 80, '…', 'UTF-8')) . '</div>';
+    $pano .= '</div></article>';
   }
+  if ($pano === '') $pano = '<div class="bos">Yapılacak sipariş yok</div>';
+  $ust = '<div class="oz oz--gec"><b>' . $acil . '</b><span>acil</span></div>'
+       . '<div class="oz"><b>' . count($v['liste']) . '</b><span>bekleyen sipariş</span></div>';
   $duyuru = '';
   if ($v['duyuru']) {
     $parca = '';
@@ -149,7 +140,8 @@ header('Content-Type: text/html; charset=utf-8');
     <div class="ozet" id="ozet"><?= $p['ust'] ?></div>
     <div class="saat"><b id="saat"><?= date('H:i') ?></b><span>son güncelleme <span id="son">…</span></span></div>
   </header>
-  <main class="pano" id="pano"><?= $p['pano'] ?></main>
+  <main class="liste" id="pano"><?= $p['pano'] ?></main>
+  <div class="sayfa" id="sayfa" hidden></div>
   <footer class="serit" id="serit"><?= $p['serit'] ?></footer>
 </div>
 <script src="<?= $app('assets/ui/monitor.js') . $v('monitor.js') ?>"></script>

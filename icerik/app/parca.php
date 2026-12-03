@@ -198,60 +198,7 @@ function ky_parca_bugun(): array {
   return $out;
 }
 
-/* ---------- Atolye monitoru: 6 ortak sutun ve parca-etiketi eslemesi ---------- */
-
-const KY_MONITOR_SUTUNLAR = ['sira' => 'Sırada', 'etiket' => 'Etiket', 'folyo' => 'Folyo', 'montaj' => 'Montaj', 'paket' => 'Paket', 'kargo' => 'Kargo'];
-/** Parca etiketinde gecen anahtar kelimeler (kucuk harf, ilk eslesen kazanir). Bos kalan: 'montaj'. Ahmet bunu monitor_ayar.php'den degistirir. */
-const KY_MONITOR_ESLEME_VARSAYILAN = [
-  'etiket' => ['yazı', 'yazi', 'baskı', 'baski', 'etiket', 'isim'],
-  'folyo'  => ['folyo'],
-  'paket'  => ['ambalaj', 'paket', 'kutu'],
-  'montaj' => ['buket', 'hazırlık', 'hazıırlık', 'hazirlik', 'çikolata', 'cikolata', 'tepsi', 'montaj', 'kurdele', 'set'],
-];
-
-/** Kayitli eslemeyi (app_state monitor/esleme) varsayilanla birlestirip doner: sutun => [anahtar kelimeler]. */
-function ky_monitor_esleme(): array {
-  static $c = null;
-  if ($c !== null) return $c;
-  $c = KY_MONITOR_ESLEME_VARSAYILAN;
-  try {
-    $st = db()->prepare("SELECT data_json FROM app_state WHERE module = 'monitor' AND item_key = 'esleme'");
-    $st->execute();
-    $j = json_decode((string)$st->fetchColumn(), true);
-    if (is_array($j)) foreach (['etiket', 'folyo', 'montaj', 'paket'] as $k) if (isset($j[$k]) && is_array($j[$k])) $c[$k] = array_values(array_filter(array_map('trim', array_map('strval', $j[$k])), 'strlen'));
-  } catch (Throwable $e) {}
-  return $c;
-}
-
-/** Parca etiketi -> sutun anahtari (etiket|folyo|montaj|paket). Eslesmeyen: montaj. */
-function ky_monitor_parca_sutun(string $etiket): string {
-  $e = mb_strtolower($etiket, 'UTF-8');
-  foreach (['etiket', 'folyo', 'paket', 'montaj'] as $k) { // montaj en sonda: 'set' gibi genel kelimeler digerlerini ezmesin
-    foreach (ky_monitor_esleme()[$k] as $kw) if ($kw !== '' && mb_strpos($e, mb_strtolower($kw, 'UTF-8')) !== false) return $k;
-  }
-  return 'montaj';
-}
-
-/**
- * Siparis -> sutun. Hicbir parcaya baslanmamis: sira; hepsi tamam (ya da hazir): kargo;
- * aksi halde tamam olmayan parcalardan, uzerinde calisilanlar (yoksa tamamlar disindakiler) arasinda
- * sutun sirasinda (etiket<folyo<montaj<paket) en erken olani.
- */
-function ky_monitor_siparis_sutun(array $o): string {
-  if ($o['hazir']) return 'kargo';
-  $p = $o['parcalar'];
-  if (!$p) return 'sira';
-  $kalan = array_values(array_filter($p, static fn($x) => $x['durum'] !== 'tamam'));
-  if (!$kalan) return 'kargo';
-  $basladi = count($kalan) < count($p) || array_filter($kalan, static fn($x) => $x['durum'] === 'ustlendi');
-  if (!$basladi) return 'sira';
-  $isleniyor = array_values(array_filter($kalan, static fn($x) => $x['durum'] === 'ustlendi'));
-  $aday = $isleniyor ?: $kalan;
-  $sira = ['etiket' => 0, 'folyo' => 1, 'montaj' => 2, 'paket' => 3];
-  $en = 'paket';
-  foreach ($aday as $x) { $k = ky_monitor_parca_sutun($x['ad']); if ($sira[$k] < $sira[$en]) $en = $k; }
-  return $en;
-}
+/* ---------- Atolye monitoru ---------- */
 
 /** Monitor anahtari gecerli mi (SHA-256 ozetiyle); gecerliyse son kullanimi dakikada bir gunceller. */
 function ky_monitor_anahtar_gecerli(string $k): bool {

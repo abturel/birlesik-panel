@@ -12,19 +12,27 @@
   function tik() { saat.textContent = hhmm(); }
   tik(); son.textContent = hhmm(); setInterval(tik, 1000);
 
-  /* Sutuna sigmayan kartlari gizle, "+N siparis daha" yaz (kartlar sutun yuksekligini asmasin) */
-  function sigdir() {
-    Array.prototype.forEach.call(document.querySelectorAll('.sutun'), function (s) {
-      var kartlar = Array.prototype.slice.call(s.querySelectorAll('.kart')), toplam = +s.getAttribute('data-toplam') || kartlar.length;
-      var d = s.querySelector('.daha'); if (!d) { d = document.createElement('div'); d.className = 'daha'; s.appendChild(d); }
-      kartlar.forEach(function (k) { k.hidden = false; }); d.hidden = true;
-      var gorunen = kartlar.length;
-      if (toplam > gorunen) { d.hidden = false; d.textContent = '+' + (toplam - gorunen) + ' sipariş daha'; }
-      while (gorunen > 1 && s.scrollHeight > s.clientHeight + 1) {
-        gorunen--; kartlar[gorunen].hidden = true; d.hidden = false; d.textContent = '+' + (toplam - gorunen) + ' sipariş daha';
-      }
-    });
+  /* Liste sayfalama: ekrana sigan kadar satir bir sayfa; 12 sn'de bir sonraki sayfa */
+  var liste = document.getElementById('pano'), sayfaEl = document.getElementById('sayfa'), sayfalar = [], aktif = 0, donus = null;
+  function goster() {
+    sayfalar.forEach(function (s, i) { s.forEach(function (e) { e.hidden = i !== aktif; }); });
+    if (sayfalar.length > 1) { sayfaEl.hidden = false; sayfaEl.textContent = (aktif + 1) + '/' + sayfalar.length; } else sayfaEl.hidden = true;
   }
+  function sayfala() {
+    var satirlar = Array.prototype.slice.call(liste.querySelectorAll('.sat'));
+    satirlar.forEach(function (e) { e.hidden = false; });
+    sayfalar = []; var cur = [], h = 0, max = liste.clientHeight, bosluk = 10;
+    satirlar.forEach(function (e) {
+      var eh = e.offsetHeight + bosluk;
+      if (cur.length && h + eh - bosluk > max) { sayfalar.push(cur); cur = []; h = 0; }
+      cur.push(e); h += eh;
+    });
+    if (cur.length) sayfalar.push(cur);
+    if (aktif >= sayfalar.length) aktif = 0;
+    goster();
+  }
+  function donSonraki() { if (sayfalar.length > 1) { aktif = (aktif + 1) % sayfalar.length; goster(); } }
+  setInterval(donSonraki, 12000);
 
   function yenile() {
     fetch(url, { credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json' } })
@@ -38,11 +46,11 @@
             if (k === 'duyuru') e.hidden = j[k] === '';
           }
         });
-        sigdir();
+        sayfala();
         son.textContent = hhmm(); serit.classList.remove('cevrimdisi');
       })
       .catch(function () { serit.classList.add('cevrimdisi'); });
   }
   setInterval(yenile, 20000);
-  sigdir(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(sigdir); window.addEventListener('resize', sigdir);
+  sayfala(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(sayfala); window.addEventListener('resize', sayfala);
 })();

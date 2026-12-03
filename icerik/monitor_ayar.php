@@ -20,22 +20,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $_SESSION['monitor_yeni'] = $anahtar;
   } elseif ($e === 'iptal') {
     $pdo->prepare('UPDATE monitor_anahtarlari SET iptal = 1 WHERE id = ?')->execute([(int)($_POST['id'] ?? 0)]);
-  } elseif ($e === 'esleme') {
-    $j = [];
-    foreach (['etiket', 'folyo', 'montaj', 'paket'] as $k) {
-      $j[$k] = array_values(array_filter(array_map('trim', explode(',', mb_substr((string)($_POST['kw_' . $k] ?? ''), 0, 500))), 'strlen'));
-    }
-    $pdo->prepare("INSERT INTO app_state (module, item_key, data_json) VALUES ('monitor', 'esleme', ?) ON DUPLICATE KEY UPDATE data_json = VALUES(data_json)")
-        ->execute([json_encode($j, JSON_UNESCAPED_UNICODE)]);
-  } elseif ($e === 'esleme_sifirla') {
-    $pdo->prepare("DELETE FROM app_state WHERE module = 'monitor' AND item_key = 'esleme'")->execute();
   }
   header('Location: ' . ky_app_url('monitor_ayar.php')); exit;
 }
 
 $yeni = (string)($_SESSION['monitor_yeni'] ?? ''); unset($_SESSION['monitor_yeni']);
 $anahtarlar = $pdo->query('SELECT id, ad, olusturma, son_kullanim, iptal FROM monitor_anahtarlari ORDER BY id DESC')->fetchAll();
-$esleme = ky_monitor_esleme();
 $app = static fn(string $p) => ky_e(ky_app_url($p));
 
 ky_ui_baslat('Monitör ayarları', 'ayar');
@@ -81,16 +71,4 @@ ky_ui_baslat('Monitör ayarları', 'ayar');
     </form>
   </section>
 
-  <section class="ma-kutu">
-    <h2>Parça → sütun eşlemesi</h2>
-    <p>Monitördeki sütun, siparişin parçasına göre belirlenir: hiçbir parçaya başlanmamışsa <b>Sırada</b>, hepsi tamamsa <b>Kargo</b>; arada, üstünde çalışılan (yoksa kalan) parçaların en erken sütunu. Parça adında aşağıdaki kelimelerden biri geçerse o sütuna girer (virgülle ayırın); hiçbiri geçmezse <b>Montaj</b>.</p>
-    <form method="post"><?= csrf_field() ?><input type="hidden" name="eylem" value="esleme">
-<?php foreach (['etiket' => 'Etiket', 'folyo' => 'Folyo', 'montaj' => 'Montaj', 'paket' => 'Paket'] as $k => $ad): ?>
-      <label for="kw-<?= $k ?>"><?= $ad ?></label>
-      <input type="text" id="kw-<?= $k ?>" name="kw_<?= $k ?>" value="<?= ky_e(implode(', ', $esleme[$k])) ?>">
-<?php endforeach; ?>
-      <p style="margin-top:12px"><button class="dg dg--ana">Kaydet</button></p>
-    </form>
-    <form method="post"><?= csrf_field() ?><input type="hidden" name="eylem" value="esleme_sifirla"><button class="dg dg--kucuk">Varsayılana dön</button></form>
-  </section>
 <?php ky_ui_bitir('ayar');

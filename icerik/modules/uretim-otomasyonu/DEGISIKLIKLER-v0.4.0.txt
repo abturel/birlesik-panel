@@ -1,0 +1,10 @@
+KY Home Üretim Otomasyonu v0.4.0
+- Sabit çizim üst araç çubuğu, hizalama ve silme
+- Seçili kutu için çizim alanının hemen üzerinde X/Y/En/Boy mm girişi
+- Delete / Backspace ile seçili öğeyi silme (input odaklıyken devre dışı)
+- Bağlı isim grubu: yan yana veya alt alta
+- & işareti boyut oranı, fontu ve aralık ayarı
+- Tarih için ayrı font korunur
+- Kutuların sürüklenmesi, köşelerden ölçülendirme, katman listesi
+- Şablon kaydında yeni alanların PHP doğrulaması ve korunması
+NOT: Mevcut şablonlar saklanır; canlı panel ve SignMaster testi yapılmadı.

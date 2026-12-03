@@ -1,0 +1,43 @@
+KY HOME • FOLYO KESİM v1.1.0
+
+Mevcut v1.0 kurulumunu güncelliyorsanız GUNCELLEME.txt dosyasını izleyin; yeniden SQL çalıştırmak gerekmez.
+
+İLK KURULUM
+1. Modül Yükleyici'den ZIP dosyasını yükleyin.
+2. migrations/install.sql dosyasını ana panelin mevcut veritabanına phpMyAdmin üzerinden içe aktarın. Sadece folyo_ tabloları oluşur. ZIP yükleyici SQL'i kendisi çalıştırmaz.
+3. Modülü aktif edin ve paneli yenileyin.
+4. Şablonlar > Örnek şablonları ekle ile başlayabilirsiniz.
+
+PHP 8.0+, PDO MySQL, mbstring, MySQL/MariaDB ve güncel tarayıcı gereklidir. Sunucuya Python, Node veya Inkscape kurulması gerekmez; vektör işlemleri tarayıcıda yapılır. Kütüphaneler ve iki font pakette bulunur, CDN kullanılmaz.
+
+FONTLAR
+TTF/OTF, en fazla 15 MB yüklenebilir. Fontun gerekli Türkçe harfleri içermesi gerekir; eksik karakterler açıkça bildirilir. storage klasörü PHP kullanıcısınca yazılabilir olmalıdır. Yüklenen fontlar storage/folyo/fonts altında tutulur ve oturum kontrolüyle sunulur. Ana sistemin storage/.htaccess koruması yerinde kalmalıdır.
+
+ŞABLONLAR
+Değişkenler {isimler}, {isim1}, {isim2}, {tarih}. {isimler} yan yana tam satırdır; ayrı değişkenlerle farklı yerleşimler yapılabilir. Tarih girilmezse tarih değişkeni boşalır. Kalp, sonsuzluk, & ve sabit metin eklenebilir. Nesneler orantılı boyutlandırılır; grup ve ayrıntılı ölçü kuralları GUNCELLEME.txt içindedir.
+SVG yükle kapalı vektör şekillerini ve text/tspan yazılarını ekler. SVG yazıları seçili yüklü fontla yeniden oluşturulur. Kaynak font dosyası SVG'den otomatik yüklenmez. Font ve hizalama dönüşümden sonra gözle kontrol edilmelidir.
+Outline yapılmış bir isim artık sabit şekildir; değişken yazıya dönüştürmek için bu şekli silip isim nesnesi ekleyin.
+SVG efektleri, raster resimler, maskeler, clipPath, use/defs referansları, dış bağlantılar ve açık çizgiler desteklenmez. Kontur çizgilerini ve efektleri kapalı yollara dönüştürüp yeniden kaydedin. Şablonda en fazla 150 nesne olabilir.
+
+KESİM LİSTESİ VE ARŞİV
+Liste, kayıt anındaki şablonun kopyasını saklar. Sonradan şablon değişikliği eski işi değiştirmez. Bekleyen işi isterseniz Düzenle > Güncel şablonun ölçülerini uygula ile güncelleyebilirsiniz.
+Adet liste üzerinden doğrudan değiştirilebilir; isim ve tarih Düzenle penceresindedir. Çıktı için kayıt seçilebilir; seçim yoksa tüm bekleyen işler hazırlanır.
+SVG'yi indirmek arşive taşımaz. Fiziksel kesimden sonra 'Bu çıktının işleri kesildi' deyin. Arşivde arama ve listeye geri alma vardır. Sunucuda SVG dosyaları biriktirilmez; kaydedilen isim ve şablondan tekrar üretilebilir.
+
+OUTLINE VE YERLEŞİM
+SVG'de yazı öğesi bulunmaz; bütün yazılar path'e dönüşür. Aynı tasarımda örtüşen dolu harf ve şekiller Boolean union ile birleşir, birleşim yerindeki iç kesim sınırları kaldırılır. Harflerin gerekli iç boşlukları korunur. Fiziksel olarak değmeyen harfler ayrı kalır.
+Varsayılan folyo eni 140 mm'dir. En, kenar payı, boşluk ve 90° döndürme Ayarlar'dan değişir. Kullanılabilir en, toplam en eksi iki kenar payıdır. Tasarımlar ölçüsü korunarak yerleşir; iki yönde de sığmayan parça hata verir.
+Yerleşim üç sıralamayı deneyerek dikdörtgen sınırlar üzerinden en kısa rulo boyunu seçer. Kontur nesting yoktur; sıfır fire garantisi verilmez. Rulo boyu ihtiyaç kadar hesaplanır. Tarayıcı performansı için tek çıktıda en fazla 500 parça, kayıt başına 1–100 adet kullanılabilir.
+
+ARŞİV TEMİZLİĞİ
+Varsayılan süre kesildikten itibaren 30 gündür, Ayarlar'dan 1–365 gün seçilebilir. Süresi dolmuş kesilmiş kayıtlar modül açılırken temizlenir. Bekleyen işler, fontlar ve şablonlar korunur.
+Modül açılmasa da günlük temizlemek için hosting panelinde her gün bir kez:
+php /SISTEMIN_TAM_YOLU/modules/folyo-kesim/cron_cleanup.php
+Sunucunuzun PHP CLI yolu farklıysa hosting panelinizdeki yolu kullanın. Temizleme betiği tarayıcıdan çalıştırılamaz.
+
+YEDEKLEME
+folyo_settings, folyo_templates, folyo_jobs, folyo_fonts tablolarını, modules/folyo-kesim ve storage/folyo klasörlerini birlikte yedekleyin. Font dosyaları olmadan özel fontlu işler yeniden üretilemez.
+
+LİSANSLAR
+OpenType.js 1.3.4 ve Paper.js 0.12.18: MIT, vendor klasöründeki lisans metinleri.
+Great Vibes ve Noto Serif: SIL Open Font License, fonts klasöründeki OFL metinleri.

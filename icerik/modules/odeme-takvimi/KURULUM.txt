@@ -1,0 +1,40 @@
+GÜNCELLEME 1.0.2
+Ödeme detayında Planın ödeme tarihleri bölümü eklendi. İlk/son ödeme tarihi, taksit sayısı ve tekrarlama değiştirilebilir. Plan tarihlerini güncelle düğmesi bekleyen tarihleri yeniden hesaplar; mevcut tutarlar ve ödenmiş kayıtlar korunur. Ödenmiş taksidi kaldıracak son tarih reddedilir. Süre uzatılırsa yeni taksitler planın başlangıç tutarıyla oluşturulur. Bitişi kaldırmak için Her ay seçip son tarihi boş bırakın. Değişiklik onay penceresi gösterir.
+Bu ödemenin tarihi/tutarı alanları yalnızca seçili kaydı değiştirmeye devam eder. Planı düzenle düğmesi ad/renk/not alanlarını açar; tarih alanları detayda ayrıca görünür.
+Yükleyip etkinleştirin ve Ctrl+F5 yapın. Mevcut kayıtlar korunur. Ek SQL gerekmiyor. JavaScript ve düzenleme formu testleri geçti; PHP/MySQL çalıştırma testi bu ortamda yapılamadı.
+
+GÜNCELLEME 1.0.1
+İlk ödeme tarihi ve son ödeme tarihi ayrı alanlara ayrıldı. Taksit sayısına göre son tarih hesaplanır. Son tarih değiştirilirse taksit sayısı ay farkına göre güncellenir. Son taksidin günü farklı girilirse yalnızca son taksit o tarihe alınır.
+Her ay ödemede son tarih isteğe bağlıdır: boşsa süresiz, doluysa belirtilen ayda sonlanır. Tek seferlik ödemede yalnızca bir tarih vardır.
+Mevcut kayıtlar korunur. Ek SQL veya yeniden tablo kurulumu gerekmez. ZIP'i modül ekranından yükleyin, etkinleştirin ve Ctrl+F5 yapın.
+
+ÖDEME TAKVİMİ 1.0.0 · KY HOME
+
+KURULUM
+1. Ana panelinizin modül yükleme ekranından odeme-takvimi-v1.0.0.zip dosyasını yükleyin.
+2. Finans grubundaki Ödeme Takvimi modülünü etkinleştirin ve açın.
+3. İlk ekranda Kurulumu tamamla düğmesine basın. İki yeni tablo mevcut veritabanında oluşturulur. Başka tablolar değiştirilmez.
+4. Sunucu hesabının tablo oluşturma yetkisi yoksa paketteki migrations/install.sql dosyasını aynı veritabanında phpMyAdmin üzerinden çalıştırın, ardından sayfayı yenileyin.
+Gereksinimler: mevcut app/auth.php ve app/db.php, PDO MySQL, PHP 8.0 veya üstü, mbstring. Mevcut panel oturumu kullanılır. Harici servise ödeme verisi gönderilmez.
+
+KULLANIM
+• Ödeme ekle: ad, tür, banka/firma, tarih, renk ve isteğe bağlı not girin. Yalnızca TL desteklenir; tahsilat yoktur.
+• Tek seferlik: bir ödeme kaydı oluşturur.
+• Her ay: süresiz plan. Kredi kartı seçilince bu seçenek gelir. İlk ödeme tarihi her ayın son ödeme gününü belirler. Durdurulana kadar tekrarlanır.
+• Taksitli: 2–360 ay; tutar her bir taksitin tutarıdır. Toplam kredi borcu değil, aylık taksit tutarını girin. Kredinin ödeme planı tam olarak oluşturulur.
+• Ayın 31’i gibi tarihler kısa aylarda ayın son gününe alınır. Sonraki ay yine ilk seçilen güne dönülür. Tatil/hafta sonu nedeniyle otomatik tarih kaydırılmaz.
+• Tutar belli değilse boş bırakın. Tutar bekleniyor olarak görünür ve toplamın yanında eksik tutar sayısı belirtilir. Bilinmeyen tutar sıfır borç sayılmaz.
+• Ödeme adına tıklayın: o ayın tutarı ve tarihi ayrı güncellenebilir. Ödenmiş kaydı değiştirmek için önce ödendi işaretini geri alın.
+• ✓ / ○ düğmesi: ödendi işaretler veya geri alır. Ödeme silinmez; üstü çizilip soluklaştırılır ve kalan tutardan düşer. Gerçek banka ödemesi yapmaz.
+• Taksitli ödemenin üzerine gelin: kalan adet, kalan borç ve sonraki tarihler görünür. Tıklayınca tüm taksit planı açılır. Telefonda dokunun. Uzun planlarda pencere içinden kaydırabilirsiniz.
+• Süresiz planlarda son ödeme/taksit sayısı yoktur. Bu planlar için ömür boyu toplam borç gösterilmez; yalnızca oluşturulmuş dönemler belirtilir. Oluşturulduğunda yaklaşık iki yıllık dönem açılır; sonraki ayları görüntüledikçe genişler.
+• Bugün / bu hafta toplamı İstanbul tarihine göre; hafta pazartesi–pazar. Aylık kart seçili ayın kalanını, ödenenini ve toplamını gösterir. Gecikenler seçili aydan bağımsız tüm geçmiş bekleyen ödemeleri kapsar.
+• Arama, tür ve durum filtreleri takvim, yan liste ve toplamları birlikte etkiler.
+• Gün sayısına basınca o günün ödemeleri yan panelde görünür. Yaklaşan 7 gün ve gecikenler aynı ekrandadır.
+• Ad / renk / not değişikliği planın tüm kayıtlarına uygulanır. Tarih / tutar değişikliği yalnızca seçili kayda uygulanır.
+• Planı kapat: bu planın ödenmemiş tüm kayıtlarını kaldırır ve yeni ay üretimini durdurur. Ödenmiş kayıtlar korunur. Bu işlem onay ister; yanlış kapatılan plan otomatik geri açılamaz.
+• Ödeme kayıtları otomatik silinmez. Veritabanınızı düzenli yedekleyin.
+
+KONTROLLER
+JavaScript sözdizimi; hafta/yıl sınırları, takvim günleri, kuruş cinsinden toplamlar, bilinmeyen tutar, ödenenleri toplamdan çıkarma, arayüz/API taklidiyle ilk yükleme, ödendi/geri al, detay açılışı ve filtreler kontrol edildi.
+Bu hazırlama ortamında PHP çalıştırıcısı ve tarayıcı motoru bulunmadığı için gerçek MySQL/PHP entegrasyonu ve görsel tarayıcı testi yapılamadı. İlk kurulumda bir deneme ödemesiyle kayıt/ödendi/geri al akışını kontrol edin.

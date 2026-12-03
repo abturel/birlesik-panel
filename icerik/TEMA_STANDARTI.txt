@@ -1,0 +1,25 @@
+KY HOME OS TEMA STANDARTI
+
+Bu paketle dashboard ana teması standartlaştırıldı.
+
+Tema seçenekleri:
+- Rose: KY Home pembe/soft varsayılan tema
+- Atölye: sıcak krem/gold üretim teması
+- Temiz: sade mavi-gri çalışma teması
+- Noir: koyu gece teması
+
+Kullanım:
+Dashboard üst barda tema seçici var. Seçim tarayıcıda saklanır.
+Modüller iframe içinde açılsa bile ana dashboard seçilen temayı modüllere enjekte eder.
+
+Yeni modül yaparken önerilen sınıflar:
+- .panel veya .card: ana kutular
+- .btn / .btn.primary: butonlar
+- label.fl: alan başlıkları
+- .hint / .muted: yardımcı açıklama
+- input, select, textarea: formlar
+
+Renkleri sabit hex yazmak yerine mümkünse CSS değişkenleri kullan:
+--ky-bg, --ky-card, --ky-ink, --ky-soft, --ky-line, --ky-accent, --ky-accent2, --ky-softAccent
+
+Ama eski modüllerde sabit renk varsa dashboard yine temel görünümü otomatik yumuşatır.

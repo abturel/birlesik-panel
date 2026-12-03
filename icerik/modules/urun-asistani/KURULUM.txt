@@ -1,0 +1,47 @@
+ÜRÜN ASİSTANI 1.0.0
+
+KURULUM
+1. ZIP'i mevcut ana panelin modül yükleme ekranından yükleyin.
+2. E-Ticaret / Ürün Asistanı modülünü etkinleştirip açın.
+3. Kurulumu tamamla düğmesine basın. Mevcut veritabanında yalnızca ky_product_ai_settings ve ky_product_ai_items tabloları oluşturulur. Yetki hatasında migrations/install.sql dosyasını aynı veritabanında çalıştırın.
+4. Ortak ürün ayarlarını doldurup kaydedin. HTTPS modül adresi tam olmalı: https://alanadi/panel/modules/urun-asistani (sonunda index.php olmayacak).
+5. Üste OpenAI API anahtarını girin. Model varsayılanı gpt-4.1-mini; hesabınızın görüntü girdisi ve yapılandırılmış çıktı destekleyen bir modeline göre değiştirebilirsiniz.
+
+GEREKSİNİMLER
+Mevcut app/auth.php + app/db.php, PHP 8.0+, PDO MySQL, mbstring, cURL, ZipArchive ve DOM XML. PHP'nin storage/urun-asistani klasörüne yazabilmesi gerekir. Ana panel ve modül HTTPS ile açılmalıdır.
+Önerilen PHP ayarları: upload_max_filesize 10M veya daha büyük; post_max_size 40M veya daha büyük; max_file_uploads en az 12; memory_limit en az 256M (çok sayıda büyük görselde 512M); API için en az 180 saniyelik sunucu isteği süresi. Sunucunun api.openai.com:443 adresine erişebilmesi gerekir.
+
+GÜNLÜK KULLANIM
+Bir ürünün bütün görsellerini BİRLİKTE bırakın (1–12 JPEG/PNG/WebP; her biri en çok 10 MB, toplam en çok 30 MB). Tek bırakış tek ürün oluşturur. Sonraki ürün için başka bir bırakış yapın. Eş zamanlı bırakışlar sırayla işlenir. API anahtarı varsa analiz otomatik başlar; yoksa taslak kaydedilir. Hata olursa görselleri yeniden yüklemeden kayıttan Analiz et ile deneyin.
+Farklı açılar API'ye birlikte gönderilir. Aynı parçaların tekrar sayılmaması istenir; analiz sonuçlarını listede kontrol edin. Kesin olmayan görünüm ve ürün içeriği uyarıları ürün satırında gösterilir.
+Düzenle: tüm Excel alanları değiştirilebilir; ilk görsel kapaktır. Kapak yap / oklarla sıra değişir. Yeni ürünlerde Ürün ID daima boş bırakılır.
+Seçilenleri analiz et: seçim yoksa görünen tüm kayıtları işler. Tekrar analiz başlık, açıklama ve görünüm alanlarını yeniden yazar; kod, fiyat ve desi değişmez.
+Toplu alan değiştir: seçilen ürünlerde marka, kategori, fiyat, stok, KDV, desi veya yayın/kapıda ödeme durumunu topluca değiştirir.
+Excel indir: seçim yoksa görünen ürünleri; seçim varsa görünen seçili kayıtları çıkarır. En fazla 500 ürün tek dosyaya alınır. Başlık, kod, fiyat, stok, desi, marka ve kategori tamamlanmış olmalı. Excel, verilen Ürünler_1793043678.xlsx dosyasının 41 sütununu aynen kullanır; kaynak örnek ürünler çıktı dosyasına eklenmez.
+
+KOD / BARKOD
+Kod öneki ve sonraki numara modül içindeki kayıtlar arasında benzersiz olacak şekilde atanır. Barkod gövdesi 12 hane olarak tanımlanırsa 13. kontrol basamağı hesaplanır ve her üründe gövde bir artırılır. KULLANIM HAKKINIZ OLAN seriyi tanımlayın; kontrol basamağının doğru olması barkodun size tahsis edildiğini göstermez. Barkod gövdesi boşsa GTIN boş kalır ve listede uyarı gösterilir. Düzenle alanından GTIN-13 elle de girilebilir. Kod ve barkod yapay zekâ tarafından üretilmez.
+Kod/barkod çakışması bu modülün kayıtlarında denetlenir; harici site kataloğunun tamamına bağlantı yoktur. Kullanılmamış bir başlangıç serisi seçin. Kaldırılan ürünlerin numaraları yeniden kullanılmaz.
+
+ORTAK AYARLAR
+Fiyat, stok, KDV, paket desisi, marka ve kategori kullanıcı ayarlarından gelir; görselden ölçü, desi, hacim, üretici veya malzeme uydurulmaz. Ek ürün bilgisi/yazım talimatına ürün tipi için kesin bilgileri yazabilirsiniz. Ortak ayar değişikliği mevcut taslakları kendiliğinden değiştirmez; mevcutlar için toplu alan değiştir kullanın.
+
+GÖRSEL BAĞLANTILARI VE İÇE AKTARMA
+Görseller modül kod klasörünün dışında storage/urun-asistani altında saklanır; media.php rastgele dosya adını kontrol ederek görseli oturum istemeden sunar. Excel'e tam HTTPS bağlantıları yazılır. Modülü pasifleştirmek/sunucu adresini değiştirmek veya görsel dosyalarını silmek bu bağlantıları bozabilir. Kod güncellemesinde görseller korunur. Ürünü listeden kaldırmak görselleri silmez; içe aktarılan ürünlerin bağlantıları yaşamaya devam eder.
+İlk denemede 1 ürün ve 2 görselle siteye aktarın. Sitenin Ürün Resmi alanında tam URL'yi indirdiğini ve Ürün Diğer Resimleri alanında ayırıcıyı kabul ettiğini kontrol edin. Ayırıcı varsayılan virgüldür; siteniz noktalı virgül veya | istiyorsa ayardan değiştirin. Verilen örnekte ek görsel yalnızca bir tane olduğu için birden fazla görsel ayırıcı kuralı kesin olarak çıkarılamadı. Şablonun gerçek site içe aktarma davranışı henüz doğrulanmadı.
+Görsel URL'sini gizli pencerede açın; giriş istemeden açılmalıdır. Sunucudaki genel şifre/koruma veya güvenlik duvarı media.php erişimini engellerse dışarıdan indirme çalışmaz. Görsel dizini ve veritabanını birlikte yedekleyin; otomatik silme yapılmaz.
+
+API ANAHTARI
+Üst alan maskelidir. Bu tarayıcıda hatırla varsayılan kapalıdır. Seçiliyse anahtar yalnızca bu sitenin aynı tarayıcı profilindeki localStorage alanına yazılır. Kayıtlı anahtarı sil hem tarayıcıdaki hem açık alandaki anahtarı temizler. Aynı profil/site betiklerinin erişimine karşı tamamen risksiz değildir.
+Anahtar yalnızca analiz isteğinin gövdesinde sunucuya iletilir ve OpenAI çağrısı için kullanılır. Modül tarafından veritabanına veya dosyaya yazılmaz; ürün/ayar/Excel içine eklenmez. Sunucu altyapınız ayrıca istek gövdesi kaydı tutuyorsa bu uç nokta için bunu kapatın. Görseller ve ürün bağlamı analiz için OpenAI'ye gönderilir; API yanıtında store:false kullanılır.
+
+DOĞRULAMA DURUMU
+JavaScript sözdizimi ve arayüz/API taklidi testleri: çoklu görsel -> tek ürün, sonraki bırakış -> yeni ürün, otomatik analiz, görsel sırası, anahtarın varsayılan kaydedilmemesi, isteğe bağlı tarayıcı kaydı ve silme kontrol edildi. Şablonun 41 alanı/sırası dosyadan çıkarıldı ve eşleştirildi. Bu hazırlama ortamında PHP çalıştırıcısı ve gerçek tarayıcı motoru bulunmadığından PHP/MySQL, sunucu XLSX üretimi, canlı API analizi ve hedef siteye gerçek içe aktarma testi yapılamadı. Gerçek API anahtarınız kurulumda girilir; paket içinde anahtar bulunmaz.
+
+
+1.1.0 — ADIM ADIM ÜRÜN KONTROLÜ
+Görseller yüklenip analiz edildikten sonra ürün adı, fiyat, desi, kod, GTIN, marka, kategori, stok, KDV ve açıklama sırayla açılır. Alanları değiştirip Devam ile ilerleyin. Fiyat/desi ortak ayardan, ad/açıklama analizden, kod ve varsa GTIN tanımlı seriden gelir. Analiz başarısızsa da elle doldurma açılır. Geri ile önceki adıma dönülür. Kaydet, sonra devam et taslağı saklar; listede Adım adım kontrol ile yeniden açılır. Geçersiz kod/barkod/sayısal değer kaydedilmez; hatalı alanı düzeltmek için Geri kullanın. Toplu bırakılan sonraki ürün, açık ürün kontrolü kapanınca işlenir. SQL değişikliği yoktur. ZIP güncellemesinden sonra modülü etkinleştirip Ctrl+F5 yapın.
+
+1.2.0 — KATEGORİ LİSTESİ VE AYNI KATEGORİDE ÜRÜNLER
+Ortak ayarlarda Kategori listesi alanına her satıra bir kategori adı/yolu girip kaydedin. Mevcut ürünlerin kategorileri de seçim listesinde görünür. Siteye kategori API bağlantısı olmadığı için sitedeki tüm kategoriler otomatik çekilmez.
+Görselleri yüklemeden önce Bu ürünlerin kategorisi alanından seçim yapın. Yeni ürünlerde bu kategoriyi kullan kutusu işaretliyse o sayfada bundan sonra bırakılan ürünlerde kategori adımı atlanır; seçilen kategori ilk yüklemede kaydedilir. İşareti kaldırınca yeniden sorulur. Sayfa yenilenince işaret kapanır; varsayılan kategori ortak ayarlardan gelir. Ürün düzenlemede kategori yine değiştirilebilir. Kuyruğa eklenen ürün bırakıldığı andaki kategori seçimini korur. SQL değişikliği yoktur. Güncellemeden sonra modülü etkinleştirip Ctrl+F5 yapın.

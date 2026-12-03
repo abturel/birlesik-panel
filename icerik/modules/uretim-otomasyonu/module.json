@@ -1,0 +1,9 @@
+{
+  "slug": "uretim-otomasyonu",
+  "title": "Üretim Otomasyonu",
+  "description": "Bağımsız şablon ve üretim merkezi",
+  "group": "Üretim",
+  "icon": "printer",
+  "entry": "index.php",
+  "version": "0.5.0"
+}

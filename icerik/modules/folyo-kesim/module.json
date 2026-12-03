@@ -1,0 +1,9 @@
+{
+  "slug": "folyo-kesim",
+  "title": "Folyo Kesim",
+  "description": "Şablon oluştur, isimleri sıraya al, birleştirilmiş outline SVG ile toplu kesim yap.",
+  "group": "Üretim",
+  "icon": "✂️",
+  "entry": "index.php",
+  "version": "1.4.0"
+}

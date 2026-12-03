@@ -1,0 +1,9 @@
+{
+  "slug": "pinterest",
+  "title": "Pinterest Otomasyonu",
+  "description": "Sitemap'ten ürün çeker, AI ile pin başlığı/açıklaması üretir; onayladıktan sonra zamanı gelince otomatik paylaşır.",
+  "group": "İçerik & Reklam",
+  "icon": "📌",
+  "entry": "index.php",
+  "version": "1.0.0"
+}

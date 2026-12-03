@@ -1,0 +1,12 @@
+DirectoryIndex index.php
+Options -Indexes
+AddDefaultCharset UTF-8
+<IfModule mod_headers.c>
+  Header set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet, noimageindex"
+  Header set X-Frame-Options "SAMEORIGIN"
+  Header set X-Content-Type-Options "nosniff"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+<FilesMatch "^(config\.php|db\.php|auth\.php)$">
+  Require all denied
+</FilesMatch>

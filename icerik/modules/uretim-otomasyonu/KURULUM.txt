@@ -1,0 +1,22 @@
+KY HOME ÜRETİM OTOMASYONU 0.1.0 (İLK ÇALIŞAN SÜRÜM)
+
+1. ZIP'i mevcut KY Home modül yöneticisine yükleyin. Modül dizini: modules/uretim-otomasyonu/.
+2. Modülü etkinleştirin ve panel oturumuyla açın.
+3. İlk açılışta en az 8 karakterlik yönetici parolası belirleyip "Kurulumu tamamla"ya basın. Modül kendi ky_uo_settings ve ky_uo_templates tablolarını oluşturur.
+4. "Şablon Yönetimi" sekmesinde yönetici parolasıyla giriş yapın. Etiket/folyo şablonlarını, ölçüleri, metin bağlarını ve renkleri oluşturun.
+5. "Hızlı Üretim" sekmesinde isimleri girip ürünleri seçin. Siparişe özel düzenleme yapabilir ve folyo/etiket dosyalarını ayrı ZIP olarak alabilirsiniz.
+
+TEKNİK
+- PHP 8+, PDO MySQL, mbstring, panelin app/auth.php ve app/db.php bileşenleri gerekir.
+- İlk kurulum haricinde mevcut veri tablolarına dokunulmaz.
+- Yönetici parolası veritabanında password_hash ile saklanır. Çalışanların ana panel erişimi ayrı olarak yönetilir. Şablon düzenleme için bu modülün yönetici parolası gerekir.
+- Şablonlar veritabanında saklanır; siparişe özel geçici değişiklikler tarayıcı sekmesi kapanınca kaybolur. Bu sürümde üretim geçmişi yoktur.
+- Folyo SVG'leri gerçek vektör harf dış hatları içerir. Great Vibes ve Noto Serif için gömülü kontur verileri kullanılır. Karakter kümesi Latin, Türkçe harfler ve temel işaretleri kapsar. Desteklenmeyen karakterler '?' olarak işlenir. İçe aktarılan fontlar henüz desteklenmez.
+- Folyo yerleşimi 140 mm rulo, kenarlarda 1 mm, parçalar arasında 2 mm pay ile basit dikdörtgen yerleştirme kullanır. Tam sıfır fire garantisi yoktur. Renkler ayrı SVG dosyalarıdır.
+- Etiketler şablon ölçüsünde, yaklaşık 300 DPI PNG olarak ZIP'e alınır. Beyaz zemin kullanılır.
+- Şablon editörü ilk sürümde metin ve düz renk dikdörtgen destekler; PNG/SVG arka plan görseli yükleme, CorelDRAW dosya içe aktarma, gruplama ve gelişmiş metin aralığı sonraki aşamalardadır.
+- Kesim yazılımı SignMaster ve fiziksel plotter testi yapılmadı. Üretim öncesi örnek kesim alın. Kontur yolu/font harf birleşimleri ve iç boşluklar fiziksel olarak kontrol edilmeli.
+- Şablonlar ayrı tabloda tutulur; diğer modüllere bağımlı değildir.
+- PHP/JS sözdizimi ve ZIP bütünlüğü kontrol edildi. Gerçek panel + MySQL kurulumu ve baskı testi bu ortamda yapılmadı.
+
+GÜVENLİK: Yönetici parolasını çalışanlarla paylaşmayın. Modülün yönetici erişimi, panel oturumundan ayrı ikinci bir kilittir; panelin rol sisteminin yerini tutmaz.

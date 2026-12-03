@@ -1,0 +1,10 @@
+v0.5.0
+- Bağlı isim grubunda alt alta / yan yana dizilim
+- İkinci ismin birinci isme göre sabit tasarım oranı
+- & işaretinin boyut, font, yatay/dikey konum ve aralık ayarları
+- Yazıların kutuya maksimum orantılı sığdırılması (büyütme dahil)
+- SVG kesim konturu önizleme anahtarı (yalnızca önizleme)
+- Eski şablonlarda eksik yeni alanlar varsayılan değerleri alır
+- Etiket PNG ve folyo SVG ayrı kalır
+
+Not: Font yükleme bu sürüme dahil değildir. Gerçek kesim ve tarayıcı testleri ayrıca gereklidir.

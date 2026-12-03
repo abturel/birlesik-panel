@@ -1,0 +1,9 @@
+{
+  "slug": "etiket-studyo",
+  "title": "Etiket Stüdyosu",
+  "description": "4 × 4 cm etiket şablonlarını düzenle, sayfaları çoğalt ve 300 DPI PNG olarak ZIP indir.",
+  "group": "Üretim",
+  "icon": "🏷️",
+  "entry": "index.php",
+  "version": "1.3.5"
+}

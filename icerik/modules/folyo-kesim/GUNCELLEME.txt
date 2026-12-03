@@ -1,0 +1,14 @@
+FOLYO KESİM 1.4.0
+
+ZIP'i modül ekranından yükleyin, yeniden etkinleştirin ve Ctrl+F5 yapın. Ek SQL gerekmez.
+
+Şablon düzenleyicide Şablon grubu alanı eklenmiştir. Font adına veya kullanımına göre grup adlandırabilirsiniz: Buket Kurdeleleri, Tepsi, Great Vibes vb. Eski şablonlar Grupsuz olarak korunur.
+Şablonlar sekmesinde Gruplar ve sıralama düğmesiyle grup ekleyin. Grupları veya şablonları sürükleyin; ok düğmeleri de kullanılabilir. Şablonun grubunu açılır listeden değiştirin. Sıralamayı kaydet düğmesi kalıcı olarak saklar. İsim ekleme penceresinde grup filtresi vardır; şablonlar kayıtlı sırayla listelenir. Gruplar arasında seçtiğiniz şablonlar korunur.
+
+Kesim listesinde isim grubunun yanından rengi doğrudan değiştirebilirsiniz. Aynı girişin tüm bekleyen şablonlarına uygulanır. Seçili renk filtresiyle uyuşmayan iş listeden çıkar.
+İsimler Türkçe kurallarıyla kelime baş harfleri büyük olarak düzenlenir. Örnek: İPEK & IŞIK → İpek & Işık. Yeni girişler ve düzenlenen işler uygulanır; eski kayıtlar kendiliğinden değiştirilmez.
+
+Toplu SVG hazırlamada şablon grubu ve renk birlikte filtrelenir. Gold + Buket Kurdeleleri yalnızca bu gruptaki Gold işleri hazırlar. Tüm gruplar seçimi grup sınırını kaldırır. Renk seçilmedi tüm renkleri içerir. Görünen liste ve Tümünü seç filtreye uyar. SVG indirildiğinde yalnızca çıktıya giren işler arşivlenir.
+Bekleyen eski işler, kaynak şablonun güncel grubuna göre filtrelenir. Kayıtlı kesim ölçüleri korunur. Silinmiş kaynak şablonlarda işin kayıtlı grubu kullanılır.
+
+Kontroller: JavaScript sözdizimi; Türkçe İ/ı ve çok kelimeli isimler; renk ve grup filtrelerinin kesişimi; satır renk seçicisi; sıralama; önceki arşiv/etiket/indirme akış testleri geçti. Bu ortamda PHP sunucu çalıştırması, gerçek tarayıcı sürükleme ve plotter testi yapılamadı.

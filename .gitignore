@@ -1,0 +1,14 @@
+﻿# sirlar ve veri
+sql/
+*.sql.gz
+siparis/config.php
+icerik/app/config*.php
+**/.env
+# musteri/yukleme verisi
+siparis/uploads/
+siparis/data/
+icerik/uploads/
+icerik/module_uploads/
+icerik/storage/
+# yedekler
+*.zip

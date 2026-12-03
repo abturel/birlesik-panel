@@ -1,0 +1,84 @@
+ETİKET STÜDYOSU — 1.3.0
+KY Home ana paneline bağımsız modül. Mevcut Etiket Sistemi, Folyo Kesim ve diğer modüllere dokunmaz.
+
+KURULUM
+1. Ana panelin modül yönetiminden etiket-studyo-v1.3.0.zip dosyasını yükleyin.
+2. Etiket Stüdyosu modülünü etkinleştirin.
+3. Modülü açıp “Kurulumu / güncellemeyi tamamla” düğmesine basın. Mevcut kayıtlar korunur; otomatik kaydın çalışma kimliği alanı eklenir. İlk kurulumda tablolar da oluşturulur.
+4. Gerekirse Ctrl+F5 ile yenileyin.
+İlk kurulumda migrations/install.sql kullanılabilir; eski sürümden güncellerken modül içindeki güncelleme düğmesini kullanın. Ayrıca SQL yüklemek gerekmez.
+
+GEREKSİNİMLER
+PHP 8 veya üstü, PDO MySQL ve mbstring. Mevcut panelin app/auth.php ve app/db.php dosyalarını kullanır.
+Sunucuda storage/etiket-studyo klasörüne PHP yazma izni olmalıdır. Dosyalar güncellemede silinmesin diye modül klasöründen ayrı tutulur.
+PNG veya font başına 10 MB. PHP upload_max_filesize en az 10M, post_max_size en az 12M önerilir. Her istekte tek dosya yüklenir.
+Güncel Chrome veya Edge önerilir. Tarayıcı JavaScript, FontFace, Canvas ve dialog desteği gerekir.
+PNG/ZIP çıktısı tarayıcıda hazırlanır; API anahtarı, dış servis veya sunucuda ZIP uzantısı gerekmez. Yönetim panelinin ZIP yükleme gereksinimi kendi kurulumuna bağlıdır.
+
+İLK ŞABLON
+Solda Ekle → şablonun adı/kodu (örneğin ET-01 · Pembe Çiçek) → yazısız PNG → Kaydet.
+Şablon adı benzersizdir. Daha sonraki toplu işlemlerde adıyla seçilebilecek şekilde kaydedilir.
+Kare, en az 472 × 472 piksel PNG önerilir. En fazla 16 megapiksel kabul edilir. Kare olmayan PNG, oranı bozulmadan ortalanır; kalan alan boş kalır.
+Şablonun zemin görseline tıklayın veya Şablon görselini düzenle düğmesini kullanın. Görsel, ilk seçildiğinde mevcut boyutu ve oranı korunarak düzenlenebilir katmana dönüşür. Köşelerden veya sağ panelden boyutlandırılabilir, taşınabilir, döndürülebilir ve Delete/Görseli sil ile kaldırılabilir. Zemini değiştir/kaldır düğmeleri de çalışır. Çalışma alanına bırakılan ek görseller ayrı, taşınabilir ve orantılı boyutlandırılabilir katmanlardır. Bir görsel dosyasının içindeki yazı veya çiçekler kendi başlarına ayrı nesne olmaz. İsim ve tarih ayrı yazı katmanlarıdır.
+Yeni şablonda tek İsimler ve ayrı boş Tarih alanı vardır. İsimleri yan yana veya Enter ile alt alta yazın. Mevcut şablonların yerleşimi korunur. Eski iki ayrı isim alanını, sağ paneldeki Eski isim alanlarını tek kutuda birleştir düğmesiyle birleştirebilirsiniz.
+Şablon Yönetimi → Düzenle ile ana şablonu açın. Yazılar, fontlar, ad ve görsel değişiklikleri ana şablona otomatik kaydedilir. Çalışmaya dön düğmesi önceki çalışmanıza döndürür. Çalışma sayfasından yeni bir şablon oluşturmak için Şablon olarak kaydet kullanılabilir.
+Şablon kütüphanesindeki değişiklikler önceden oluşturulmuş sayfaları değiştirmez. Her sayfa kendi düzenini saklar.
+Şablondaki × düğmesi şablonu listeden kaldırır; önceki sayfalar ve görselleri korunur. Şablon dosyası fiziksel olarak silinmez.
+
+SAYFA VE YAZI DÜZENLEME
+Soldaki şablona her tıklayış yeni bir 4 × 4 cm sayfa ekler. Sayfalar ortada alt alta görünür.
+Yazıya çift tıklayarak doğrudan sayfada düzenleyin; Enter alt satıra geçirir, dışarı tıklamak düzenlemeyi bitirir. Sağ panelden de metin yazılabilir. Yazıya tıklayıp taşı; köşelerden orantılı boyutlandır; üst yuvarlak tutamaçtan döndür. Shift ile döndürme 15 derece aralıklarla olur.
+Shift+tıklama ile aynı sayfadaki birden fazla yazı/görsel seçilir. Seçilen öğelerden herhangi birini sürükleyince tümü birlikte taşınır. Shift+tıklama seçimi kaldırır. Ok tuşları da birlikte taşır. Seçili grubu kopyalayıp silebilirsiniz.
+Çalışma alanında Ctrl+fare tekerleği (Mac: Cmd) görünümü yakınlaştırır/uzaklaştırır. Görünüm %25–%400; çıktı ölçüsü değişmez.
+PNG, JPEG veya WebP dosyalarını çalışma sayfasına sürükleyip bırakın. Birden çok görsel aynı sayfaya eklenir. Sayfa yoksa boş sayfa açılır. Görselin köşeleri ve sağ panel en/boy alanı oranını korur.
+Sağ panelde metin, font, renk, boyut, X/Y konumu, açı, satır aralığı, kalın/italik ve metin hizası değiştirilir.
+Yazı boyu fontun em ölçüsüdür; harfin görünen yüksekliği fonta göre farklı olabilir. X/Y metnin hizalama noktasını gösterir. Koordinatlar mm'dir.
+Yazı katmanları listesinden boş tarih alanı dahil tüm yazılar seçilebilir. Boş metin editörde yer tutucu olarak görünür, PNG'de görünmez. Tarih kendiliğinden doldurulmaz.
+Alan türü gelecekteki toplu işleme hazırlık içindir. Bu sürümde metni değiştirmez ve isim/tarih otomatik çıkarmaz.
+Yazı kopyalama/silme, öne/arkaya alma ve yatay/dikey ortalama vardır.
+Sayfa üstündeki ⧉ kopyalar, ↑/↓ sıralar, × siler, indirme oku yalnızca o sayfanın PNG'sini indirir.
+Seçili yazı ve görseller Ctrl+C ile kopyalanıp Ctrl+V ile aynı sayfaya veya başka bir sayfaya yapıştırılabilir. Yazı tipi, boyut, renk ve açı korunur; yeni nesneler ayrı kimlik alır. Nesne panosu aynı açık editör sekmesinde geçerlidir. Metin kutusu içinde yazarken normal metin kopyalama/yapıştırma çalışır. Dışarıdan kopyalanan düz metin, çalışma alanına yapıştırıldığında yeni yazı olarak eklenir.
+Ctrl+Z geri alır, Ctrl+Shift+Z yineler. Yazı seçiliyken Delete siler. Ok tuşları 0,1 mm, Shift+ok 1 mm taşır.
+Geri alma yalnızca açık çalışma düzenini kapsar; şablon kaydı ve sunucu işlemlerini geri almaz.
+Font yükle ile TTF/OTF yüklenebilir. Fontu kullanım hakkınızın olması gerekir. Great Vibes ve Noto Serif lisansları fonts klasöründedir.
+Şeffaf zemin seçeneği sayfanın beyaz zeminini kaldırır; PNG dosyasının içinde zaten beyaz olan alanları kaldırmaz.
+
+OTOMATİK KAYIT
+İsim, tarih, ek yazı, konum, boyut, görsel, sayfa adı ve çalışma adı değişiklikleri kısa bir yazma aralığından (yaklaşık 650 ms) sonra otomatik kaydedilir. Taşıma sonunda kayıt başlar.
+Üstte Kaydediliyor / Tüm değişiklikler kaydedildi durumu görünür. Kaydet düğmesine basmak gerekmez.
+İlk düzenleme çalışmayı kendiliğinden oluşturur; Çalışmalar düğmesinden tekrar açılır. Yeni düğmesi önce açık çalışmayı kaydeder, sonra boş çalışma açar.
+Kayıt sırasında yapılan ek düzenlemeler sırada bekler ve sonraki kayda gönderilir. Ağ hatasında Kaydedilemedi gösterilir, yerel açık sayfa verisi korunur. Kaydı yeniden dene düğmesiyle tekrar deneyin; bağlantı geri geldiğinde de denenir. Sunucuya kaydedilmemiş değişiklikler varken tarayıcı kapatma/yenilemede uyarır.
+Aynı çalışma iki ekranda değişirse eski sürüm yenisinin üzerine yazmaz. Çalışma modunda Kopya kaydet ile değişiklikler ayrı bir belge olarak kaydedilebilir. Ana şablon çakışmasında açık düzenlemeleri kapatmadan hatayı çözün; sunucu verisi zorla ezilmez.
+Yeni çalışma kimliği, yanıtı kaybolan ilk kayıt isteği tekrarlandığında aynı belgenin gereksiz yere çoğalmasını önler.
+Şablon Yönetimi ayrı düzenleme alanıdır. Buradaki otomatik kayıt yalnızca ana şablonu günceller; önceki müşteri sayfaları değişmez.
+Bir çalışma en fazla 200 sayfa, bir sayfa en fazla 80 yazı ve 40 ek görsel içerir.
+
+PNG VE ZIP
+PNG ZIP indir → tüm sayfalar sıra numarası, sayfa/şablon adı ve varsa isimler ile ayrı PNG dosyaları olarak tek ZIP'e girer.
+PNG'ler 472 × 472 pikseldir. Dosyaya 300 DPI yoğunluk bilgisi (pHYs) yazılır. 4 cm, 300 DPI'da 472,44 piksele karşılık geldiği için en yakın tam piksel kullanılır; yazılımlarda yaklaşık 4 × 4 cm görünür.
+Baskı programında etiketi tam 40 × 40 mm ayarlayın. “Sayfaya sığdır” baskıyı büyütüp küçültebilir.
+Font veya görsel yüklenemezse hatalı/eksik çıktı verilmez; hata gösterilir. Bağlantıyı kontrol edip yeniden deneyin.
+Çıktı hazırlanırken bekleyen otomatik kayıt da tamamlanır. Kayıt başarısızsa hata çözülmeden çıktı başlatılmaz.
+
+YEDEKLEME
+ky_label_assets, ky_label_templates, ky_label_projects tabloları ve storage/etiket-studyo klasörü birlikte yedeklenmelidir.
+Modül, mevcut panel oturumunu kullanır. Ana panele giriş yapabilen kullanıcılar şablonları ve çalışmaları görebilir.
+PNG ve fontlar oturum gerektiren media.php üzerinden sunulur. Sunucunuz storage klasörünü doğrudan web'e açıyorsa kendi sunucu yapılandırmanızda erişimini kapatın.
+
+BU SÜRÜMÜN SINIRI VE DOĞRULAMA
+Ana şablon/sayfa editörü, kayıt ve PNG ZIP çıktısı tamamlanmıştır. Toplu metin listesi, isimlerden otomatik sayfa üretimi ve çizim/vektör çıktısı sonraki geliştirmedir.
+JavaScript sözdizimi; model ve görsel katmanları; grup hareketi; otomatik kayıt, yavaş kayıtta sonraki değişiklikler, hata/yeniden deneme, doğrudan yazı düzenleme, yakınlaştırma, görsel yükleme ve bağımsız şablon güncelleme akışları (sahte DOM/API) kontrol edildi. PNG yoğunluğu/CRC ve ZIP dosya bütünlüğü kontrolleri geçti.
+Bu ortamda PHP/MySQL çalıştırılamadı ve gerçek tarayıcı görsel testi yapılamadı. Canlı kurulum, sunucuda kayıt, gerçek font çizimi ve baskı ilk kullanımda kontrol edilmelidir.
+İlk deneme: Bir PNG ekleyin, isimleri değiştirin, tarihi boş bırakın, sayfayı kopyalayın. İkinci sayfada farklı isim/tarih yazın. Üstte kaydedildi bilgisini gördükten sonra yeniden açın; ZIP içindeki iki PNG'yi ve baskıdaki 40 × 40 mm ölçüyü kontrol edin.
+
+1.2.0 GÜNCELLEME NOTU
+1.1.0 kuruluysa yeni SQL değişikliği yoktur. ZIP'i güncelleyin, modülü etkinleştirin, Ctrl+F5 yapın. Daha eski sürümden geliyorsanız ekranda gösterilen Kurulumu / güncellemeyi tamamla düğmesine basın.
+Nesne panosu, sayfalar arası biçim koruma, normal metin panosuna müdahale etmeme, zemin görselinin konumunu koruyarak katmana dönüşmesi, orantılı boyutlandırma, kayıt, silme ve geri alma sahte DOM/API testlerinden geçti. Gerçek tarayıcı ve canlı PHP/MySQL testi yapılmadı.
+
+1.3.0 — ÖĞE KİLİTLEME
+Yazı veya görsel seçip sağdaki Seçileni kilitle düğmesine basın. Birden fazla öğe de birlikte kilitlenebilir. Kilit durumu otomatik kayda ve ana şablona dahil edilir; sayfa kopyaları bu durumu korur.
+Kilitli öğeler çalışma alanında tıklamayla seçilmez; taşınamaz, boyutlandırılamaz, döndürülemez, metni değiştirilemez veya Delete ile silinemez. Diğer öğelerle çalışmaya devam edilebilir.
+Kilidi açmak için Katmanlar listesindeki kilit simgeli öğeyi seçin, Kilidi aç düğmesine basın. Şablon görselini ilk kez kilitlemek için önce görsele tıklayın veya Şablon görselini düzenle düğmesini kullanın.
+Kilitli şablon görseli Zemini kaldır/değiştir ile de kaldırılmaz; önce kilidini açın. Kilitleme geri alınabilir. Sayfanın tamamını silme ayrı, onaylı bir sayfa işlemidir.
+1.1.0 ve üstünden geçişte SQL değişikliği yoktur. ZIP güncellemesinden sonra etkinleştirin ve Ctrl+F5 yapın.
+Kayıt, kilitli öğeye tıklama, taşıma/silme engelleri, katmandan kilit açma, metin koruması ve geri alma sahte DOM/API testlerinden geçti. Canlı PHP/MySQL ve gerçek tarayıcı testi yapılmadı.

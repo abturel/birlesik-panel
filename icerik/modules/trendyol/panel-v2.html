@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trendyol Satıcı Paneli</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=JetBrains+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --bg-card: #14141c;
+    --bg-elev: #1c1c28;
+    --bg-input: #0f0f17;
+    --border: #2a2a3a;
+    --border-strong: #3a3a4e;
+    --text: #e8e8ee;
+    --text-dim: #9090a0;
+    --text-faint: #5a5a6e;
+    --accent: #f27a1a;
+    --accent-dim: #b85a0e;
+    --green: #4ade80;
+    --red: #f87171;
+    --yellow: #fbbf24;
+    --blue: #60a5fa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Geist', -apple-system, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  body {
+    background-image:
+      radial-gradient(ellipse at top right, rgba(242,122,26,0.06), transparent 50%),
+      radial-gradient(ellipse at bottom left, rgba(96,165,250,0.04), transparent 50%);
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    min-height: 100vh;
+  }
+  .sidebar {
+    background: var(--bg-card);
+    border-right: 1px solid var(--border);
+    padding: 20px 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  .logo {
+    padding: 0 20px 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .logo-mark {
+    font-family: 'Instrument Serif', serif;
+    font-size: 28px;
+    color: var(--accent);
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .logo-sub {
+    font-size: 11px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-top: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .nav-section { padding: 0 12px; margin-bottom: 4px; }
+  .nav-label {
+    font-size: 10px; text-transform: uppercase; color: var(--text-faint);
+    letter-spacing: 0.12em; padding: 12px 8px 6px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px; border-radius: 6px; color: var(--text-dim);
+    cursor: pointer; font-size: 13px; font-weight: 500;
+    transition: all 0.15s; border: none; background: none;
+    width: 100%; text-align: left; font-family: inherit;
+  }
+  .nav-item:hover { background: var(--bg-elev); color: var(--text); }
+  .nav-item.active { background: rgba(242,122,26,0.1); color: var(--accent); }
+  .nav-item .ico {
+    width: 16px; height: 16px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .badge {
+    margin-left: auto;
+    background: var(--accent);
+    color: #fff;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 8px;
+    font-weight: 700;
+  }
+
+  .main {
+    padding: 32px 40px;
+    max-width: 1500px;
+    overflow-x: hidden;
+  }
+  .page-header {
+    margin-bottom: 28px;
+    display: flex; align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap; gap: 16px;
+  }
+  .page-title {
+    font-size: 28px; font-weight: 600; letter-spacing: -0.02em;
+  }
+  .page-title .accent {
+    font-family: 'Instrument Serif', serif;
+    font-weight: 400; color: var(--accent); font-style: italic;
+  }
+  .page-desc { color: var(--text-dim); font-size: 13px; margin-top: 4px; }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 13px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--text-dim); margin-bottom: 14px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media (max-width: 768px) {
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  }
+  .field { margin-bottom: 12px; }
+  label {
+    display: block; font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--text-dim); margin-bottom: 6px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  label .hint {
+    text-transform: none; letter-spacing: 0;
+    color: var(--text-faint); font-weight: 400; margin-left: 4px;
+    font-family: 'Geist', sans-serif;
+  }
+  input, select, textarea {
+    width: 100%; padding: 10px 12px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 7px; color: var(--text);
+    font-size: 14px; font-family: inherit;
+    transition: border 0.15s;
+  }
+  input[type="number"] {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--accent);
+  }
+
+  .btn {
+    padding: 9px 16px; border-radius: 7px;
+    font-size: 13px; font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--bg-elev); color: var(--text);
+    cursor: pointer; transition: all 0.15s;
+    font-family: inherit; display: inline-flex;
+    align-items: center; gap: 6px;
+  }
+  .btn:hover { border-color: var(--border-strong); }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #ff8a30; border-color: #ff8a30; }
+  .btn-danger { color: var(--red); }
+  .btn-danger:hover { background: rgba(248,113,113,0.1); border-color: var(--red); }
+  .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 900px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+  .metric {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .metric-label {
+    font-size: 11px; text-transform: uppercase;
+    color: var(--text-dim); letter-spacing: 0.08em;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 6px;
+  }
+  .metric-value {
+    font-size: 24px; font-weight: 700;
+    font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+  }
+  .metric-sub {
+    font-size: 11px; color: var(--text-faint);
+    margin-top: 4px; font-family: 'JetBrains Mono', monospace;
+  }
+  .metric.highlight {
+    background: linear-gradient(135deg, rgba(242,122,26,0.12), rgba(242,122,26,0.02));
+    border-color: rgba(242,122,26,0.3);
+  }
+  .metric.highlight .metric-value { color: var(--accent); }
+  .metric.green .metric-value { color: var(--green); }
+  .metric.red .metric-value { color: var(--red); }
+  .metric.blue .metric-value { color: var(--blue); }
+
+  .breakdown { display: flex; flex-direction: column; }
+  .br-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+  }
+  .br-row:last-child {
+    border-bottom: none; font-weight: 700;
+    border-top: 2px solid var(--border-strong);
+    margin-top: 6px; padding-top: 14px; font-size: 15px;
+  }
+  .br-row .lbl { color: var(--text-dim); }
+  .br-row .val {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums; font-weight: 500;
+  }
+  .br-row .minus { color: var(--red); }
+  .br-row .plus { color: var(--green); }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left; padding: 10px 12px;
+    background: var(--bg-elev); color: var(--text-dim);
+    font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.06em; font-family: 'JetBrains Mono', monospace;
+    font-weight: 600; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0;
+  }
+  td {
+    padding: 10px 12px; border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  td.text { font-family: 'Geist', sans-serif; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .table-wrap {
+    overflow-x: auto; max-height: 70vh; overflow-y: auto;
+    border-radius: 10px; border: 1px solid var(--border);
+  }
+
+  .tag {
+    display: inline-flex; align-items: center;
+    padding: 2px 8px; border-radius: 12px;
+    font-size: 11px; font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg-elev); color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+  .tag.green { color: var(--green); border-color: rgba(74,222,128,0.3); background: rgba(74,222,128,0.08); }
+  .tag.red { color: var(--red); border-color: rgba(248,113,113,0.3); background: rgba(248,113,113,0.08); }
+  .tag.orange { color: var(--accent); border-color: rgba(242,122,26,0.3); background: rgba(242,122,26,0.08); }
+  .tag.blue { color: var(--blue); border-color: rgba(96,165,250,0.3); background: rgba(96,165,250,0.08); }
+
+  .tip-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 768px) { .tip-grid { grid-template-columns: 1fr; } }
+  .tip {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px; padding: 14px 16px;
+  }
+  .tip.warn { border-left-color: var(--red); }
+  .tip.good { border-left-color: var(--green); }
+  .tip h4 { font-size: 13px; margin-bottom: 6px; font-weight: 600; }
+  .tip p { font-size: 12px; color: var(--text-dim); line-height: 1.6; }
+
+  .toolbar {
+    display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;
+  }
+  .empty {
+    text-align: center; padding: 40px 20px;
+    color: var(--text-faint); font-size: 13px;
+  }
+  .hint-box {
+    background: rgba(96,165,250,0.06);
+    border: 1px solid rgba(96,165,250,0.2);
+    border-radius: 7px; padding: 10px 12px;
+    font-size: 12px; color: var(--text-dim); margin-bottom: 14px;
+  }
+  .hint-box b { color: var(--blue); }
+  .warn-box {
+    background: rgba(251,191,36,0.06);
+    border: 1px solid rgba(251,191,36,0.2);
+    border-radius: 7px; padding: 10px 12px;
+    font-size: 12px; color: var(--text-dim); margin-bottom: 14px;
+  }
+  .warn-box b { color: var(--yellow); }
+
+  .modal-bg {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+    z-index: 100; display: none;
+    align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 24px;
+    max-width: 520px; width: 100%;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal h3 { font-size: 18px; margin-bottom: 16px; font-weight: 600; }
+  .modal-actions {
+    display: flex; gap: 8px;
+    justify-content: flex-end; margin-top: 16px;
+  }
+
+  .import-zone {
+    border: 2px dashed var(--border-strong);
+    border-radius: 12px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--bg-card);
+  }
+  .import-zone:hover {
+    border-color: var(--accent);
+    background: rgba(242,122,26,0.04);
+  }
+  .import-zone.dragover {
+    border-color: var(--accent);
+    background: rgba(242,122,26,0.08);
+  }
+  .import-zone-ico {
+    font-size: 48px;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  .import-zone-text {
+    color: var(--text);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .import-zone-sub {
+    color: var(--text-faint);
+    font-size: 12px;
+  }
+
+  .progress-step {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    color: var(--text-dim);
+    font-size: 13px;
+  }
+  .progress-step .step-num {
+    width: 24px; height: 24px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+  }
+  .progress-step.done .step-num {
+    background: var(--green);
+    color: #fff;
+    border-color: var(--green);
+  }
+  .progress-step.active .step-num {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  @media (max-width: 768px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      height: auto; top: auto; padding: 8px;
+      border-right: none; border-top: 1px solid var(--border);
+      z-index: 50; display: flex; overflow-x: auto; overflow-y: hidden;
+    }
+    .logo { display: none; }
+    .nav-label { display: none; }
+    .nav-section { padding: 0; display: flex; }
+    .nav-item { flex-shrink: 0; padding: 8px 12px; }
+    .main { padding: 16px; padding-bottom: 80px; }
+  }
+
+  .row { display: flex; gap: 8px; align-items: center; }
+  .spacer { flex: 1; }
+  .text-dim { color: var(--text-dim); }
+  .text-faint { color: var(--text-faint); }
+  .small { font-size: 12px; }
+  .mb-12 { margin-bottom: 12px; }
+  .toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--green);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 13px;
+    z-index: 200;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    transform: translateY(20px);
+    opacity: 0;
+    transition: all 0.3s;
+    max-width: 400px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.error { border-left-color: var(--red); }
+  .toast.warn { border-left-color: var(--yellow); }
+
+  td input, td select {
+    background: transparent;
+    border: 1px solid transparent;
+    padding: 4px 6px;
+    border-radius: 4px;
+    font-size: 13px;
+  }
+  td input:hover, td select:hover { border-color: var(--border); }
+  td input:focus, td select:focus { background: var(--bg-input); border-color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">Trendly</div>
+      <div class="logo-sub">SELLER PANEL</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Veri</div>
+      <button class="nav-item" data-page="import"><span class="ico">⬇</span>Excel Import/Export</button>
+      <button class="nav-item active" data-page="products"><span class="ico">▤</span>Ürün Listesi <span id="urunBadge" class="badge" style="display:none;">0</span></button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Hesaplama</div>
+      <button class="nav-item" data-page="calc"><span class="ico">⚡</span>Hızlı Hesap</button>
+      <button class="nav-item" data-page="target"><span class="ico">◎</span>Hedef Kâr</button>
+      <button class="nav-item" data-page="campaign"><span class="ico">%</span>Kampanya Sim.</button>
+      <button class="nav-item" data-page="bulk"><span class="ico">⊞</span>Toplu Fiyatlandırma</button>
+      <button class="nav-item" data-page="competitor"><span class="ico">⇄</span>Rakip Analizi</button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Ayarlar</div>
+      <button class="nav-item" data-page="strategy"><span class="ico">★</span>Strateji Notları</button>
+      <button class="nav-item" data-page="data"><span class="ico">↻</span>Veri Yönetimi</button>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- EXCEL IMPORT/EXPORT -->
+    <section class="page" id="page-import">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Excel <span class="accent">import / export</span></h1>
+          <p class="page-desc">Trendyol Satıcı Paneli'nden indirdiğin Excel'i yükle, güncellenmiş dosyayı dışa aktar</p>
+        </div>
+      </div>
+
+      <div class="hint-box">
+        <b>Trendyol Excel formatı destekleniyor:</b> Barkod, Komisyon Oranı, Ürün Adı, Marka, Kategori, Satılacak Fiyat, KDV, Stok, Desi, Görseller — hepsi otomatik tanınır. Maliyet bilgisini elle gireceksin (Trendyol bunu vermez), bir kez girdiğin maliyetler sonraki yüklemelerde de hatırlanır.
+      </div>
+
+      <div class="card">
+        <div class="card-title">1 · Trendyol Excel'i Yükle</div>
+        <div class="import-zone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+          <div class="import-zone-ico">⬇</div>
+          <div class="import-zone-text">Excel dosyanı buraya sürükle veya tıkla</div>
+          <div class="import-zone-sub">.xlsx, .xls, .csv • Trendyol "Ürünleriniz" export formatı</div>
+          <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="dosyaSec(event)">
+        </div>
+        <div id="importInfo" style="display:none; margin-top:16px;">
+          <div class="progress-step done"><div class="step-num">✓</div><span>Dosya okundu: <b id="importDosya"></b></span></div>
+          <div class="progress-step done"><div class="step-num">✓</div><span><b id="importSayi">0</b> ürün bulundu</span></div>
+          <div class="progress-step active"><div class="step-num">→</div>
+            <span>Mevcut maliyet kayıtları korunacak. <b id="importYeni">0</b> yeni ürün, <b id="importGuncel">0</b> güncellenecek.</span>
+          </div>
+          <div style="margin-top:16px;">
+            <button class="btn btn-primary" onclick="importOnayla()">Verileri Aktar</button>
+            <button class="btn" onclick="importIptal()">İptal</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">2 · Dışa Aktar</div>
+        <p class="text-dim small mb-12">
+          Maliyetleri ve fiyat planlamasını yaptıktan sonra Excel olarak dışa aktar.
+        </p>
+        <div class="grid-3">
+          <div>
+            <h4 style="font-size:14px;margin-bottom:6px;">📊 Tam Analiz Raporu</h4>
+            <p class="text-faint small mb-12">Maliyet, kâr, marj dahil her şey. Senin için, Trendyol'a yüklenmez.</p>
+            <button class="btn btn-primary" onclick="exportAnalysis()">Excel İndir</button>
+          </div>
+          <div>
+            <h4 style="font-size:14px;margin-bottom:6px;">💰 Trendyol Fiyat Güncellemesi</h4>
+            <p class="text-faint small mb-12">Barkod + Yeni Fiyat + Stok. Trendyol > Toplu İşlemler'e yüklenebilir.</p>
+            <button class="btn btn-primary" onclick="exportTrendyolPriceUpdate()">Excel İndir</button>
+          </div>
+          <div>
+            <h4 style="font-size:14px;margin-bottom:6px;">📄 Tam Trendyol Formatı</h4>
+            <p class="text-faint small mb-12">Orijinal 34 sütun, fiyatlar güncellenmiş. Toptan ürün güncelleme için.</p>
+            <button class="btn btn-primary" onclick="exportTrendyolFull()">Excel İndir</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="warn-box">
+        <b>Önemli:</b> Trendyol fiyat güncellemesi yapmadan önce dosyanın doğruluğunu kontrol et. Bu panel kayıt tutar ama yanlış fiyat yükleyince Trendyol'da hata düzeltmesi senin sorumluluğundadır.
+      </div>
+    </section>
+
+    <!-- ÜRÜN LİSTESİ -->
+    <section class="page active" id="page-products">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Ürün <span class="accent">listesi</span></h1>
+          <p class="page-desc">Trendyol'dan içe aktardığın ürünler + maliyetler + anlık kâr/marj</p>
+        </div>
+        <div class="row">
+          <button class="btn btn-sm" onclick="topluMaliyetUygula()">Toplu Maliyet/Kargo</button>
+          <button class="btn btn-sm" onclick="topluFiyatHesapla()">Hedef Marja Göre Fiyatla</button>
+          <button class="btn btn-primary btn-sm" onclick="gotoPage('import')">+ Excel Yükle</button>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric blue">
+          <div class="metric-label">Toplam Ürün</div>
+          <div class="metric-value" id="stat_toplam">0</div>
+          <div class="metric-sub" id="stat_maliyetli">0 maliyetli</div>
+        </div>
+        <div class="metric green">
+          <div class="metric-label">Ortalama Marj</div>
+          <div class="metric-value" id="stat_marj">%0</div>
+          <div class="metric-sub">maliyetli ürünler</div>
+        </div>
+        <div class="metric highlight">
+          <div class="metric-label">Toplam Stok Değeri</div>
+          <div class="metric-value" id="stat_stokDeger">0 ₺</div>
+          <div class="metric-sub" id="stat_stokAdet">0 adet stok</div>
+        </div>
+        <div class="metric red">
+          <div class="metric-label">Zarar Edilen Ürün</div>
+          <div class="metric-value" id="stat_zarar">0</div>
+          <div class="metric-sub">acil fiyat güncelle</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <input type="text" id="ara_urun" placeholder="Ürün adı, barkod, SKU ara..." style="max-width:300px;" oninput="renderUrunler()">
+          <select id="filtre_kategori" style="max-width:200px;" onchange="renderUrunler()">
+            <option value="">Tüm kategoriler</option>
+          </select>
+          <select id="filtre_durum" style="max-width:180px;" onchange="renderUrunler()">
+            <option value="">Tüm ürünler</option>
+            <option value="kar">Kârlı</option>
+            <option value="zarar">Zarar eden</option>
+            <option value="maliyetsiz">Maliyet girilmemiş</option>
+            <option value="dusukmarj">Düşük marj (&lt;%10)</option>
+          </select>
+          <div class="spacer"></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ürün</th>
+                <th>Barkod / SKU</th>
+                <th>Kategori</th>
+                <th>Kom%</th>
+                <th>Satış</th>
+                <th>Kargo</th>
+                <th>Bana Kalan</th>
+                <th>Maliyet</th>
+                <th>Stok</th>
+                <th>Net Kâr</th>
+                <th>Marj</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="urunler_table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- HIZLI HESAPLAMA -->
+    <section class="page" id="page-calc">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Hızlı <span class="accent">hesap</span></h1>
+          <p class="page-desc">Yeni ürün için anlık komisyon ve kâr hesabı</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Girdiler</div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Satış Fiyatı <span class="hint">(KDV dahil, TL)</span></label>
+            <input type="number" id="c_satis" inputmode="decimal" step="0.01" placeholder="999">
+          </div>
+          <div class="field">
+            <label>Komisyon (%)</label>
+            <input type="number" id="c_komisyon" inputmode="decimal" step="0.01" value="20.50">
+          </div>
+          <div class="field">
+            <label>KDV (%)</label>
+            <input type="number" id="c_kdv" inputmode="decimal" step="0.01" value="20">
+          </div>
+          <div class="field">
+            <label>Ürün Maliyeti <span class="hint">(KDV dahil)</span></label>
+            <input type="number" id="c_maliyet" inputmode="decimal" step="0.01" placeholder="0">
+          </div>
+          <div class="field">
+            <label>Kargo (TL) <span class="hint">(satıcı payı)</span></label>
+            <input type="number" id="c_kargo" inputmode="decimal" step="0.01" placeholder="0">
+          </div>
+          <div class="field">
+            <label>Reklam / Pazarlama (TL)</label>
+            <input type="number" id="c_reklam" inputmode="decimal" step="0.01" placeholder="0">
+          </div>
+          <div class="field">
+            <label>Paketleme (TL)</label>
+            <input type="number" id="c_paket" inputmode="decimal" step="0.01" placeholder="0">
+          </div>
+          <div class="field">
+            <label>İade Oranı (%) <span class="hint">(beklenen)</span></label>
+            <input type="number" id="c_iade" inputmode="decimal" step="0.1" value="0">
+          </div>
+          <div class="field">
+            <label>İade Başı Kayıp (TL)</label>
+            <input type="number" id="c_iadekayip" inputmode="decimal" step="0.01" value="0">
+          </div>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric highlight">
+          <div class="metric-label">Trendyol Ödemesi</div>
+          <div class="metric-value" id="m_odeme">0,00 ₺</div>
+          <div class="metric-sub" id="m_odeme_oran">satışın %0'ı</div>
+        </div>
+        <div class="metric green">
+          <div class="metric-label">Net Kâr</div>
+          <div class="metric-value" id="m_netkar">0,00 ₺</div>
+          <div class="metric-sub" id="m_kar_marj">marj %0</div>
+        </div>
+        <div class="metric red">
+          <div class="metric-label">Toplam Kesinti</div>
+          <div class="metric-value" id="m_kesinti">0,00 ₺</div>
+          <div class="metric-sub" id="m_kesinti_oran">satışın %0'ı</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">ROI</div>
+          <div class="metric-value" id="m_roi">%0</div>
+          <div class="metric-sub">maliyet başına</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Detay Döküm</div>
+        <div class="breakdown" id="bd_table"></div>
+      </div>
+    </section>
+
+    <!-- HEDEF KAR -->
+    <section class="page" id="page-target">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Hedef <span class="accent">kâr</span> & başa baş</h1>
+          <p class="page-desc">Maliyetlerden geriye doğru satış fiyatı bul</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Girdiler</div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Ürün Maliyeti</label>
+            <input type="number" id="t_maliyet" inputmode="decimal" step="0.01" placeholder="500">
+          </div>
+          <div class="field">
+            <label>Kargo</label>
+            <input type="number" id="t_kargo" inputmode="decimal" step="0.01" placeholder="60">
+          </div>
+          <div class="field">
+            <label>Diğer Giderler</label>
+            <input type="number" id="t_diger" inputmode="decimal" step="0.01" placeholder="0">
+          </div>
+          <div class="field">
+            <label>Komisyon (%)</label>
+            <input type="number" id="t_komisyon" inputmode="decimal" step="0.01" value="20.50">
+          </div>
+          <div class="field">
+            <label>KDV (%)</label>
+            <input type="number" id="t_kdv" inputmode="decimal" step="0.01" value="20">
+          </div>
+          <div class="field">
+            <label>Hedef Kâr (TL)</label>
+            <input type="number" id="t_hedefkar" inputmode="decimal" step="0.01" placeholder="200">
+          </div>
+        </div>
+      </div>
+      <div class="metrics">
+        <div class="metric red">
+          <div class="metric-label">Başa Baş Fiyat</div>
+          <div class="metric-value" id="t_basabas">0,00 ₺</div>
+          <div class="metric-sub">altına düşme</div>
+        </div>
+        <div class="metric highlight">
+          <div class="metric-label">Hedef Kâr Fiyatı</div>
+          <div class="metric-value" id="t_hedeffiyat">0,00 ₺</div>
+          <div class="metric-sub">istenen kâra ulaşır</div>
+        </div>
+        <div class="metric green">
+          <div class="metric-label">%20 Marjla</div>
+          <div class="metric-value" id="t_marj20">0,00 ₺</div>
+          <div class="metric-sub">referans</div>
+        </div>
+        <div class="metric green">
+          <div class="metric-label">%30 Marjla</div>
+          <div class="metric-value" id="t_marj30">0,00 ₺</div>
+          <div class="metric-sub">referans</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KAMPANYA -->
+    <section class="page" id="page-campaign">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Kampanya <span class="accent">simülatörü</span></h1>
+          <p class="page-desc">İndirim verince kârın ne olur</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Ürün Bilgisi</div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Liste Fiyatı</label>
+            <input type="number" id="k_liste" inputmode="decimal" step="0.01" placeholder="999">
+          </div>
+          <div class="field">
+            <label>Maliyet + Kargo</label>
+            <input type="number" id="k_maliyet" inputmode="decimal" step="0.01" placeholder="400">
+          </div>
+          <div class="field">
+            <label>Komisyon (%)</label>
+            <input type="number" id="k_komisyon" inputmode="decimal" step="0.01" value="20.50">
+          </div>
+          <div class="field">
+            <label>KDV (%)</label>
+            <input type="number" id="k_kdv" inputmode="decimal" step="0.01" value="20">
+          </div>
+          <div class="field">
+            <label>Trendyol Kupon Payı (%)</label>
+            <input type="number" id="k_kuponplatform" inputmode="decimal" step="0.01" value="0">
+          </div>
+          <div class="field">
+            <label>Diğer Giderler</label>
+            <input type="number" id="k_diger" inputmode="decimal" step="0.01" placeholder="0">
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">İndirim Senaryoları</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>İndirim</th><th>Satış</th><th>Kom+KDV</th><th>Net Kâr</th><th>Marj</th><th>Durum</th></tr>
+            </thead>
+            <tbody id="kampanya_table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOPLU FİYATLANDIRMA -->
+    <section class="page" id="page-bulk">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Toplu <span class="accent">fiyatlandırma</span></h1>
+          <p class="page-desc">Tüm ürünlerini hedef marja göre otomatik yeniden fiyatla</p>
+        </div>
+      </div>
+      <div class="hint-box">
+        <b>Nasıl çalışır:</b> Hedef marjı yaz → maliyetli tüm ürünler için yeni "Trendyol satış fiyatı" hesaplanır → tabloda yan yana görürsün → uygula dersen panele kaydedilir → Excel export ile Trendyol'a yüklersin.
+      </div>
+      <div class="card">
+        <div class="grid-3">
+          <div class="field">
+            <label>Hedef Marj (%)</label>
+            <input type="number" id="bf_marj" step="0.5" value="20">
+          </div>
+          <div class="field">
+            <label>Kargo (TL) <span class="hint">(varsayılan)</span></label>
+            <input type="number" id="bf_kargo" step="0.01" value="0">
+          </div>
+          <div class="field">
+            <label>Diğer Giderler (TL)</label>
+            <input type="number" id="bf_diger" step="0.01" value="0">
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" onclick="topluFiyatHesaplaTab()">Hesapla</button>
+          <button class="btn" onclick="topluFiyatUygula()" id="bf_uygulaBtn" disabled>Uygula (Tüm Ürünlere)</button>
+        </div>
+      </div>
+      <div class="card" id="bf_sonucCard" style="display:none;">
+        <div class="card-title">Önerilen Fiyatlar</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Ürün</th><th>Mevcut Fiyat</th><th>Maliyet</th><th>Yeni Fiyat</th><th>Fark</th><th>Yeni Marj</th></tr>
+            </thead>
+            <tbody id="bf_table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- RAKİP ANALİZİ -->
+    <section class="page" id="page-competitor">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Rakip <span class="accent">analizi</span></h1>
+          <p class="page-desc">Rakip fiyatlarını gir, optimal fiyat aralığını gör</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Senin Ürünün</div>
+        <div class="grid-4">
+          <div class="field">
+            <label>Maliyet + Kargo</label>
+            <input type="number" id="r_maliyet" inputmode="decimal" step="0.01" placeholder="500">
+          </div>
+          <div class="field">
+            <label>Komisyon (%)</label>
+            <input type="number" id="r_komisyon" inputmode="decimal" step="0.01" value="20.50">
+          </div>
+          <div class="field">
+            <label>KDV (%)</label>
+            <input type="number" id="r_kdv" inputmode="decimal" step="0.01" value="20">
+          </div>
+          <div class="field">
+            <label>Min Hedef Marj (%)</label>
+            <input type="number" id="r_minmarj" inputmode="decimal" step="0.1" value="15">
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Rakip Fiyatları</div>
+        <div id="rakipler_list"></div>
+        <button class="btn btn-sm" onclick="rakipAdd()" style="margin-top:10px;">+ Rakip Ekle</button>
+      </div>
+      <div class="metrics">
+        <div class="metric red">
+          <div class="metric-label">Başa Baş Fiyat</div>
+          <div class="metric-value" id="r_basabas">0,00 ₺</div>
+          <div class="metric-sub">altına düşme</div>
+        </div>
+        <div class="metric highlight">
+          <div class="metric-label">Min Marj Fiyatı</div>
+          <div class="metric-value" id="r_minfiyat">0,00 ₺</div>
+          <div class="metric-sub">hedef marj korunur</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Rakip Ortalama</div>
+          <div class="metric-value" id="r_ortalama">0,00 ₺</div>
+          <div class="metric-sub" id="r_rakip_say">0 rakip</div>
+        </div>
+        <div class="metric green">
+          <div class="metric-label">Önerilen Fiyat</div>
+          <div class="metric-value" id="r_onerilen">0,00 ₺</div>
+          <div class="metric-sub">ortalamanın %2 altı</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STRATEJİ -->
+    <section class="page" id="page-strategy">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Strateji <span class="accent">notları</span></h1>
+          <p class="page-desc">Trendyol'dan kendi sitene yasal olarak müşteri çekme</p>
+        </div>
+      </div>
+      <div class="tip warn" style="margin-bottom:14px;">
+        <h4>⚠️ Trendyol Yasakları</h4>
+        <p>Mağaza kapanma sebebi: paket içinde "kendi sitemize gelin" kartı, ürün açıklamasında URL/telefon, Trendyol mesajlaşmasında dış kanal önerme. Aşağıdaki yasal yöntemleri kullan.</p>
+      </div>
+      <div class="tip-grid">
+        <div class="tip good">
+          <h4>✓ Marka odaklı paketleme</h4>
+          <p>Markalı kutu, etiket, tasarım. Müşteri Google'a "marka adı" yazınca seni bulsun. URL yok, sadece marka.</p>
+        </div>
+        <div class="tip good">
+          <h4>✓ El yazısı teşekkür notu</h4>
+          <p>"Tercih ettiğin için teşekkürler — [Marka Adı]" yeterli. Site adresi YAZMA, marka adı akılda kalsın.</p>
+        </div>
+        <div class="tip good">
+          <h4>✓ Garanti & destek kartı</h4>
+          <p>"Destek için: [marka adı] destek hattı". URL veya QR yazma. Marka adı yeter, müşteri arar.</p>
+        </div>
+        <div class="tip good">
+          <h4>✓ Marka adıyla sosyal medya</h4>
+          <p>Instagram/TikTok ayrı yürüt. Trendyol ürün fotoğrafına marka logosu bas. Müşteri logoyu görür, arar, bulur.</p>
+        </div>
+        <div class="tip good">
+          <h4>✓ Ürün kalitesi + sürpriz hediye</h4>
+          <p>Küçük hediye = sosyal medyada paylaşım. Hediye kartında sadece marka adı.</p>
+        </div>
+        <div class="tip good">
+          <h4>✓ Google SEO marka adı</h4>
+          <p>Google'da "[marka adı]" araması seni 1. sıraya getirsin. Site optimizasyonu + marka odaklı içerik.</p>
+        </div>
+        <div class="tip">
+          <h4>💡 Fiyat Stratejisi</h4>
+          <p>Trendyol'da rakipten %2-5 ucuz ol. Kendi sitende aynı/daha düşük fiyat + %10 indirim kuponu. Müşteri Google'da bulunca daha iyi fiyat görür → tekrar müşteri.</p>
+        </div>
+        <div class="tip">
+          <h4>💡 Çift Marka Stratejisi</h4>
+          <p>Trendyol'da farklı alt marka, kendi sitende ana marka. Alt marka = giriş seviye, premium versiyon kendi sitende. Kâr marjları farklı yönetilir.</p>
+        </div>
+        <div class="tip">
+          <h4>💡 KVKK Uyumlu Veri</h4>
+          <p>Pakette KVKK uyumlu "haberdar ol" QR'ı → kendi sitende açık onayla kayıt. Açık rıza şart — yoksa risk. Hukuki danışmanlık tavsiye edilir.</p>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px;">
+        <div class="card-title">Kişisel Notlarım</div>
+        <textarea id="notlar" rows="6" placeholder="Kendi notların, deneyimler, ipuçları..."></textarea>
+      </div>
+    </section>
+
+    <!-- VERİ -->
+    <section class="page" id="page-data">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Veri <span class="accent">yönetimi</span></h1>
+          <p class="page-desc">Yedek al, geri yükle, sıfırla</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Yedekleme</div>
+        <p class="text-dim small mb-12">
+          Veriler tarayıcının localStorage'ında. Cihaz değişikliği veya kayıp riskine karşı düzenli yedek al.
+        </p>
+        <div class="row">
+          <button class="btn btn-primary" onclick="dataExport()">JSON Yedek İndir</button>
+          <label class="btn">
+            JSON Yükle
+            <input type="file" accept=".json" style="display:none;" onchange="dataImport(event)">
+          </label>
+          <button class="btn btn-danger" onclick="dataReset()">Tüm Verileri Sıfırla</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Mevcut Durum</div>
+        <div class="breakdown">
+          <div class="br-row"><span class="lbl">Kayıtlı Ürün</span><span class="val" id="d_urun">0</span></div>
+          <div class="br-row"><span class="lbl">Maliyet Girilmiş</span><span class="val" id="d_maliyet">0</span></div>
+          <div class="br-row"><span class="lbl">Rakip Kaydı</span><span class="val" id="d_rakip">0</span></div>
+          <div class="br-row"><span class="lbl">Son Excel Yükleme</span><span class="val" id="d_sonyukleme">-</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Ürün Düzenleme Modal -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <h3 id="modal_title">Ürün Düzenle</h3>
+    <div class="field">
+      <label>Ürün Adı</label>
+      <input type="text" id="u_ad">
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Barkod</label>
+        <input type="text" id="u_barkod">
+      </div>
+      <div class="field">
+        <label>Tedarikçi Stok Kodu</label>
+        <input type="text" id="u_sku">
+      </div>
+      <div class="field">
+        <label>Kategori</label>
+        <input type="text" id="u_kategori">
+      </div>
+      <div class="field">
+        <label>Marka</label>
+        <input type="text" id="u_marka">
+      </div>
+      <div class="field">
+        <label>Satış Fiyatı (KDV dahil)</label>
+        <input type="number" id="u_satis" step="0.01">
+      </div>
+      <div class="field">
+        <label>Komisyon (%)</label>
+        <input type="number" id="u_komisyon" step="0.01">
+      </div>
+      <div class="field">
+        <label>KDV (%)</label>
+        <input type="number" id="u_kdv" step="0.01">
+      </div>
+      <div class="field">
+        <label>Stok Adedi</label>
+        <input type="number" id="u_stok" step="1">
+      </div>
+      <div class="field">
+        <label>Ürün Maliyeti (KDV dahil)</label>
+        <input type="number" id="u_maliyet" step="0.01">
+      </div>
+      <div class="field">
+        <label>Kargo Maliyeti (TL)</label>
+        <input type="number" id="u_kargo" step="0.01" value="0">
+      </div>
+      <div class="field">
+        <label>Diğer Gider (TL)</label>
+        <input type="number" id="u_diger" step="0.01" value="0">
+      </div>
+      <div class="field">
+        <label>Desi</label>
+        <input type="number" id="u_desi" step="0.1">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="modalKapat()">İptal</button>
+      <button class="btn btn-primary" onclick="urunKaydet()">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toplu Maliyet Modal -->
+<div class="modal-bg" id="modalToplu">
+  <div class="modal">
+    <h3>Toplu Maliyet & Kargo Atama</h3>
+    <p class="text-dim small mb-12">
+      Filtreli ürünlere maliyet veya kargo ata. Sadece birini girersen diğeri atlanır.
+    </p>
+    <div class="grid-2">
+      <div class="field">
+        <label>Maliyet Tipi</label>
+        <select id="tm_tip">
+          <option value="sabit">Sabit TL (her ürüne aynı)</option>
+          <option value="oran">Satış fiyatının yüzdesi</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Değer</label>
+        <input type="number" id="tm_deger" step="0.01" placeholder="örn: 250 veya 40">
+      </div>
+      <div class="field">
+        <label>Kargo (TL) <span class="hint">(opsiyonel)</span></label>
+        <input type="number" id="tm_kargo" step="0.01">
+      </div>
+      <div class="field">
+        <label>Sadece maliyet boş olanlara?</label>
+        <select id="tm_yalnizbos">
+          <option value="evet">Evet (mevcut maliyetleri koru)</option>
+          <option value="hayir">Hayır (üzerine yaz)</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="topluMaliyetKapat()">İptal</button>
+      <button class="btn btn-primary" onclick="topluMaliyetUygulaConfirm()">Uygula</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const LS_KEY = 'trendyol_panel_v2';
+
+let state = {
+  urunler: [],
+  rakipler: [],
+  notlar: '',
+  sonyukleme: null,
+  duzenleniyor: null,
+  pendingImport: null
+};
+
+// =============== STORAGE ===============
+function kaydet() {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify(state));
+  } catch(e) {
+    toast('Kayıt hatası (kotayı aştın olabilir): '+e.message, 'error');
+  }
+}
+function yukle() {
+  const raw = localStorage.getItem(LS_KEY);
+  if (raw) {
+    try {
+      const loaded = JSON.parse(raw);
+      Object.assign(state, loaded);
+    } catch(e) { console.error(e); }
+  }
+}
+
+// =============== UTILS ===============
+function fmt(n) {
+  if (isNaN(n) || n === null) n = 0;
+  return new Intl.NumberFormat('tr-TR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(n) + ' ₺';
+}
+function pct(n) {
+  if (isNaN(n) || n === null) n = 0;
+  return '%' + n.toFixed(1);
+}
+function num(idOrEl) {
+  const el = typeof idOrEl === 'string' ? document.getElementById(idOrEl) : idOrEl;
+  if (!el) return 0;
+  const v = parseFloat(el.value);
+  return isNaN(v) ? 0 : v;
+}
+function val(id) { return document.getElementById(id).value; }
+
+// Barkodu standartlaştır: string, trim, baştaki sıfırlar/noktalar kaldırılmaz (Trendyol barkodları sayısal)
+function normBarkod(b) {
+  if (b === null || b === undefined) return '';
+  return String(b).trim();
+}
+
+// Eski/duplicate kayıtları temizle (panel ilk açılışında bir kez çalışır)
+function dedupeUrunler() {
+  const map = {};
+  const sirali = [];
+  state.urunler.forEach(u => {
+    const key = normBarkod(u.barkod);
+    if (!key) return;
+    u.barkod = key;
+    if (map[key]) {
+      // Daha eski kaydı mevcut bilgilerle birleştir (maliyet vb. korunur)
+      const eski = map[key];
+      // Maliyet sıfırsa, diğer kayıttaki varsa onu al
+      if (!eski.maliyet && u.maliyet) eski.maliyet = u.maliyet;
+      if (!eski.kargo && u.kargo) eski.kargo = u.kargo;
+      if (!eski.diger && u.diger) eski.diger = u.diger;
+    } else {
+      map[key] = u;
+      sirali.push(u);
+    }
+  });
+  state.urunler = sirali;
+}
+function toast(msg, tipe = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + (tipe === 'error' ? 'error' : (tipe === 'warn' ? 'warn' : ''));
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// =============== HESAPLAMA ÇEKİRDEK ===============
+function hesapla({satis, komisyon, kdv, maliyet=0, kargo=0, reklam=0, paket=0, diger=0, iade=0, iadekayip=0}) {
+  satis = +satis || 0;
+  komisyon = +komisyon || 0;
+  kdv = +kdv || 0;
+  const baz = kdv > 0 ? satis / (1 + kdv/100) : satis;
+  const kom = baz * (komisyon/100);
+  const komKdv = kom * (kdv/100);
+  const toplamKomKesinti = kom + komKdv;
+  const iadeMaliyeti = (iade/100) * iadekayip;
+  const tumGiderler = toplamKomKesinti + kargo + maliyet + reklam + paket + diger + iadeMaliyeti;
+  const odeme = satis - toplamKomKesinti - kargo;
+  const netKar = satis - tumGiderler;
+  const marj = satis > 0 ? (netKar/satis*100) : 0;
+  const roi = maliyet > 0 ? (netKar/maliyet*100) : 0;
+  return { baz, kom, komKdv, toplamKomKesinti, iadeMaliyeti, tumGiderler, odeme, netKar, marj, roi };
+}
+
+// Hedef marj için satış fiyatı bul
+// Net kâr = Satış - (Satış × kom%) - kargo - maliyet - diğer
+// (komisyon KDV hariç baz × kom × (1+kdv) = satış × kom)
+// Marj = NetKar / Satış → satış × marj = satış × (1-kom) - (kargo+maliyet+diğer)
+// Satış × (1-kom-marj) = kargo+maliyet+diğer
+// Satış = (kargo+maliyet+diğer) / (1-kom-marj)
+function marjFiyat(maliyet, kargo, diger, kom, marjOran) {
+  const bol = 1 - kom/100 - marjOran/100;
+  return bol > 0 ? (maliyet + kargo + diger) / bol : 0;
+}
+
+// =============== EXCEL IMPORT ===============
+function dosyaSec(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  dosyaOku(file);
+}
+function dosyaOku(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, { type: 'array' });
+      const sheetName = workbook.SheetNames[0];
+      const sheet = workbook.Sheets[sheetName];
+      const rows = XLSX.utils.sheet_to_json(sheet, { defval: null });
+
+      if (!rows.length) {
+        toast('Dosyada veri bulunamadı', 'error');
+        return;
+      }
+
+      // Trendyol formatını tanı (başlıkları normalize et)
+      const sample = rows[0];
+      const keys = Object.keys(sample);
+      const hasBarkod = keys.find(k => k.toLowerCase().includes('barkod'));
+      const hasUrunAdi = keys.find(k => k.toLowerCase().includes('ürün adı') || k.toLowerCase() === 'ad');
+      if (!hasBarkod || !hasUrunAdi) {
+        toast('Trendyol formatı tanınmadı. Barkod ve Ürün Adı sütunları gerekli.', 'error');
+        return;
+      }
+
+      // Map'le
+      const items = rows.map(r => mapTrendyolRow(r)).filter(x => x && x.barkod);
+
+      if (!items.length) {
+        toast('Geçerli ürün bulunamadı', 'error');
+        return;
+      }
+
+      // Yeni vs güncellenecek say (barkod normalize ederek)
+      const mevcut = new Set(state.urunler.map(u => normBarkod(u.barkod)));
+      const yeni = items.filter(i => !mevcut.has(normBarkod(i.barkod))).length;
+      const guncel = items.length - yeni;
+
+      state.pendingImport = { items, dosyaAdi: file.name };
+      document.getElementById('importDosya').textContent = file.name;
+      document.getElementById('importSayi').textContent = items.length;
+      document.getElementById('importYeni').textContent = yeni;
+      document.getElementById('importGuncel').textContent = guncel;
+      document.getElementById('importInfo').style.display = 'block';
+    } catch(err) {
+      toast('Dosya okunamadı: ' + err.message, 'error');
+      console.error(err);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function mapTrendyolRow(r) {
+  // Trendyol export sütunlarını normalize ederek bul
+  const get = (...keys) => {
+    for (const k of keys) {
+      for (const objKey of Object.keys(r)) {
+        if (objKey.toLowerCase().trim() === k.toLowerCase().trim()) {
+          return r[objKey];
+        }
+      }
+    }
+    return null;
+  };
+  const barkod = get('Barkod');
+  if (!barkod) return null;
+  return {
+    barkod: String(barkod),
+    partnerId: get('Partner ID'),
+    komisyon: parseFloat(get('Komisyon Oranı')) || 0,
+    modelKodu: get('Model Kodu') || '',
+    sku: get('Tedarikçi Stok Kodu') || '',
+    renk: get('Ürün Rengi') || '',
+    beden: get('Beden') || '',
+    cinsiyet: get('Cinsiyet') || '',
+    marka: get('Marka') || '',
+    kategori: get('Kategori İsmi') || '',
+    ad: get('Ürün Adı') || '',
+    aciklama: get('Ürün Açıklaması') || '',
+    piyasaFiyat: parseFloat(get('Piyasa Satış Fiyatı (KDV Dahil)')) || 0,
+    satis: parseFloat(get("Trendyol'da Satılacak Fiyat (KDV Dahil)")) || 0,
+    buybox: parseFloat(get('BuyBox Fiyatı')) || 0,
+    stok: parseInt(get('Ürün Stok Adedi')) || 0,
+    kdv: parseFloat(get('KDV Oranı')) || 20,
+    otv: parseFloat(get('ÖTV Oranı')) || 0,
+    desi: parseFloat(get('Desi')) || 0,
+    gorsel1: get('Görsel 1') || '',
+    gorsel2: get('Görsel 2') || '',
+    gorsel3: get('Görsel 3') || '',
+    gorsel4: get('Görsel 4') || '',
+    gorsel5: get('Görsel 5') || '',
+    gorsel6: get('Görsel 6') || '',
+    gorsel7: get('Görsel 7') || '',
+    gorsel8: get('Görsel 8') || '',
+    sevkiyatSuresi: get('Sevkiyat Süresi'),
+    sevkiyatTipi: get('Sevkiyat Tipi'),
+    partiLot: get('Parti/Lot/SKT Bilgisi'),
+    durum: get('Durum'),
+    durumAciklama: get('Durum Açıklaması'),
+    link: get('Trendyol.com Linki') || ''
+  };
+}
+
+function importOnayla() {
+  if (!state.pendingImport) return;
+  const { items, dosyaAdi } = state.pendingImport;
+  const byBarkod = {};
+  state.urunler.forEach(u => byBarkod[normBarkod(u.barkod)] = u);
+
+  let yeni = 0, guncel = 0;
+  items.forEach(item => {
+    const key = normBarkod(item.barkod);
+    const mevcut = byBarkod[key];
+    if (mevcut) {
+      // Maliyet, kargo, diğer + id'yi koru
+      const koru = {
+        id: mevcut.id,
+        maliyet: mevcut.maliyet,
+        kargo: mevcut.kargo,
+        diger: mevcut.diger
+      };
+      // Yeni veriyi mevcut nesneye yaz (referans korunur)
+      Object.assign(mevcut, item, koru);
+      // Barkod normalize string olarak kaydedilsin
+      mevcut.barkod = key;
+      guncel++;
+    } else {
+      item.id = 'u'+Date.now()+Math.random().toString(36).slice(2,8);
+      item.barkod = key;
+      item.maliyet = 0;
+      item.kargo = 0;
+      item.diger = 0;
+      state.urunler.push(item);
+      byBarkod[key] = item;
+      yeni++;
+    }
+  });
+  state.sonyukleme = { tarih: new Date().toISOString(), dosya: dosyaAdi };
+  state.pendingImport = null;
+  document.getElementById('importInfo').style.display = 'none';
+  document.getElementById('fileInput').value = '';
+  kaydet();
+  renderAll();
+  toast(`✓ ${yeni} yeni, ${guncel} güncellendi. Şimdi maliyetleri gir.`, 'success');
+  gotoPage('products');
+}
+function importIptal() {
+  state.pendingImport = null;
+  document.getElementById('importInfo').style.display = 'none';
+  document.getElementById('fileInput').value = '';
+}
+
+// Drag & Drop
+const dz = document.getElementById('dropzone');
+['dragenter','dragover'].forEach(ev => {
+  dz?.addEventListener(ev, e => {
+    e.preventDefault();
+    dz.classList.add('dragover');
+  });
+});
+['dragleave','drop'].forEach(ev => {
+  dz?.addEventListener(ev, e => {
+    e.preventDefault();
+    dz.classList.remove('dragover');
+  });
+});
+dz?.addEventListener('drop', e => {
+  const file = e.dataTransfer.files[0];
+  if (file) dosyaOku(file);
+});
+
+// =============== EXCEL EXPORT ===============
+function exportAnalysis() {
+  if (!state.urunler.length) { toast('Ürün yok', 'warn'); return; }
+  const rows = state.urunler.map(u => {
+    const r = hesapla({
+      satis: u.satis, komisyon: u.komisyon, kdv: u.kdv,
+      maliyet: u.maliyet, kargo: u.kargo, diger: u.diger
+    });
+    return {
+      'Barkod': u.barkod,
+      'Ürün Adı': u.ad,
+      'SKU': u.sku,
+      'Marka': u.marka,
+      'Kategori': u.kategori,
+      'Komisyon %': u.komisyon,
+      'KDV %': u.kdv,
+      'Mevcut Satış': u.satis,
+      'Maliyet': u.maliyet,
+      'Kargo': u.kargo,
+      'Diğer Gider': u.diger,
+      'Komisyon TL': +r.kom.toFixed(2),
+      'Komisyon KDV': +r.komKdv.toFixed(2),
+      'Trendyol Ödemesi': +r.odeme.toFixed(2),
+      'Net Kâr': +r.netKar.toFixed(2),
+      'Marj %': +r.marj.toFixed(2),
+      'ROI %': +r.roi.toFixed(2),
+      'Stok': u.stok,
+      'Desi': u.desi,
+      'Önerilen Yeni Fiyat (%20 marj)': +marjFiyat(u.maliyet, u.kargo, u.diger, u.komisyon, 20).toFixed(2),
+      'Önerilen Yeni Fiyat (%30 marj)': +marjFiyat(u.maliyet, u.kargo, u.diger, u.komisyon, 30).toFixed(2),
+      'Link': u.link
+    };
+  });
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws['!cols'] = Object.keys(rows[0]).map(k => ({ wch: Math.max(k.length, 14) }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Analiz');
+  XLSX.writeFile(wb, `trendyol-analiz-${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast('✓ Analiz raporu indirildi');
+}
+
+function exportTrendyolPriceUpdate() {
+  if (!state.urunler.length) { toast('Ürün yok', 'warn'); return; }
+  const rows = state.urunler.map(u => ({
+    'Barkod': u.barkod,
+    'Satış Fiyatı': u.satis,
+    'Stok': u.stok
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws['!cols'] = [{wch:18},{wch:14},{wch:10}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Fiyat-Stok');
+  XLSX.writeFile(wb, `trendyol-fiyat-guncelleme-${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast('✓ Trendyol fiyat güncelleme dosyası indirildi');
+}
+
+function exportTrendyolFull() {
+  if (!state.urunler.length) { toast('Ürün yok', 'warn'); return; }
+  const rows = state.urunler.map(u => ({
+    'Partner ID': u.partnerId,
+    'Barkod': u.barkod,
+    'Komisyon Oranı': u.komisyon,
+    'Model Kodu': u.modelKodu,
+    'Ürün Rengi': u.renk || null,
+    'Beden': u.beden || null,
+    'Boyut/Ebat': null,
+    'Cinsiyet': u.cinsiyet || null,
+    'Marka': u.marka,
+    'Kategori İsmi': u.kategori,
+    'Tedarikçi Stok Kodu': u.sku,
+    'Ürün Adı': u.ad,
+    'Ürün Açıklaması': u.aciklama || null,
+    'Piyasa Satış Fiyatı (KDV Dahil)': u.piyasaFiyat || u.satis,
+    "Trendyol'da Satılacak Fiyat (KDV Dahil)": u.satis,
+    'BuyBox Fiyatı': u.buybox || null,
+    'Ürün Stok Adedi': u.stok,
+    'KDV Oranı': u.kdv,
+    'ÖTV Oranı': u.otv || null,
+    'Desi': u.desi,
+    'Görsel 1': u.gorsel1,
+    'Görsel 2': u.gorsel2 || null,
+    'Görsel 3': u.gorsel3 || null,
+    'Görsel 4': u.gorsel4 || null,
+    'Görsel 5': u.gorsel5 || null,
+    'Görsel 6': u.gorsel6 || null,
+    'Görsel 7': u.gorsel7 || null,
+    'Görsel 8': u.gorsel8 || null,
+    'Sevkiyat Süresi': u.sevkiyatSuresi,
+    'Sevkiyat Tipi': u.sevkiyatTipi,
+    'Parti/Lot/SKT Bilgisi': u.partiLot,
+    'Durum': u.durum,
+    'Durum Açıklaması': u.durumAciklama,
+    'Trendyol.com Linki': u.link
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws['!cols'] = Object.keys(rows[0]).map(k => ({ wch: Math.min(Math.max(k.length, 12), 40) }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Ürünler');
+  XLSX.writeFile(wb, `trendyol-tam-export-${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast('✓ Tam Trendyol formatı indirildi');
+}
+
+// =============== ÜRÜN LİSTESİ ===============
+function renderUrunler() {
+  const ara = (document.getElementById('ara_urun')?.value || '').toLowerCase();
+  const fk = document.getElementById('filtre_kategori')?.value || '';
+  const fd = document.getElementById('filtre_durum')?.value || '';
+
+  const tumKategoriler = [...new Set(state.urunler.map(u => u.kategori).filter(Boolean))].sort();
+  const ksel = document.getElementById('filtre_kategori');
+  if (ksel) {
+    const cur = ksel.value;
+    ksel.innerHTML = '<option value="">Tüm kategoriler ('+state.urunler.length+')</option>' +
+      tumKategoriler.map(k => `<option value="${k}">${k}</option>`).join('');
+    ksel.value = cur;
+  }
+
+  let liste = state.urunler.filter(u => {
+    if (ara) {
+      const s = (u.ad+' '+u.barkod+' '+u.sku+' '+u.marka).toLowerCase();
+      if (!s.includes(ara)) return false;
+    }
+    if (fk && u.kategori !== fk) return false;
+    if (fd) {
+      const r = hesapla({satis:u.satis,komisyon:u.komisyon,kdv:u.kdv,maliyet:u.maliyet,kargo:u.kargo,diger:u.diger});
+      if (fd === 'kar' && r.netKar <= 0) return false;
+      if (fd === 'zarar' && r.netKar >= 0) return false;
+      if (fd === 'maliyetsiz' && u.maliyet > 0) return false;
+      if (fd === 'dusukmarj' && (r.marj >= 10 || u.maliyet === 0)) return false;
+    }
+    return true;
+  });
+
+  const tbody = document.getElementById('urunler_table');
+  if (liste.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="12" class="text empty">Ürün yok. Excel Import bölümünden Trendyol export\'unu yükle.</td></tr>';
+  } else {
+    tbody.innerHTML = liste.map(u => {
+      const r = hesapla({satis:u.satis,komisyon:u.komisyon,kdv:u.kdv,maliyet:u.maliyet,kargo:u.kargo,diger:u.diger});
+      const marjTag = u.maliyet === 0 ? 'blue' : (r.marj >= 20 ? 'green' : (r.marj >= 10 ? 'orange' : 'red'));
+      const marjStr = u.maliyet === 0 ? 'maliyet gir' : pct(r.marj);
+      const karColor = u.maliyet === 0 ? 'var(--text-faint)' : (r.netKar >= 0 ? 'var(--green)' : 'var(--red)');
+      return `<tr>
+        <td class="text" style="max-width:280px;"><b>${u.ad || '-'}</b><br><span class="text-faint small">${u.marka || ''}</span></td>
+        <td class="small">${u.barkod}<br><span class="text-faint">${u.sku || ''}</span></td>
+        <td class="text small">${u.kategori || '-'}</td>
+        <td>${u.komisyon}</td>
+        <td><input type="number" step="0.01" value="${u.satis||''}" onchange="urunQuickUpdate('${u.id}','satis',this.value)" style="width:90px;"></td>
+        <td><input type="number" step="0.01" value="${u.kargo||''}" placeholder="0" onchange="urunQuickUpdate('${u.id}','kargo',this.value)" style="width:70px;"></td>
+        <td style="color:var(--accent);font-weight:600;">${fmt(r.odeme)}</td>
+        <td><input type="number" step="0.01" value="${u.maliyet||''}" placeholder="0" onchange="urunQuickUpdate('${u.id}','maliyet',this.value)" style="width:80px;"></td>
+        <td>${u.stok}</td>
+        <td style="color:${karColor};font-weight:600;">${u.maliyet === 0 ? '-' : fmt(r.netKar)}</td>
+        <td><span class="tag ${marjTag}">${marjStr}</span></td>
+        <td>
+          <button class="btn btn-sm" onclick="urunDuzenle('${u.id}')">✎</button>
+          <button class="btn btn-sm btn-danger" onclick="urunSil('${u.id}')">×</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  // İstatistikler
+  const toplam = state.urunler.length;
+  const maliyetli = state.urunler.filter(u => u.maliyet > 0);
+  document.getElementById('stat_toplam').textContent = toplam;
+  document.getElementById('stat_maliyetli').textContent = maliyetli.length + ' maliyetli';
+  let totalMarj = 0, zarar = 0, stokDeger = 0, stokAdet = 0;
+  maliyetli.forEach(u => {
+    const r = hesapla({satis:u.satis,komisyon:u.komisyon,kdv:u.kdv,maliyet:u.maliyet,kargo:u.kargo,diger:u.diger});
+    totalMarj += r.marj;
+    if (r.netKar < 0) zarar++;
+    stokDeger += (u.stok || 0) * r.netKar;
+  });
+  state.urunler.forEach(u => stokAdet += (u.stok || 0));
+  document.getElementById('stat_marj').textContent = maliyetli.length ? pct(totalMarj/maliyetli.length) : '%0';
+  document.getElementById('stat_stokDeger').textContent = fmt(stokDeger);
+  document.getElementById('stat_stokAdet').textContent = stokAdet.toLocaleString('tr-TR') + ' adet stok';
+  document.getElementById('stat_zarar').textContent = zarar;
+
+  const urunBadge = document.getElementById('urunBadge');
+  if (urunBadge) {
+    urunBadge.textContent = toplam;
+    urunBadge.style.display = toplam > 0 ? '' : 'none';
+  }
+}
+
+function urunQuickUpdate(id, alan, value) {
+  const u = state.urunler.find(x => x.id === id);
+  if (!u) return;
+  u[alan] = parseFloat(value) || 0;
+  kaydet();
+  renderUrunler();
+}
+
+function urunDuzenle(id) {
+  const u = state.urunler.find(x => x.id === id);
+  if (!u) return;
+  state.duzenleniyor = id;
+  document.getElementById('modal_title').textContent = 'Ürünü Düzenle';
+  document.getElementById('u_ad').value = u.ad || '';
+  document.getElementById('u_barkod').value = u.barkod || '';
+  document.getElementById('u_sku').value = u.sku || '';
+  document.getElementById('u_kategori').value = u.kategori || '';
+  document.getElementById('u_marka').value = u.marka || '';
+  document.getElementById('u_satis').value = u.satis || '';
+  document.getElementById('u_komisyon').value = u.komisyon || '';
+  document.getElementById('u_kdv').value = u.kdv || 20;
+  document.getElementById('u_stok').value = u.stok || 0;
+  document.getElementById('u_maliyet').value = u.maliyet || '';
+  document.getElementById('u_kargo').value = u.kargo || 0;
+  document.getElementById('u_diger').value = u.diger || 0;
+  document.getElementById('u_desi').value = u.desi || '';
+  document.getElementById('modal').classList.add('show');
+}
+function modalKapat() {
+  document.getElementById('modal').classList.remove('show');
+}
+function urunKaydet() {
+  const id = state.duzenleniyor;
+  if (!id) return;
+  const u = state.urunler.find(x => x.id === id);
+  if (!u) return;
+  u.ad = val('u_ad');
+  u.barkod = val('u_barkod');
+  u.sku = val('u_sku');
+  u.kategori = val('u_kategori');
+  u.marka = val('u_marka');
+  u.satis = num('u_satis');
+  u.komisyon = num('u_komisyon');
+  u.kdv = num('u_kdv');
+  u.stok = parseInt(val('u_stok')) || 0;
+  u.maliyet = num('u_maliyet');
+  u.kargo = num('u_kargo');
+  u.diger = num('u_diger');
+  u.desi = num('u_desi');
+  kaydet();
+  modalKapat();
+  renderUrunler();
+  toast('✓ Ürün güncellendi');
+}
+function urunSil(id) {
+  if (!confirm('Bu ürün silinsin mi?')) return;
+  state.urunler = state.urunler.filter(u => u.id !== id);
+  kaydet();
+  renderUrunler();
+}
+
+// =============== TOPLU MALİYET ===============
+function topluMaliyetUygula() {
+  document.getElementById('modalToplu').classList.add('show');
+}
+function topluMaliyetKapat() {
+  document.getElementById('modalToplu').classList.remove('show');
+}
+function topluMaliyetUygulaConfirm() {
+  const tip = val('tm_tip');
+  const deger = num('tm_deger');
+  const kargo = num('tm_kargo');
+  const yalniz = val('tm_yalnizbos') === 'evet';
+  if (deger === 0 && kargo === 0) { toast('Maliyet veya kargo değeri gir', 'warn'); return; }
+
+  const ara = (document.getElementById('ara_urun')?.value || '').toLowerCase();
+  const fk = document.getElementById('filtre_kategori')?.value || '';
+  let sayac = 0;
+
+  state.urunler.forEach(u => {
+    if (yalniz && u.maliyet > 0 && deger > 0) return;
+    if (ara) {
+      const s = (u.ad+' '+u.barkod+' '+u.sku+' '+u.marka).toLowerCase();
+      if (!s.includes(ara)) return;
+    }
+    if (fk && u.kategori !== fk) return;
+    if (deger > 0) {
+      if (tip === 'sabit') u.maliyet = deger;
+      else u.maliyet = u.satis * (deger / 100);
+    }
+    if (kargo > 0) u.kargo = kargo;
+    sayac++;
+  });
+  kaydet();
+  renderUrunler();
+  topluMaliyetKapat();
+  toast(`✓ ${sayac} ürün güncellendi`);
+}
+
+// =============== HIZLI HESAP ===============
+function calcUpdate() {
+  const satis = num('c_satis');
+  const r = hesapla({
+    satis, komisyon: num('c_komisyon'), kdv: num('c_kdv'),
+    maliyet: num('c_maliyet'), kargo: num('c_kargo'),
+    reklam: num('c_reklam'), paket: num('c_paket'),
+    iade: num('c_iade'), iadekayip: num('c_iadekayip')
+  });
+  document.getElementById('m_odeme').textContent = fmt(r.odeme);
+  document.getElementById('m_odeme_oran').textContent = `satışın ${pct(satis>0?r.odeme/satis*100:0)}'ı`;
+  document.getElementById('m_netkar').textContent = fmt(r.netKar);
+  document.getElementById('m_netkar').parentElement.className = 'metric ' + (r.netKar >= 0 ? 'green' : 'red');
+  document.getElementById('m_kar_marj').textContent = `marj ${pct(r.marj)}`;
+  const kesinti = r.tumGiderler - num('c_maliyet');
+  document.getElementById('m_kesinti').textContent = fmt(kesinti);
+  document.getElementById('m_kesinti_oran').textContent = `satışın ${pct(satis>0?kesinti/satis*100:0)}'ı`;
+  document.getElementById('m_roi').textContent = pct(r.roi);
+
+  const rows = [
+    ['Satış (KDV dahil)', fmt(satis), 'plus'],
+    ['Satış (KDV hariç baz)', fmt(r.baz), ''],
+    ['− Komisyon', fmt(r.kom), 'minus'],
+    ['− Komisyon KDV', fmt(r.komKdv), 'minus'],
+    ['− Kargo', fmt(num('c_kargo')), 'minus'],
+    ['− Ürün Maliyeti', fmt(num('c_maliyet')), 'minus'],
+    ['− Reklam', fmt(num('c_reklam')), 'minus'],
+    ['− Paketleme', fmt(num('c_paket')), 'minus'],
+    ['− Beklenen İade Maliyeti', fmt(r.iadeMaliyeti), 'minus'],
+    ['NET KÂR', fmt(r.netKar), r.netKar >= 0 ? 'plus' : 'minus']
+  ];
+  document.getElementById('bd_table').innerHTML = rows.map(([l,v,c]) =>
+    `<div class="br-row"><span class="lbl">${l}</span><span class="val ${c}">${v}</span></div>`).join('');
+}
+
+// =============== HEDEF KAR ===============
+function targetUpdate() {
+  const m = num('t_maliyet'), kar = num('t_kargo'), dig = num('t_diger');
+  const kom = num('t_komisyon')/100;
+  const hedef = num('t_hedefkar');
+  const oranBolen = 1 - kom;
+  const fiyatGetir = (kar_hedef) => oranBolen > 0 ? (m + kar + dig + kar_hedef) / oranBolen : 0;
+  document.getElementById('t_basabas').textContent = fmt(fiyatGetir(0));
+  document.getElementById('t_hedeffiyat').textContent = fmt(fiyatGetir(hedef));
+  document.getElementById('t_marj20').textContent = fmt(marjFiyat(m, kar, dig, num('t_komisyon'), 20));
+  document.getElementById('t_marj30').textContent = fmt(marjFiyat(m, kar, dig, num('t_komisyon'), 30));
+}
+
+// =============== KAMPANYA ===============
+function campaignUpdate() {
+  const liste = num('k_liste');
+  const maliyet = num('k_maliyet');
+  const kom = num('k_komisyon');
+  const kdv = num('k_kdv');
+  const kuponp = num('k_kuponplatform');
+  const diger = num('k_diger');
+  const senaryolar = [0, 5, 10, 15, 20, 25, 30, 35, 40, 50];
+  const tbody = document.getElementById('kampanya_table');
+  tbody.innerHTML = senaryolar.map(ind => {
+    const satis = liste * (1 - ind/100);
+    const netSatis = liste * (1 - (ind/100) * (1 - kuponp/100));
+    const r = hesapla({ satis: netSatis, komisyon: kom, kdv, maliyet, diger });
+    let durum = '<span class="tag green">Kârlı</span>';
+    if (r.netKar < 0) durum = '<span class="tag red">Zarar</span>';
+    else if (r.marj < 10) durum = '<span class="tag orange">Düşük marj</span>';
+    return `<tr>
+      <td><b>${ind === 0 ? 'Yok' : '%'+ind}</b></td>
+      <td>${fmt(satis)}</td>
+      <td>${fmt(r.toplamKomKesinti)}</td>
+      <td style="color:${r.netKar>=0?'var(--green)':'var(--red)'};font-weight:600;">${fmt(r.netKar)}</td>
+      <td>${pct(r.marj)}</td>
+      <td>${durum}</td>
+    </tr>`;
+  }).join('');
+}
+
+// =============== TOPLU FİYATLANDIRMA ===============
+let bf_oneriler = [];
+function topluFiyatHesapla() {
+  gotoPage('bulk');
+}
+function topluFiyatHesaplaTab() {
+  const marj = num('bf_marj');
+  const kargoVar = num('bf_kargo');
+  const digerVar = num('bf_diger');
+  bf_oneriler = state.urunler
+    .filter(u => u.maliyet > 0)
+    .map(u => {
+      const kargo = u.kargo || kargoVar;
+      const diger = u.diger || digerVar;
+      const yeniFiyat = marjFiyat(u.maliyet, kargo, diger, u.komisyon, marj);
+      const yeniHesap = hesapla({satis:yeniFiyat,komisyon:u.komisyon,kdv:u.kdv,maliyet:u.maliyet,kargo,diger});
+      return {
+        id: u.id, ad: u.ad, mevcut: u.satis, maliyet: u.maliyet,
+        yeniFiyat: Math.round(yeniFiyat),
+        yeniMarj: yeniHesap.marj,
+        fark: Math.round(yeniFiyat) - u.satis
+      };
+    });
+
+  const card = document.getElementById('bf_sonucCard');
+  const tbody = document.getElementById('bf_table');
+  if (!bf_oneriler.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="text empty">Maliyetli ürün yok. Önce maliyet gir.</td></tr>';
+  } else {
+    tbody.innerHTML = bf_oneriler.map(o => `
+      <tr>
+        <td class="text" style="max-width:280px;">${o.ad}</td>
+        <td>${fmt(o.mevcut)}</td>
+        <td>${fmt(o.maliyet)}</td>
+        <td><b style="color:var(--accent);">${fmt(o.yeniFiyat)}</b></td>
+        <td style="color:${o.fark>=0?'var(--green)':'var(--red)'};">${o.fark>=0?'+':''}${fmt(o.fark)}</td>
+        <td><span class="tag green">${pct(o.yeniMarj)}</span></td>
+      </tr>`).join('');
+  }
+  card.style.display = 'block';
+  document.getElementById('bf_uygulaBtn').disabled = bf_oneriler.length === 0;
+}
+function topluFiyatUygula() {
+  if (!bf_oneriler.length) return;
+  if (!confirm(`${bf_oneriler.length} ürünün satış fiyatı güncellenecek. Devam?`)) return;
+  bf_oneriler.forEach(o => {
+    const u = state.urunler.find(x => x.id === o.id);
+    if (u) u.satis = o.yeniFiyat;
+  });
+  kaydet();
+  toast(`✓ ${bf_oneriler.length} ürünün fiyatı güncellendi. Excel Export'tan Trendyol fiyat dosyasını indir.`);
+  bf_oneriler = [];
+  document.getElementById('bf_sonucCard').style.display = 'none';
+  document.getElementById('bf_uygulaBtn').disabled = true;
+  renderUrunler();
+}
+
+// =============== RAKİP ===============
+function rakipAdd() {
+  state.rakipler.push({ id: 'r'+Date.now(), ad: 'Rakip '+(state.rakipler.length+1), fiyat: 0 });
+  kaydet(); renderRakip();
+}
+function rakipUpdate(id, alan, value) {
+  const r = state.rakipler.find(x => x.id === id);
+  if (!r) return;
+  if (alan === 'fiyat') r[alan] = parseFloat(value) || 0;
+  else r[alan] = value;
+  kaydet(); renderRakip();
+}
+function rakipSil(id) {
+  state.rakipler = state.rakipler.filter(r => r.id !== id);
+  kaydet(); renderRakip();
+}
+function renderRakip() {
+  const list = document.getElementById('rakipler_list');
+  if (state.rakipler.length === 0) {
+    list.innerHTML = '<div class="empty">Rakip ekle</div>';
+  } else {
+    list.innerHTML = state.rakipler.map(r => `
+      <div class="grid-3" style="gap:8px;align-items:end;margin-bottom:8px;">
+        <input type="text" value="${r.ad}" oninput="rakipUpdate('${r.id}','ad',this.value)" placeholder="Rakip adı">
+        <input type="number" step="0.01" value="${r.fiyat||''}" oninput="rakipUpdate('${r.id}','fiyat',this.value)" placeholder="Fiyat">
+        <button class="btn btn-danger btn-sm" onclick="rakipSil('${r.id}')">Sil</button>
+      </div>`).join('');
+  }
+  const maliyet = num('r_maliyet');
+  const kom = num('r_komisyon')/100;
+  const minmarj = num('r_minmarj')/100;
+  const basabas = (1-kom) > 0 ? maliyet/(1-kom) : 0;
+  const minfiyat = (1-kom-minmarj) > 0 ? maliyet/(1-kom-minmarj) : 0;
+  const aktif = state.rakipler.filter(r => r.fiyat > 0);
+  const ortalama = aktif.length ? aktif.reduce((s,r)=>s+r.fiyat,0)/aktif.length : 0;
+  const onerilen = ortalama > 0 ? Math.max(ortalama*0.98, minfiyat) : minfiyat;
+  document.getElementById('r_basabas').textContent = fmt(basabas);
+  document.getElementById('r_minfiyat').textContent = fmt(minfiyat);
+  document.getElementById('r_ortalama').textContent = fmt(ortalama);
+  document.getElementById('r_rakip_say').textContent = aktif.length + ' rakip';
+  document.getElementById('r_onerilen').textContent = fmt(onerilen);
+}
+
+// =============== VERİ ===============
+function dataExport() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `trendyol-yedek-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('✓ Yedek indirildi');
+}
+function dataImport(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const loaded = JSON.parse(e.target.result);
+      if (!confirm('Mevcut veriler değişecek. Devam?')) return;
+      Object.assign(state, loaded);
+      kaydet();
+      renderAll();
+      toast('✓ Yedek yüklendi');
+    } catch(err) { toast('Geçersiz: '+err.message, 'error'); }
+  };
+  reader.readAsText(file);
+}
+function dataReset() {
+  if (!confirm('TÜM veriler silinecek. Emin misin?')) return;
+  if (!confirm('Son onay: tüm ürünler, maliyetler, ayarlar silinir. Devam?')) return;
+  localStorage.removeItem(LS_KEY);
+  location.reload();
+}
+function renderDataStats() {
+  document.getElementById('d_urun').textContent = state.urunler.length;
+  document.getElementById('d_maliyet').textContent = state.urunler.filter(u => u.maliyet > 0).length;
+  document.getElementById('d_rakip').textContent = state.rakipler.length;
+  document.getElementById('d_sonyukleme').textContent = state.sonyukleme
+    ? new Date(state.sonyukleme.tarih).toLocaleString('tr-TR') + ' • ' + state.sonyukleme.dosya
+    : '-';
+}
+
+// =============== NAVİGASYON ===============
+function gotoPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelector(`.nav-item[data-page="${name}"]`)?.classList.add('active');
+  if (name === 'data') renderDataStats();
+}
+
+// =============== INIT ===============
+function renderAll() {
+  renderUrunler();
+  renderRakip();
+  renderDataStats();
+  calcUpdate();
+  targetUpdate();
+  campaignUpdate();
+  document.getElementById('notlar').value = state.notlar || '';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  yukle();
+  dedupeUrunler();
+  kaydet();
+  renderAll();
+  document.querySelectorAll('.nav-item').forEach(btn => {
+    btn.addEventListener('click', () => gotoPage(btn.dataset.page));
+  });
+  ['c_satis','c_komisyon','c_kdv','c_maliyet','c_kargo','c_reklam','c_paket','c_iade','c_iadekayip']
+    .forEach(id => document.getElementById(id).addEventListener('input', calcUpdate));
+  ['t_maliyet','t_kargo','t_diger','t_komisyon','t_kdv','t_hedefkar']
+    .forEach(id => document.getElementById(id).addEventListener('input', targetUpdate));
+  ['k_liste','k_maliyet','k_komisyon','k_kdv','k_kuponplatform','k_diger']
+    .forEach(id => document.getElementById(id).addEventListener('input', campaignUpdate));
+  ['r_maliyet','r_komisyon','r_kdv','r_minmarj']
+    .forEach(id => document.getElementById(id).addEventListener('input', renderRakip));
+  document.getElementById('notlar').addEventListener('input', e => {
+    state.notlar = e.target.value; kaydet();
+  });
+  ['modal','modalToplu'].forEach(id => {
+    document.getElementById(id).addEventListener('click', e => {
+      if (e.target.id === id) e.target.classList.remove('show');
+    });
+  });
+});
+</script>
+</body>
+</html>

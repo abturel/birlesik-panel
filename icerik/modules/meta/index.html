@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<title>KY Home — Meta Reklam Kreatif Pipeline</title>
+<style>
+  :root{--ink:#2b2724;--ink-soft:#6f665f;--line:#e7e0d8;--line-strong:#d8cec3;--paper:#faf7f2;--card:#fff;
+    --rose:#b4566b;--rose-soft:#f6e9ec;--rose-deep:#8f3d52;--ok:#3f7d54;--ok-soft:#e8f1ea;--gold:#b0894a;
+    --shadow:0 1px 2px rgba(43,39,36,.05),0 8px 24px rgba(43,39,36,.06)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;font-size:14px;line-height:1.5}
+  header{position:sticky;top:0;z-index:30;background:rgba(250,247,242,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .bar{display:flex;align-items:center;gap:14px;padding:12px 22px;flex-wrap:wrap}
+  .brand{display:flex;flex-direction:column;line-height:1.1}
+  .brand b{font-size:16px;letter-spacing:.04em}.brand span{font-size:11px;color:var(--ink-soft);letter-spacing:.16em;text-transform:uppercase}
+  .grow{flex:1}
+  a.back{font-size:13px;color:var(--ink-soft);text-decoration:none}a.back:hover{color:var(--rose-deep)}
+  button{font-family:inherit;cursor:pointer;border-radius:10px;font-size:13.5px;border:1px solid var(--line-strong);background:#fff;color:var(--ink);padding:9px 14px;font-weight:600}
+  button:hover{border-color:var(--rose);color:var(--rose-deep)}
+  button.primary{background:var(--rose);color:#fff;border-color:var(--rose)}button.primary:hover{background:var(--rose-deep)}
+  button.ghost{border-color:transparent;background:transparent;color:var(--ink-soft)}
+  button:disabled{opacity:.55;cursor:default}
+  .chip{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;font-size:12.5px;background:#fff;border:1px solid var(--line);color:var(--ink-soft)}
+  main{max-width:1180px;margin:0 auto;padding:22px;display:grid;grid-template-columns:380px 1fr;gap:20px}
+  @media(max-width:980px){main{grid-template-columns:1fr}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:18px 20px;margin-bottom:18px}
+  label.fl{display:block;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-soft);margin:14px 0 5px}
+  label.fl:first-child{margin-top:0}
+  textarea,input[type=text],select{width:100%;padding:9px 11px;border:1px solid var(--line-strong);border-radius:9px;font-family:inherit;font-size:14px;color:var(--ink);resize:vertical}
+  textarea:focus,input:focus,select:focus{outline:2px solid var(--rose-soft);border-color:var(--rose)}
+  .hint{font-size:11.5px;color:var(--ink-soft);margin-top:4px}
+  .actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}
+  .drop{border:2px dashed var(--line-strong);border-radius:12px;padding:18px;text-align:center;color:var(--ink-soft);cursor:pointer}
+  .drop.dragover{border-color:var(--rose);background:var(--rose-soft)}
+  .thumb{max-width:130px;max-height:130px;border-radius:8px;border:1px solid var(--line);margin-top:8px}
+  .sw{display:inline-block;width:22px;height:22px;border-radius:5px;border:1px solid rgba(0,0,0,.1);margin-right:5px;vertical-align:middle}
+  .steps{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+  .step{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--ink-soft)}
+  .step .dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--line-strong);display:flex;align-items:center;justify-content:center;font-size:11px;flex:0 0 auto}
+  .step.done .dot{background:var(--ok);border-color:var(--ok);color:#fff}
+  .step.active .dot{border-color:var(--rose)}
+  .step.active{color:var(--ink)}
+  .kv{font-size:13px;margin:3px 0}.kv b{color:var(--ink)}
+  .tag{display:inline-block;background:var(--rose-soft);color:var(--rose-deep);border-radius:999px;padding:2px 9px;font-size:11.5px;margin:2px 4px 2px 0}
+  .concept{border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-bottom:10px;cursor:pointer;transition:border-color .12s,background .12s}
+  .concept:hover{border-color:var(--rose)}
+  .concept.sel{border-color:var(--rose);background:var(--rose-soft)}
+  .concept .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .concept h4{margin:0;font-size:15px}
+  .score{font-size:12px;font-weight:800;color:var(--gold);background:#fff7e8;border:1px solid #ecd9a8;border-radius:999px;padding:2px 9px}
+  .best{font-size:10.5px;font-weight:800;color:#fff;background:var(--ok);border-radius:999px;padding:2px 8px;text-transform:uppercase;letter-spacing:.05em}
+  .grid-img{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+  .imgcard{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+  .imgcard img{width:100%;display:block}
+  .imgcard .cap{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;font-size:12px;color:var(--ink-soft)}
+  .muted{color:var(--ink-soft);font-size:12.5px}
+  .note{background:#fff7e8;border:1px solid #ecd9a8;color:#7a5d17;border-radius:10px;padding:10px 12px;font-size:12.5px;margin-top:10px}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--rose-soft);border-top-color:var(--rose);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px}@keyframes sp{to{transform:rotate(360deg)}}
+  .row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:120px}
+  .chk{display:flex;align-items:center;gap:7px;font-size:13px;margin:4px 0;color:var(--ink)}
+  .overlay{position:fixed;inset:0;z-index:100;background:rgba(43,39,36,.45);display:none;align-items:center;justify-content:center;padding:20px}
+  .overlay.show{display:flex}
+  .modal{background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(43,39,36,.25);width:100%;max-width:640px;max-height:88vh;overflow:auto;padding:22px 24px}
+  .modal h3{margin:0 0 12px}.modal .actions{justify-content:flex-end}.modal .actions .left{margin-right:auto}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand"><b>KY Home</b><span>Meta Reklam Kreatif Pipeline</span></div>
+    <a class="back" href="panel.html">← Ana panel</a>
+    <div class="grow"></div>
+    <span class="chip" id="costChip" style="cursor:pointer" title="Tahmini harcama">💰 ~$0.0000</span>
+    <span class="chip" id="keyChip"></span>
+    <button class="ghost" id="aiSettingsBtn">AI Ayarları</button>
+    <button id="dnaBtn">Brand DNA</button>
+  </div>
+</header>
+
+<main>
+  <div>
+    <div class="panel">
+      <label class="fl">Ürün görseli</label>
+      <div class="drop" id="drop">Ürün fotoğrafını sürükle ya da tıkla seç</div>
+      <input type="file" id="imgInput" accept="image/*" style="display:none">
+      <img id="thumb" class="thumb" style="display:none" alt="">
+      <div id="palette" style="margin-top:8px"></div>
+
+      <label class="fl">Ek bilgi (opsiyonel — kampanya, fiyat, hedef, not)</label>
+      <textarea id="desc" rows="3" placeholder="Örn: 41'li buket + 80 madlen. Kampanya: anneler gününe özel. Fiyat: 4.500 TL. (Yoksa boş bırak; AI görselden analiz eder.)"></textarea>
+
+      <div class="actions">
+        <button class="primary" id="runBtn">🚀 Pipeline'ı çalıştır</button>
+      </div>
+      <div class="steps" id="steps" style="display:none">
+        <div class="step" data-s="1"><span class="dot">1</span> Ürün analizi</div>
+        <div class="step" data-s="2"><span class="dot">2</span> Pazarlama stratejisi</div>
+        <div class="step" data-s="3"><span class="dot">3</span> 5 kreatif konsept</div>
+        <div class="step" data-s="4"><span class="dot">4</span> Skorlama & seçim</div>
+      </div>
+    </div>
+
+    <div class="panel" id="genPanel" style="display:none">
+      <label class="fl">Görsel üretimi</label>
+      <div class="hint" style="margin-bottom:6px">Seçili konsept üretilir. Yerleşim ve varyasyon sayısını seç.</div>
+      <div id="placements">
+        <div class="chk"><input type="checkbox" class="pl" value="feed" data-size="1024x1024" checked> Feed (1:1 — FB/IG/Carousel)</div>
+        <div class="chk"><input type="checkbox" class="pl" value="story" data-size="1024x1536"> Story / Reels Kapağı (2:3)</div>
+        <div class="chk"><input type="checkbox" class="pl" value="land" data-size="1536x1024"> Yatay (3:2)</div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div><label class="fl">Varyasyon / yerleşim</label>
+          <select id="varCount"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
+        </div>
+      </div>
+      <div class="chk" style="margin-top:8px"><input type="checkbox" id="keepWhole" checked> Ürünün tamamını koru / crop yapma</div>
+      <div class="row" style="margin-top:4px"><div><label class="fl">Kalite modu</label>
+        <select id="qmode"><option value="safe" selected>Safe Product Mode (önerilen)</option><option value="creative">Creative Mode</option></select></div></div>
+      <div class="chk" style="margin-top:8px"><input type="checkbox" id="valChk" checked> Üretilen görseli kontrol et, gerekiyorsa düzelt</div>
+      <div class="chk"><input type="checkbox" id="abChk"> A/B: 2. en iyi konsepti de üret (her varyant farklı kreatif yön)</div>
+      <div class="actions">
+        <button class="primary" id="genImgBtn">🖼️ Görselleri üret</button>
+        <span class="muted" id="costNote"></span>
+      </div>
+      <div class="note">Görsel üretimi pahalıdır (her görsel ~birkaç sent). Önce 1 yerleşim + 1-2 varyasyonla dene.</div>
+    </div>
+  </div>
+
+  <div>
+    <div class="panel" id="outPipe" style="display:none">
+      <label class="fl">Pipeline çıktısı</label>
+      <div id="pipeBody"></div>
+    </div>
+    <div class="panel" id="outImg" style="display:none">
+      <label class="fl">Üretilen görseller</label>
+      <div class="grid-img" id="gallery"></div>
+    </div>
+    <div class="panel" id="outText" style="display:none">
+      <label class="fl">Reklam metni</label>
+      <div id="textBody"></div>
+    </div>
+  </div>
+</main>
+
+<div class="overlay" id="costModal"><div class="modal">
+  <h3>Tahmini Harcama</h3>
+  <p class="muted">Bu araçtaki çağrılara göre <b>tahmini</b> maliyet (yalnızca bu tarayıcıda tutulur). Kesin tutar için OpenAI panosu: platform.openai.com/usage</p>
+  <div id="costBody"></div>
+  <label class="fl">Fiyatlar (OpenAI'ya göre güncelle)</label>
+  <div class="row">
+    <div><label class="fl">Metin girdi $/1M</label><input id="pTin" type="text"></div>
+    <div><label class="fl">Metin çıktı $/1M</label><input id="pTout" type="text"></div>
+    <div><label class="fl">Görsel/adet $</label><input id="pImg" type="text"></div>
+  </div>
+  <div class="hint">Görsel maliyeti boyut/kaliteye göre değişir; değerleri OpenAI fiyatlarından kendine göre ayarla.</div>
+  <div class="actions"><button class="ghost left" id="costReset">Sayacı sıfırla</button><button class="primary" id="costClose">Kapat</button></div>
+</div></div>
+<div class="overlay" id="aiModal"><div class="modal">
+  <h3>AI Ayarları</h3>
+  <p class="muted">Analiz, strateji, konsept ve görsel için OpenAI anahtarı. Yalnızca bu tarayıcıda saklanır.</p>
+  <label class="fl">OpenAI API anahtarı (sk-...)</label>
+  <input id="oaKey" type="text">
+  <div class="actions"><button class="ghost left" id="aiClear">Sil</button><button id="aiCancel">İptal</button><button class="primary" id="aiSave">Kaydet</button></div>
+</div></div>
+
+<div class="overlay" id="dnaModal"><div class="modal">
+  <h3>Brand DNA — Marka Kimliği</h3>
+  <p class="muted">Tüm kreatifler bu kimliğe uyar. Bir kez ayarla, her üretimde kullanılır.</p>
+  <label class="fl">Brand DNA</label>
+  <textarea id="dnaArea" rows="12"></textarea>
+  <div class="actions"><button class="ghost left" id="dnaReset">Varsayılana dön</button><button id="dnaCancel">İptal</button><button class="primary" id="dnaSave">Kaydet</button></div>
+</div></div>
+
+<script>
+const AI_MODEL="gpt-4o-mini";          // vision destekli
+const OA_KEY_STORE="kyhome_openai_key";
+const DNA_STORE="kyhome_brand_dna";
+const DEFAULT_DNA=
+`MARKA: KY Home — lüks söz/nişan & kişiye özel hediye markası (kendi atölyesinde üretim).
+KİŞİLİK: zarif, sıcak, premium, güven veren, duygusal.
+RENK PALETİ: soft ivory, şampanya, inci beyazı, krem, soft pembe, rose gold.
+TİPOGRAFİ HİSSİ: ince zarif serif başlık + sade sans alt metin.
+GÖRSEL DİL: editöryel/lookbook, bol negatif alan, yumuşak doğal ışık, premium doku, ürün kahraman.
+METİN İLKESİ: az ve şık — en fazla 1 başlık + 3 kısa fayda + opsiyonel 1 CTA. Uzun paragraf yok.
+YASAK: sert/neon renk, ucuz indirim etiketi, ikon kutuları, kalabalık grafik, sahte web/telefon/fiyat.`;
+
+const PRESERVE_EN="CRITICAL: Keep the uploaded product photo EXACTLY as provided — do NOT redraw, recolor, reshape, replace, retouch or restyle the product itself (flowers, tray, chocolates, printed names). Preserve the product pixel-accurately as the hero. Only generate the surrounding background/scene and minimal elegant supporting text. ";
+const SAFE_EN="Keep the ENTIRE product FULLY visible inside the frame with comfortable margins — at least 10-12% empty space on every side. Do NOT crop, cut off, or zoom into the product; if needed ZOOM OUT so the whole bouquet, the whole chocolate set and all important details fit completely inside the canvas. The product must never touch the edges. ";
+const NEGATIVE_EN=" Avoid: cropping the product, cutting off the bouquet or chocolate box, half-visible product, fake website, fake phone number, excessive or paragraph text, giant headline, cheap flyer or Canva-template look, supermarket discount sticker, cluttered or icon-heavy layout, broken or misspelled Turkish text, distorted or unrealistic product shape. PRIORITY: product integrity over design — never sacrifice full product visibility for layout.";
+const VARIANT_DIRS=[
+  "Luxury product photoshoot: editorial still-life, the full product styled like a high-end magazine shoot, rich soft lighting, shallow depth of field, minimal elegant props.",
+  "Minimal premium campaign: lots of clean negative space, a single elegant tone background, the full product centered, almost no text.",
+  "Wedding / engagement emotional angle: warm romantic atmosphere, soft bokeh, tender mood, the full product as the centerpiece of a special-day scene.",
+  "Offer-focused but elegant: tasteful small price/offer treatment, refined and premium (never a cheap discount sticker), full product clearly visible."
+];
+
+const $=id=>document.getElementById(id);
+function getOA(){try{return localStorage.getItem(OA_KEY_STORE)||"";}catch(e){return "";}}
+function getDNA(){try{const v=localStorage.getItem(DNA_STORE);return v!==null?v:DEFAULT_DNA;}catch(e){return DEFAULT_DNA;}}
+function setKeyChip(){$("keyChip").textContent=getOA()?"🟢 OpenAI hazır":"🟡 OpenAI anahtarı gir";}
+
+/* ---- tahmini harcama sayacı ---- */
+const SPEND_STORE="kyhome_meta_spend", PRICE_STORE="kyhome_meta_prices";
+const DEFAULT_PRICES={tin:0.15,tout:0.60,img:0.17}; // $/1M metin girdi, $/1M metin çıktı, $/görsel (TAHMİNİ)
+function loadJSON(k,def){try{const v=localStorage.getItem(k);return v?JSON.parse(v):def;}catch(e){return def;}}
+function saveJSON(k,o){try{localStorage.setItem(k,JSON.stringify(o));}catch(e){}}
+let spend=loadJSON(SPEND_STORE,{textIn:0,textOut:0,images:0});
+function prices(){return Object.assign({},DEFAULT_PRICES,loadJSON(PRICE_STORE,{}));}
+function costNow(){const p=prices();return spend.textIn/1e6*p.tin+spend.textOut/1e6*p.tout+spend.images*p.img;}
+function updateCostChip(){const el=$("costChip");if(el)el.textContent="💰 ~$"+costNow().toFixed(4);}
+function addText(u){if(!u)return;spend.textIn+=(u.prompt_tokens||0);spend.textOut+=(u.completion_tokens||0);saveJSON(SPEND_STORE,spend);updateCostChip();}
+function addImage(){spend.images+=1;saveJSON(SPEND_STORE,spend);updateCostChip();}
+function renderCostBody(){$("costBody").innerHTML=
+  '<div class="kv">Metin girdi: '+spend.textIn.toLocaleString("tr")+' token</div>'+
+  '<div class="kv">Metin çıktı: '+spend.textOut.toLocaleString("tr")+' token</div>'+
+  '<div class="kv">Görsel: '+spend.images+' adet</div>'+
+  '<div class="kv" style="margin-top:6px"><b>Tahmini toplam: ~$'+costNow().toFixed(4)+'</b></div>';}
+function bindCost(){
+  $("costChip").onclick=()=>{const p=prices();$("pTin").value=p.tin;$("pTout").value=p.tout;$("pImg").value=p.img;renderCostBody();$("costModal").classList.add("show");};
+  const sp=()=>{saveJSON(PRICE_STORE,{tin:+$("pTin").value||0,tout:+$("pTout").value||0,img:+$("pImg").value||0});renderCostBody();updateCostChip();};
+  ["pTin","pTout","pImg"].forEach(id=>$(id).oninput=sp);
+  $("costReset").onclick=()=>{if(!confirm("Harcama sayacı sıfırlansın mı?"))return;spend={textIn:0,textOut:0,images:0};saveJSON(SPEND_STORE,spend);renderCostBody();updateCostChip();};
+  $("costClose").onclick=()=>$("costModal").classList.remove("show");
+  $("costModal").addEventListener("click",e=>{if(e.target.id==="costModal")$("costModal").classList.remove("show");});
+}
+
+$("aiSettingsBtn").onclick=()=>{$("oaKey").value=getOA();$("aiModal").classList.add("show");};
+$("aiCancel").onclick=()=>$("aiModal").classList.remove("show");
+$("aiSave").onclick=()=>{try{const o=$("oaKey").value.trim();o?localStorage.setItem(OA_KEY_STORE,o):localStorage.removeItem(OA_KEY_STORE);}catch(e){}$("aiModal").classList.remove("show");setKeyChip();};
+$("aiClear").onclick=()=>{try{localStorage.removeItem(OA_KEY_STORE);}catch(e){}$("oaKey").value="";setKeyChip();};
+$("aiModal").addEventListener("click",e=>{if(e.target.id==="aiModal")$("aiModal").classList.remove("show");});
+$("dnaBtn").onclick=()=>{$("dnaArea").value=getDNA();$("dnaModal").classList.add("show");};
+$("dnaCancel").onclick=()=>$("dnaModal").classList.remove("show");
+$("dnaSave").onclick=()=>{try{localStorage.setItem(DNA_STORE,$("dnaArea").value);}catch(e){}$("dnaModal").classList.remove("show");};
+$("dnaReset").onclick=()=>{$("dnaArea").value=DEFAULT_DNA;};
+$("dnaModal").addEventListener("click",e=>{if(e.target.id==="dnaModal")$("dnaModal").classList.remove("show");});
+
+/* ---- OpenAI çağrıları ---- */
+async function callModel(system,user,maxTokens,imageUrl){
+  const key=getOA();if(!key)throw new Error("OpenAI anahtarı yok (AI Ayarları).");
+  const content = imageUrl ? [{type:"text",text:user},{type:"image_url",image_url:{url:imageUrl}}] : user;
+  const res=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
+    body:JSON.stringify({model:AI_MODEL,messages:[{role:"system",content:system},{role:"user",content}],max_tokens:maxTokens||1200,temperature:0.7})});
+  if(res.status===401)throw new Error("OpenAI anahtarı geçersiz.");
+  if(!res.ok){let m="HTTP "+res.status;try{const e=await res.json();if(e.error&&e.error.message)m=e.error.message;}catch(x){}throw new Error(m);}
+  const d=await res.json();try{addText(d.usage);}catch(e){}
+  const t=((d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content)||"").trim();
+  if(!t)throw new Error("Boş yanıt");return t;
+}
+function parseObj(t){t=String(t||"").trim().replace(/^```(json)?/i,"").replace(/```$/,"").trim();const s=t.indexOf("{"),e=t.lastIndexOf("}");if(s>=0&&e>s)t=t.slice(s,e+1);return JSON.parse(t);}
+async function editImage(promptText,size){
+  const key=getOA();if(!productFile)throw new Error("Önce ürün görseli seç.");
+  const fd=new FormData();fd.append("model","gpt-image-1");fd.append("image",productFile,productFile.name||"urun.png");
+  fd.append("prompt",PRESERVE_EN+promptText);fd.append("size",size||"1024x1024");fd.append("quality","high");fd.append("input_fidelity","high");
+  const res=await fetch("https://api.openai.com/v1/images/edits",{method:"POST",headers:{"Authorization":"Bearer "+key},body:fd});
+  if(res.status===401)throw new Error("OpenAI anahtarı geçersiz.");
+  if(!res.ok){let m="HTTP "+res.status;try{const e=await res.json();if(e.error&&e.error.message)m=e.error.message;}catch(x){}throw new Error(m);}
+  const d=await res.json();const b64=d.data&&d.data[0]&&d.data[0].b64_json;if(!b64)throw new Error("Görsel alınamadı");try{addImage();}catch(e){}return "data:image/png;base64,"+b64;
+}
+
+/* ---- ürün yükleme + renk çıkarımı ---- */
+let productFile=null,productDataUrl="",productColors=[];
+const drop=$("drop");
+drop.onclick=()=>$("imgInput").click();
+$("imgInput").onchange=e=>{if(e.target.files[0])setProduct(e.target.files[0]);};
+["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("dragover");}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("dragover");}));
+drop.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f&&f.type.startsWith("image/"))setProduct(f);});
+function setProduct(f){productFile=f;const r=new FileReader();r.onload=ev=>{productDataUrl=ev.target.result;$("thumb").src=productDataUrl;$("thumb").style.display="inline-block";drop.textContent="✓ Ürün seçildi — değiştirmek için tıkla";extractColors(productDataUrl);};r.readAsDataURL(f);}
+function extractColors(url){
+  const im=new Image();im.onload=()=>{
+    const n=48,cv=document.createElement("canvas");cv.width=n;cv.height=n;const c=cv.getContext("2d");c.drawImage(im,0,0,n,n);
+    const d=c.getImageData(0,0,n,n).data,map={};
+    for(let i=0;i<d.length;i+=4){const a=d[i+3];if(a<200)continue;const r=d[i]>>5<<5,g=d[i+1]>>5<<5,b=d[i+2]>>5<<5;
+      if(r>235&&g>235&&b>235)continue; const k=r+","+g+","+b;map[k]=(map[k]||0)+1;}
+    const top=Object.entries(map).sort((a,b)=>b[1]-a[1]).slice(0,6).map(e=>e[0].split(",").map(Number));
+    productColors=top.map(([r,g,b])=>"#"+[r,g,b].map(x=>x.toString(16).padStart(2,"0")).join(""));
+    $("palette").innerHTML=productColors.map(h=>'<span class="sw" style="background:'+h+'" title="'+h+'"></span>').join("")+'<span class="muted">ürün renkleri</span>';
+  };im.src=url;
+}
+
+/* ---- pipeline durumu ---- */
+let PIPE={analysis:null,strategy:null,concepts:[],scores:[],best:0,second:1,price:""};
+function stepState(n,st){const el=document.querySelector('.step[data-s="'+n+'"]');if(!el)return;el.classList.remove("active","done");if(st)el.classList.add(st);}
+
+$("runBtn").onclick=async()=>{
+  if(!productFile){alert("Önce ürün görselini seç.");return;}
+  if(!getOA()){alert("Önce AI Ayarları'ndan OpenAI anahtarını gir.");return;}
+  const b=$("runBtn"),old=b.textContent;b.disabled=true;$("steps").style.display="flex";
+  [1,2,3,4].forEach(n=>stepState(n,""));
+  try{
+    const extra=$("desc").value.trim();
+    PIPE.price=((extra.match(/(\d[\d.,]*)\s*(tl|₺|lira)/i)||[])[0]||"").trim();
+    // 1 ANALİZ (vision)
+    stepState(1,"active");b.innerHTML='<span class="spin"></span> Ürün analizi…';
+    const aSys="Sen bir lüks marka ürün analiz uzmanısın. Görseldeki ürünü incele. ÇIKTI yalnızca JSON: "+
+      '{"kategori":"..","gorsel_stil":"..","luks_seviye":1-5,"satis_noktalari":[".."],"duygusal_tetikleyiciler":[".."],"kampanya_firsatlari":[".."],"luks_mu":true/false,"kampanya_mi":true/false}';
+    PIPE.analysis=parseObj(await callModel(aSys,"Ürünü analiz et."+(extra?(" Ek bilgi: "+extra):""),900,productDataUrl));
+    stepState(1,"done");
+    // 2 STRATEJİ
+    stepState(2,"active");b.innerHTML='<span class="spin"></span> Strateji…';
+    const sSys="Sen bir performans pazarlama stratejistisin. Verilen ürün analizinden Meta reklam stratejisi üret. ÇIKTI yalnızca JSON: "+
+      '{"hedef_kitle":"..","satin_alma_motivasyonu":"..","duygusal_aci":"..","pazarlama_kancasi":"..","teklif_konumlandirma":".."}';
+    PIPE.strategy=parseObj(await callModel(sSys,"Analiz: "+JSON.stringify(PIPE.analysis)+(extra?(" Ek bilgi: "+extra):""),900));
+    stepState(2,"done");
+    // 3 KONSEPTLER
+    stepState(3,"active");b.innerHTML='<span class="spin"></span> Konseptler…';
+    const cSys="Sen lüks marka kreatif direktörüsün. BRAND DNA:\n"+getDNA().trim()+"\n"+
+      "Ürün analizi ve stratejiye göre 5 FARKLI kreatif konsept üret (ör. Lüks, Düğün, Premium Hediye, Minimal, Kampanya). "+
+      "Lüks seviye yüksekse metni AZALT; kampanya ise fiyatı öne çıkar (fiyat sadece ek bilgide varsa). Başlık/fayda/CTA TÜRKÇE ve kısa. "+
+      "ÇIKTI yalnızca JSON: {\"concepts\":[{\"ad\":\"..\",\"gorsel_yon\":\"..\",\"layout\":\"..\",\"baslik\":\"..\",\"faydalar\":[\"..\"],\"cta\":\"..\"}]}";
+    PIPE.concepts=(parseObj(await callModel(cSys,"Analiz: "+JSON.stringify(PIPE.analysis)+"\nStrateji: "+JSON.stringify(PIPE.strategy),1800)).concepts)||[];
+    stepState(3,"done");
+    // 4 SKORLAMA
+    stepState(4,"active");b.innerHTML='<span class="spin"></span> Skorlama…';
+    const scSys="Konseptleri Meta reklamı olarak puanla. Her biri için 1-10: gorsel_cazibe, ctr, donusum, marka_uyum, meta_uygunluk ve toplam. En iyiyi seç. "+
+      'ÇIKTI yalnızca JSON: {"scores":[{"ad":"..","gorsel_cazibe":0,"ctr":0,"donusum":0,"marka_uyum":0,"meta_uygunluk":0,"toplam":0}],"en_iyi_index":0,"ikinci_index":1}';
+    const sc=parseObj(await callModel(scSys,"Konseptler: "+JSON.stringify(PIPE.concepts),1200));
+    PIPE.scores=sc.scores||[];PIPE.best=sc.en_iyi_index||0;PIPE.second=(sc.ikinci_index!=null?sc.ikinci_index:1);
+    stepState(4,"done");
+    renderPipe();
+    $("genPanel").style.display="block";
+    // reklam metni (arka planda)
+    genAdCopy(extra);
+  }catch(e){alert("Pipeline hatası: "+e.message);[1,2,3,4].forEach(n=>{const el=document.querySelector('.step[data-s="'+n+'"]');if(el&&el.classList.contains("active"))el.classList.remove("active");});}
+  finally{b.disabled=false;b.textContent=old;}
+};
+
+function renderPipe(){
+  $("outPipe").style.display="block";
+  const a=PIPE.analysis||{},s=PIPE.strategy||{};
+  let h="";
+  h+='<div class="kv"><b>Kategori:</b> '+esc(a.kategori||"-")+' · <b>Lüks:</b> '+(a.luks_seviye||"-")+'/5'+(a.luks_mu?' · lüks':'')+(a.kampanya_mi?' · kampanya':'')+'</div>';
+  if(a.satis_noktalari)h+='<div class="kv"><b>Satış noktaları:</b> '+(a.satis_noktalari||[]).map(x=>'<span class="tag">'+esc(x)+'</span>').join("")+'</div>';
+  h+='<div class="kv"><b>Hedef kitle:</b> '+esc(s.hedef_kitle||"-")+'</div>';
+  h+='<div class="kv"><b>Kanca:</b> '+esc(s.pazarlama_kancasi||"-")+'</div>';
+  h+='<div class="kv" style="margin-bottom:10px"><b>Duygusal açı:</b> '+esc(s.duygusal_aci||"-")+'</div>';
+  // konseptler
+  PIPE.concepts.forEach((c,i)=>{
+    const sc=(PIPE.scores.find(x=>x.ad===c.ad))||PIPE.scores[i]||{};
+    const isBest=i===PIPE.best;
+    h+='<div class="concept'+(i===PIPE.best?" sel":"")+'" data-i="'+i+'">'+
+       '<div class="top"><h4>'+esc(c.ad||("Konsept "+(i+1)))+(isBest?' <span class="best">En iyi</span>':'')+'</h4>'+
+       '<span class="score">'+(sc.toplam!=null?sc.toplam:"-")+'</span></div>'+
+       '<div class="kv">'+esc(c.baslik||"")+'</div>'+
+       '<div class="muted">'+esc((c.faydalar||[]).join(" · "))+(c.cta?(" · "+esc(c.cta)):"")+'</div>'+
+       '<div class="muted" style="margin-top:4px">'+esc(c.gorsel_yon||"")+'</div></div>';
+  });
+  $("pipeBody").innerHTML=h;
+  document.querySelectorAll(".concept").forEach(el=>el.onclick=()=>{document.querySelectorAll(".concept").forEach(x=>x.classList.remove("sel"));el.classList.add("sel");PIPE.best=+el.dataset.i;updateCost();});
+  updateCost();
+}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+function selectedPlacements(){return Array.from(document.querySelectorAll(".pl:checked")).map(el=>({key:el.value,size:el.dataset.size}));}
+function updateCost(){const pls=selectedPlacements().length,v=+$("varCount").value,ab=$("abChk").checked?2:1;const n=pls*v*ab;$("costNote").textContent=n?("~"+n+" görsel üretilecek"):"En az 1 yerleşim seç";}
+["change"].forEach(ev=>{document.getElementById("varCount").addEventListener(ev,updateCost);document.getElementById("abChk").addEventListener(ev,updateCost);document.querySelectorAll(".pl").forEach(c=>c.addEventListener(ev,updateCost));});
+
+function composeEn(concept,placementKey,direction,mode,keepWhole){
+  const sizeNote={feed:"square 1:1 feed creative",story:"vertical 2:3 story/reels cover; keep all product and text within the central safe area, away from top and bottom edges",land:"horizontal 3:2 creative"}[placementKey]||"";
+  const colors=(productColors.join(", ")||"soft ivory, champagne, cream");
+  const head=(concept.baslik||"").trim();
+  const sub=((concept.faydalar&&concept.faydalar[0])||"").trim();
+  const price=(PIPE.price||"").trim();
+  const cta=(concept.cta||"").trim();
+  let p="You are creating a PREMIUM Meta advertisement for a luxury Turkish engagement/gift brand (KY Home). Use the uploaded product photo as the HERO product — a luxury PRODUCT PHOTOSHOOT, not a poster. ";
+  p+=(keepWhole!==false?SAFE_EN:"Show the product clearly with sensible margins; avoid harsh crops. ");
+  p+="Creative direction: "+(direction||VARIANT_DIRS[0])+" ";
+  p+="Brand look: soft ivory, champagne, cream, pearl white, soft pink and rose gold tones; elegant soft lighting, depth, soft shadows, premium editorial composition that harmonizes with the product colors ("+colors+"). No fixed template — dynamic luxury composition. "+sizeNote+". ";
+  p+="Text must be MINIMAL and SECONDARY (the product is noticed first, text second). On-image Turkish text, very short:";
+  p+=(head?(' headline "'+head+'";'):'');
+  p+=(sub?(' optional small subline "'+sub+'";'):'');
+  p+=(price?(' elegant small price "'+price+'";'):'');
+  p+=(cta?(' small CTA "'+cta+'";'):'');
+  p+=" No other text, no bullet lists, no paragraphs.";
+  if(mode==="safe") p+=" SAFE PRODUCT MODE: strongly prefer zooming out and generous margins over any tight composition.";
+  p+=NEGATIVE_EN;
+  return p;
+}
+async function validateImage(dataUrl){
+  const sys="Bu görsel bir lüks marka Meta reklam kreatifi. Kısaca incele. ÇIKTI yalnızca JSON: {\"urun_tam_gorunur\":true/false,\"kirpilmis\":true/false,\"metin_asiri\":true/false,\"turkce_bozuk\":true/false,\"sahte_iletisim\":true/false,\"premium\":true/false,\"sorunlar\":[\"..\"]}";
+  try{const o=parseObj(await callModel(sys,"Değerlendir.",400,dataUrl));
+    const ok=(o.urun_tam_gorunur!==false)&&!o.kirpilmis&&!o.metin_asiri&&!o.turkce_bozuk&&!o.sahte_iletisim;
+    return {ok,reasons:(o.sorunlar||[]).join("; ")};
+  }catch(e){return {ok:true,reasons:""};}
+}
+
+$("genImgBtn").onclick=async()=>{
+  const pls=selectedPlacements();
+  if(!pls.length){alert("En az bir yerleşim seç.");return;}
+  if(!PIPE.concepts.length){alert("Önce pipeline'ı çalıştır.");return;}
+  const v=+$("varCount").value, conceptsToDo=[PIPE.concepts[PIPE.best]];
+  if($("abChk").checked && PIPE.concepts[PIPE.second] && PIPE.second!==PIPE.best) conceptsToDo.push(PIPE.concepts[PIPE.second]);
+  const total=pls.length*v*conceptsToDo.length;
+  if(total>6 && !confirm(total+" görsel üretilecek (her biri ~birkaç sent). Devam?"))return;
+  const b=$("genImgBtn"),old=b.textContent;b.disabled=true;
+  $("outImg").style.display="block";const g=$("gallery");
+  try{
+    let done=0;
+    const mode=$("qmode").value, keepWhole=$("keepWhole").checked, doVal=$("valChk").checked;
+    for(const concept of conceptsToDo){
+      for(const pl of pls){
+        for(let k=0;k<v;k++){
+          done++;
+          const direction=VARIANT_DIRS[k%VARIANT_DIRS.length];
+          const en=composeEn(concept,pl.key,direction,mode,keepWhole);
+          b.innerHTML='<span class="spin"></span> Görsel '+done+'/'+total+'…';
+          try{
+            let url=await editImage(en,pl.size);
+            let label=esc(concept.ad)+" · "+pl.key+" · v"+(k+1);
+            if(doVal){
+              b.innerHTML='<span class="spin"></span> Kontrol '+done+'/'+total+'…';
+              const vr=await validateImage(url);
+              if(!vr.ok){
+                b.innerHTML='<span class="spin"></span> Düzeltiliyor '+done+'/'+total+'…';
+                const strict=en+" STRICTER RETRY: the previous attempt had problems ("+(vr.reasons||"cropped product / too much text")+"). Zoom OUT further, show the ENTIRE product with larger margins on all sides, never crop, reduce text even more.";
+                try{url=await editImage(strict,pl.size);label+=" ✓düzeltildi";}catch(e){}
+              }
+            }
+            const card=document.createElement("div");card.className="imgcard";
+            const img=document.createElement("img");img.src=url;
+            const cap=document.createElement("div");cap.className="cap";
+            const lbl=document.createElement("span");lbl.textContent=label;
+            const dl=document.createElement("button");dl.textContent="İndir";dl.onclick=()=>{const a=document.createElement("a");a.href=url;a.download="meta-"+pl.key+"-v"+(k+1)+".png";a.click();};
+            cap.appendChild(lbl);cap.appendChild(dl);card.appendChild(img);card.appendChild(cap);g.appendChild(card);
+          }catch(e){const er=document.createElement("div");er.className="note";er.textContent="Hata ("+pl.key+"): "+e.message;g.appendChild(er);}
+        }
+      }
+    }
+  }finally{b.disabled=false;b.textContent=old;}
+};
+
+async function genAdCopy(extra){
+  try{
+    const sys="KY Home (lüks söz/nişan & hediye markası) için Meta birincil metni ve 5 kısa taktik üret. Zarif, duygusal, kısa; abartı/uydurma yok. ÇIKTI yalnızca JSON: {\"ana_metin\":\"..\",\"taktikler\":[\"..\",\"..\",\"..\",\"..\",\"..\"]}";
+    const o=parseObj(await callModel(sys,"Analiz: "+JSON.stringify(PIPE.analysis)+"\nStrateji: "+JSON.stringify(PIPE.strategy)+(extra?("\nEk: "+extra):""),900));
+    $("outText").style.display="block";
+    let h='<div class="kv" style="white-space:pre-wrap;margin-bottom:10px">'+esc(o.ana_metin||"")+'</div>';
+    h+=(o.taktikler||[]).map(t=>'<div class="note" style="background:#fcfbf9;border-color:var(--line);color:var(--ink-soft)">'+esc(t)+'</div>').join("");
+    $("textBody").innerHTML=h;
+  }catch(e){}
+}
+
+setKeyChip();bindCost();updateCostChip();
+</script>
+</body>
+</html>

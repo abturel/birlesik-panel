@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>KY Home → Pazaryeri Dönüştürücü</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    background: #f5f5f7; color: #1d1d1f; margin: 0; padding: 24px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1400px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+  .sub { color: #6e6e73; font-size: 14px; margin-bottom: 20px; }
+
+  /* Sekmeler */
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; }
+  .tab {
+    padding: 10px 24px; border-radius: 8px 8px 0 0; cursor: pointer;
+    font-size: 14px; font-weight: 500; background: #e8e8ea; color: #6e6e73;
+    border: none;
+  }
+  .tab.active { background: #fff; color: #1d1d1f; }
+  .tab.trendyol.active { color: #ff6900; }
+  .tab.cicek.active { color: #e91e63; }
+
+  .card {
+    background: #fff; border-radius: 12px; padding: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 16px;
+  }
+  .card h2 { font-size: 16px; font-weight: 600; margin: 0 0 12px; }
+
+  .drop {
+    border: 2px dashed #d2d2d7; border-radius: 10px;
+    padding: 32px; text-align: center; cursor: pointer;
+    transition: all 0.15s; background: #fafafa;
+  }
+  .drop:hover, .drop.over { border-color: #ff6900; background: #fff7f0; }
+  .drop p { margin: 6px 0; }
+  .drop .big { font-size: 16px; font-weight: 500; }
+  .drop .small { font-size: 13px; color: #6e6e73; }
+  input[type=file] { display: none; }
+
+  .settings {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+  }
+  .field label {
+    display: block; font-size: 12px; color: #6e6e73;
+    margin-bottom: 4px; font-weight: 500;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 8px 10px; font-size: 13px;
+    border: 1px solid #d2d2d7; border-radius: 6px;
+    background: #fff; font-family: inherit;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none; border-color: #ff6900;
+  }
+  textarea { resize: vertical; min-height: 60px; font-family: inherit; }
+
+  .filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .filters input[type=text] {
+    flex: 1; min-width: 200px; padding: 8px 12px;
+    border: 1px solid #d2d2d7; border-radius: 6px; font-size: 13px;
+  }
+
+  .stat {
+    display: inline-block; padding: 4px 10px; border-radius: 12px;
+    background: #f0f0f0; font-size: 12px; color: #6e6e73; margin-right: 6px;
+  }
+  .stat.active { background: #ff6900; color: #fff; }
+
+  .cat-list {
+    max-height: 240px; overflow-y: auto;
+    border: 1px solid #e5e5e7; border-radius: 6px; padding: 8px;
+    background: #fafafa;
+  }
+  .cat-item {
+    display: flex; align-items: center; padding: 4px 6px;
+    font-size: 13px; cursor: pointer; border-radius: 4px;
+  }
+  .cat-item:hover { background: #f0f0f0; }
+  .cat-item input { margin-right: 8px; }
+  .cat-item .count { color: #6e6e73; margin-left: auto; font-size: 12px; }
+
+  .table-wrap { overflow-x: auto; max-height: 500px; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e5e5e7; }
+  th {
+    background: #fafafa; font-weight: 600; position: sticky; top: 0;
+    z-index: 1; font-size: 11px; text-transform: uppercase; color: #6e6e73;
+  }
+  tr:hover td { background: #fafafa; }
+  td.title { max-width: 320px; }
+  .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; }
+  .badge.green { background: #e8f5e9; color: #2e7d32; }
+  .badge.gray { background: #f0f0f0; color: #6e6e73; }
+
+  .btn {
+    padding: 10px 18px; border-radius: 6px; border: none;
+    font-size: 14px; font-weight: 500; cursor: pointer;
+    transition: opacity 0.15s; font-family: inherit;
+  }
+  .btn-primary { background: #ff6900; color: #fff; }
+  .btn-primary.cicek { background: #e91e63; }
+  .btn-primary:hover { opacity: 0.9; }
+  .btn-primary:disabled { background: #d2d2d7; cursor: not-allowed; }
+  .btn-secondary { background: #f0f0f0; color: #1d1d1f; }
+  .btn-secondary:hover { background: #e5e5e7; }
+
+  .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .hidden { display: none; }
+  .price-old { color: #6e6e73; text-decoration: line-through; font-size: 11px; }
+  .price-new { color: #ff6900; font-weight: 600; }
+
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+    display: none; align-items: center; justify-content: center; z-index: 100;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 12px; padding: 24px;
+    max-width: 700px; max-height: 80vh; overflow-y: auto;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+  }
+  .info-box {
+    background: #fff7f0; border: 1px solid #ffd9b3; border-radius: 8px;
+    padding: 12px 14px; font-size: 13px; color: #8a4500; margin-bottom: 12px;
+  }
+  .info-box.cicek { background: #fce4ec; border-color: #f8bbd0; color: #880e4f; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🛍️ KY Home → Pazaryeri Dönüştürücü</h1>
+  <p class="sub">Site Excel dosyasını Trendyol veya Çiçeksepeti formatına dönüştürür</p>
+
+  <!-- SEKMELER -->
+  <div class="tabs">
+    <button class="tab trendyol active" data-tab="trendyol">Trendyol</button>
+    <button class="tab cicek" data-tab="cicek">Çiçeksepeti</button>
+  </div>
+
+  <!-- 1. Dosya Yükleme (ortak) -->
+  <div class="card">
+    <h2>1. Site Excel Dosyasını Yükle</h2>
+    <label class="drop" id="drop">
+      <input type="file" id="fileInput" accept=".xlsx,.xls">
+      <p class="big">📁 Dosyayı buraya bırakın veya tıklayın</p>
+      <p class="small">Desteklenen: .xlsx, .xls — Örn: Ürünler_xxx.xlsx</p>
+    </label>
+    <p id="fileStatus" class="sub" style="margin-top: 12px; margin-bottom: 0;"></p>
+  </div>
+
+  <!-- 2. Ayarlar -->
+  <div class="card hidden" id="settingsCard">
+    <h2>2. Dönüştürme Ayarları</h2>
+    <div class="settings">
+      <div class="field">
+        <label>Marka</label>
+        <input type="text" id="setBrand" value="Ky Home">
+      </div>
+      <div class="field" id="catCodeField">
+        <label>Kategori Kodu (Trendyol)</label>
+        <input type="text" id="setCatCode" value="4368">
+      </div>
+      <div class="field">
+        <label>Fiyat Eklemesi (TL)</label>
+        <input type="number" id="setPriceAdd" value="1000">
+      </div>
+      <div class="field">
+        <label>Stok Adedi</label>
+        <input type="number" id="setStock" value="100">
+      </div>
+      <!-- Trendyol özel -->
+      <div class="field ty-only">
+        <label>Sevkiyat Süresi (gün)</label>
+        <input type="number" id="setShipping" value="3">
+      </div>
+      <div class="field ty-only">
+        <label>KDV Oranı (%)</label>
+        <select id="setKdv">
+          <option value="0">0</option>
+          <option value="1">1</option>
+          <option value="10" selected>10</option>
+          <option value="20">20</option>
+        </select>
+      </div>
+      <div class="field ty-only">
+        <label>Menşei</label>
+        <input type="text" id="setOrigin" value="TR">
+      </div>
+      <!-- Çiçeksepeti özel -->
+      <div class="field cs-only hidden">
+        <label>Gönderim Türü</label>
+        <select id="setCsShipType">
+          <option value="2" selected>Kargo</option>
+          <option value="1">Servis</option>
+          <option value="3">Servis + Kargo</option>
+        </select>
+      </div>
+      <div class="field cs-only hidden">
+        <label>Kargoya Veriliş Süresi</label>
+        <select id="setCsShipTime">
+          <option value="6" selected>1-5 İş Günü</option>
+          <option value="5">1-3 İş Günü</option>
+          <option value="18">1-2 İş Günü</option>
+          <option value="7">1-7 İş Günü</option>
+          <option value="19">1-10 İş Günü</option>
+        </select>
+      </div>
+      <div class="field cs-only hidden">
+        <label>Kişiselleştirme Özelliği</label>
+        <select id="setCsPersonalize">
+          <option value="196" selected>Ad Soyad</option>
+          <option value="338">Ürüne Yazılacak Yazı</option>
+          <option value="347">Ürüne Yazılacak Ad</option>
+          <option value="277">Ürüne Yazılacak Tarih</option>
+          <option value="">Kullanma (sadece açıklama)</option>
+        </select>
+      </div>
+      <div class="field cs-only hidden">
+        <label>Kişiselleştirme Karakter Sınırı</label>
+        <input type="number" id="setCsCharLimit" value="30">
+      </div>
+      <div class="field cs-only hidden">
+        <label>Zorunlu Ürün Özelliği (Cinsiyet)</label>
+        <select id="setCsProductSpec">
+          <option value="2017060" selected>Unisex</option>
+          <option value="2017058">Kadın</option>
+          <option value="2017059">Erkek</option>
+        </select>
+      </div>
+    </div>
+    <div class="field" style="margin-top: 12px;">
+      <label>Varyant Stratejisi</label>
+      <select id="setVariant">
+        <option value="first" selected>Her ürünün sadece ilk varyantını al</option>
+        <option value="all">Tüm varyantlar ayrı ürün olsun</option>
+      </select>
+    </div>
+    <div class="field" style="margin-top: 12px;">
+      <label>Açıklama Sonuna Eklenecek Standart Metin</label>
+      <textarea id="setStandardText">Ürünlerimize kişiye özel isim yazılmaktadır. İsim detaylarınızı sipariş oluşturduktan sonra 'Satıcıya Soru Sor' bölümünden sipariş numaranız ile birlikte iletmeniz gerekmektedir. Tüm sorularınız kısa sürede cevaplanacaktır.</textarea>
+    </div>
+    <div class="field" style="margin-top: 12px;">
+      <label>Görsel URL Öneki (dosya adına eklenecek tam URL, boş bırakırsan sadece dosya adı yazılır)</label>
+      <input type="text" id="setImageBase" placeholder="https://kyhome.com.tr/uploads/">
+    </div>
+  </div>
+
+  <!-- 3. Kategori Filtresi -->
+  <div class="card hidden" id="filterCard">
+    <h2>3. Kategori Seçimi</h2>
+    <div class="actions" style="margin-bottom: 10px;">
+      <button class="btn btn-secondary" id="selectAllCats">Tümünü Seç</button>
+      <button class="btn btn-secondary" id="selectNoneCats">Hiçbirini Seçme</button>
+      <button class="btn btn-secondary" id="selectSozCats">Sadece "Söz" kategorileri</button>
+    </div>
+    <div class="cat-list" id="catList"></div>
+  </div>
+
+  <!-- 4. Ürün Listesi -->
+  <div class="card hidden" id="productsCard">
+    <h2>4. Ürünleri İncele ve Seç</h2>
+    <div class="info-box ty-only" id="tyInfo">
+      🟠 <strong>Trendyol modu</strong> — 41 kolonlu Trendyol şablonu üretilecek.
+    </div>
+    <div class="info-box cicek cs-only hidden" id="csInfo">
+      🩷 <strong>Çiçeksepeti modu</strong> — 20 kolonlu Çiçeksepeti şablonu üretilecek. Kişiselleştirme alanı ayrı eklenir.
+    </div>
+    <div class="filters">
+      <input type="text" id="searchBox" placeholder="🔍 Ürün adında ara...">
+      <span class="stat" id="statTotal">Toplam: 0</span>
+      <span class="stat active" id="statSelected">Seçili: 0</span>
+    </div>
+    <div class="actions" style="margin-bottom: 12px;">
+      <button class="btn btn-secondary" id="selectAll">Görünenleri Seç</button>
+      <button class="btn btn-secondary" id="selectNone">Seçimi Kaldır</button>
+      <button class="btn btn-primary" id="previewBtn">👁️ Önizleme</button>
+      <button class="btn btn-primary" id="downloadBtn">📥 Excel İndir</button>
+    </div>
+    <div class="table-wrap">
+      <table id="productsTable">
+        <thead>
+          <tr>
+            <th><input type="checkbox" id="masterCheck"></th>
+            <th>Kod</th>
+            <th>Ürün Adı</th>
+            <th>Kategori</th>
+            <th>Varyant</th>
+            <th>Site Fiyat</th>
+            <th>Yeni Fiyat</th>
+            <th>Stok</th>
+          </tr>
+        </thead>
+        <tbody id="productsBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2 id="modalTitle">Önizleme</h2>
+    <div id="modalContent"></div>
+    <div style="text-align: right; margin-top: 16px;">
+      <button class="btn btn-secondary" id="modalClose">Kapat</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// === GLOBAL STATE ===
+let rawData = [];
+let products = [];
+let categories = [];
+let selectedCats = new Set();
+let selectedProducts = new Set();
+let currentTab = 'trendyol';
+
+// === ŞABLON BAŞLIKLARI ===
+const TRENDYOL_HEADERS = [
+  'Barkod', 'Model Kodu', 'Marka', 'Kategori', 'Para Birimi',
+  'Ürün Adı', 'Ürün Açıklaması', 'Piyasa Satış Fiyatı (KDV Dahil)',
+  "Trendyol'da Satılacak Fiyat (KDV Dahil)", 'Ürün Stok Adedi',
+  'Stok Kodu', 'KDV Oranı', 'ÖTV Oranı', 'Desi', 'Parti/Lot/SKT Bilgisi',
+  'Görsel 1', 'Görsel 2', 'Görsel 3', 'Görsel 4', 'Görsel 5',
+  'Görsel 6', 'Görsel 7', 'Görsel 8', 'Sevkiyat Süresi', 'Sevkiyat Tipi',
+  'Birincil İthalatçı Mail Adresi', 'Üçüncül İthalatçı Mail Adresi',
+  'Üretici Adres Bilgisi', 'Üçüncül İthalatçı Adı',
+  'Birincil İthalatçı Adres Bilgisi', 'Kullanım Talimatı/Uyarıları',
+  'Diğer Özellikler', 'Bakım Talimatları (Genel)', 'Üretici Mail Adresi',
+  'Üçüncül İthalatçı Adres Bilgisi', 'Birincil İthalatçı Adı', 'Menşei',
+  'İkincil İthalatçı Adı', 'İkincil İthalatçı Mail Adresi',
+  'Üretici Adı', 'İkincil İthalatçı Adres Bilgisi'
+];
+
+const CICEKSEPETI_HEADERS = [
+  'Model Kodu', 'Tedarikçi Ürün Stok Kodu', 'Ürün Adı',
+  'Tedarikçi Varyant Stok Kodu', 'Barkod', 'Varyant Yapan Özellikler',
+  'Ürün Yapan Özellik', 'Kişiselleştirilebilir Özellikler', 'Ürün Özellikleri',
+  'Stok Miktarı', 'KDV Dahil Satış Fiyatı', 'KDV Dahil Üstü Çizili Fiyat',
+  'Ürün Görseli 1', 'Ürün Görseli 2', 'Ürün Görseli 3', 'Ürün Görseli 4',
+  'Ürün Görseli 5', 'Sipariş Gönderim Türü', 'Kargoya Veriliş Süresi', 'Açıklama'
+];
+
+// === UTIL ===
+const $ = id => document.getElementById(id);
+
+function cleanHtml(html) {
+  if (!html) return '';
+  return String(html)
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&#39;/g, "'").replace(/&quot;/g, '"')
+    .replace(/\s+/g, ' ').trim();
+}
+
+function safe(v, def='') {
+  if (v === null || v === undefined) return def;
+  const s = String(v).trim();
+  if (s.toLowerCase() === 'nan' || s === '') return def;
+  return s;
+}
+
+function getColKey(row, names) {
+  for (const k of Object.keys(row)) {
+    for (const name of names) {
+      if (k.includes('|' + name + '|') || k === name) return k;
+    }
+  }
+  return null;
+}
+
+// === SEKME GEÇİŞİ ===
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    currentTab = tab.dataset.tab;
+
+    // Trendyol/Çiçeksepeti özel alanları göster/gizle
+    const isTy = currentTab === 'trendyol';
+    document.querySelectorAll('.ty-only').forEach(e => e.classList.toggle('hidden', !isTy));
+    document.querySelectorAll('.cs-only').forEach(e => e.classList.toggle('hidden', isTy));
+
+    // Buton renkleri
+    const dlBtn = $('downloadBtn');
+    const pvBtn = $('previewBtn');
+    if (isTy) {
+      dlBtn.classList.remove('cicek'); pvBtn.classList.remove('cicek');
+      $('catCodeField').querySelector('label').textContent = 'Kategori Kodu (Trendyol)';
+    } else {
+      dlBtn.classList.add('cicek'); pvBtn.classList.add('cicek');
+    }
+    renderProducts();
+  });
+});
+
+// === DOSYA YÜKLEME ===
+const drop = $('drop');
+const fileInput = $('fileInput');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => {
+  e.preventDefault(); drop.classList.remove('over');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e => {
+  if (e.target.files.length) handleFile(e.target.files[0]);
+});
+
+function handleFile(file) {
+  $('fileStatus').textContent = '⏳ Dosya okunuyor...';
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      rawData = XLSX.utils.sheet_to_json(ws, { defval: '' });
+      $('fileStatus').textContent = `✅ ${file.name} yüklendi (${rawData.length} satır)`;
+      processData();
+    } catch (err) {
+      $('fileStatus').textContent = '❌ Hata: ' + err.message;
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// === VERİYİ İŞLE ===
+function processData() {
+  if (!rawData.length) return;
+  const sample = rawData[0];
+  const cols = {
+    id: getColKey(sample, ['id']),
+    code: getColKey(sample, ['code']),
+    title: getColKey(sample, ['title_tr']),
+    stock: getColKey(sample, ['stok']),
+    varGroup: getColKey(sample, ['varyant_grubu']),
+    varName: getColKey(sample, ['varyant_adi']),
+    varExtra: getColKey(sample, ['varyant_ek_fiyat']),
+    varCode: getColKey(sample, ['varyant_kod']),
+    varBarcode: getColKey(sample, ['varyant_barkod']),
+    price: getColKey(sample, ['unit_price']),
+    gtin: getColKey(sample, ['gtin']),
+    image: getColKey(sample, ['picture']),
+    images: getColKey(sample, ['products_pictures']),
+    category: getColKey(sample, ['products_cat_associate']),
+    brand: getColKey(sample, ['brands']),
+    shortDesc: getColKey(sample, ['description_tr']),
+    longDesc: getColKey(sample, ['detail_tr']),
+    desi: getColKey(sample, ['desi']),
+    keywords: getColKey(sample, ['keywords_tr']),
+  };
+
+  let filtered = rawData;
+  if ($('setVariant').value === 'first') {
+    const seen = new Set();
+    filtered = rawData.filter(r => {
+      const id = r[cols.id];
+      if (seen.has(id)) return false;
+      seen.add(id); return true;
+    });
+  }
+
+  products = filtered.map((r, idx) => ({
+    idx,
+    id: r[cols.id],
+    code: safe(r[cols.code]),
+    title: safe(r[cols.title]),
+    stock: r[cols.stock] || 0,
+    varGroup: safe(r[cols.varGroup]),
+    varName: safe(r[cols.varName]),
+    varExtra: Number(r[cols.varExtra]) || 0,
+    varCode: safe(r[cols.varCode]),
+    varBarcode: safe(r[cols.varBarcode]),
+    price: Number(r[cols.price]) || 0,
+    gtin: safe(r[cols.gtin]),
+    image: safe(r[cols.image]),
+    images: safe(r[cols.images]),
+    category: safe(r[cols.category]),
+    brand: safe(r[cols.brand]),
+    shortDesc: safe(r[cols.shortDesc]),
+    longDesc: safe(r[cols.longDesc]),
+    desi: r[cols.desi] || 0,
+    keywords: safe(r[cols.keywords]),
+  }));
+
+  const catMap = {};
+  products.forEach(p => {
+    const c = p.category || '(Kategorisiz)';
+    catMap[c] = (catMap[c] || 0) + 1;
+  });
+  categories = Object.entries(catMap).sort((a,b) => b[1] - a[1]);
+  selectedCats = new Set(categories.map(c => c[0]));
+
+  renderCategories();
+  renderProducts();
+  $('settingsCard').classList.remove('hidden');
+  $('filterCard').classList.remove('hidden');
+  $('productsCard').classList.remove('hidden');
+}
+
+// === KATEGORİ ===
+function renderCategories() {
+  const list = $('catList');
+  list.innerHTML = '';
+  categories.forEach(([cat, count]) => {
+    const item = document.createElement('label');
+    item.className = 'cat-item';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = selectedCats.has(cat);
+    cb.addEventListener('change', () => {
+      if (cb.checked) selectedCats.add(cat);
+      else selectedCats.delete(cat);
+      renderProducts();
+    });
+    item.appendChild(cb);
+    item.appendChild(document.createTextNode(cat));
+    const cnt = document.createElement('span');
+    cnt.className = 'count';
+    cnt.textContent = count + ' ürün';
+    item.appendChild(cnt);
+    list.appendChild(item);
+  });
+}
+$('selectAllCats').addEventListener('click', () => {
+  selectedCats = new Set(categories.map(c => c[0]));
+  renderCategories(); renderProducts();
+});
+$('selectNoneCats').addEventListener('click', () => {
+  selectedCats.clear(); renderCategories(); renderProducts();
+});
+$('selectSozCats').addEventListener('click', () => {
+  selectedCats = new Set(categories.filter(c => /söz/i.test(c[0])).map(c => c[0]));
+  renderCategories(); renderProducts();
+});
+
+// === ÜRÜN TABLOSU ===
+function getFilteredProducts() {
+  const q = $('searchBox').value.toLowerCase().trim();
+  return products.filter(p => {
+    if (!selectedCats.has(p.category || '(Kategorisiz)')) return false;
+    if (q && !p.title.toLowerCase().includes(q) && !p.code.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function renderProducts() {
+  const filtered = getFilteredProducts();
+  const tbody = $('productsBody');
+  tbody.innerHTML = '';
+  const priceAdd = Number($('setPriceAdd').value) || 0;
+
+  filtered.forEach(p => {
+    const tr = document.createElement('tr');
+    const newPrice = p.price + p.varExtra + priceAdd;
+    const isSelected = selectedProducts.has(p.idx);
+    tr.innerHTML = `
+      <td><input type="checkbox" data-idx="${p.idx}" ${isSelected ? 'checked' : ''}></td>
+      <td><code style="font-size:11px;">${p.code}</code></td>
+      <td class="title">${p.title}</td>
+      <td><span class="badge gray">${(p.category || '').split('>').pop().trim()}</span></td>
+      <td>${p.varName ? `<span class="badge green">${p.varName}</span>` : '-'}</td>
+      <td><span class="price-old">${p.price} ₺</span></td>
+      <td><span class="price-new">${newPrice} ₺</span></td>
+      <td>${$('setStock').value}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  tbody.querySelectorAll('input[type=checkbox]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const idx = Number(cb.dataset.idx);
+      if (cb.checked) selectedProducts.add(idx);
+      else selectedProducts.delete(idx);
+      updateStats();
+    });
+  });
+  updateStats();
+}
+
+function updateStats() {
+  $('statTotal').textContent = `Toplam: ${getFilteredProducts().length}`;
+  $('statSelected').textContent = `Seçili: ${selectedProducts.size}`;
+}
+
+$('searchBox').addEventListener('input', renderProducts);
+$('masterCheck').addEventListener('change', e => {
+  const filtered = getFilteredProducts();
+  if (e.target.checked) filtered.forEach(p => selectedProducts.add(p.idx));
+  else filtered.forEach(p => selectedProducts.delete(p.idx));
+  renderProducts();
+});
+$('selectAll').addEventListener('click', () => {
+  getFilteredProducts().forEach(p => selectedProducts.add(p.idx));
+  renderProducts();
+});
+$('selectNone').addEventListener('click', () => {
+  selectedProducts.clear(); renderProducts();
+});
+['setPriceAdd', 'setStock', 'setVariant'].forEach(id => {
+  $(id).addEventListener('change', () => {
+    if (id === 'setVariant') processData();
+    else renderProducts();
+  });
+});
+
+// === ORTAK YARDIMCILAR ===
+function buildTitle(p) {
+  const brand = $('setBrand').value || 'Ky Home';
+  let title = p.title.trim();
+  if (!/kişiye özel/i.test(title) && !/isimli/i.test(title)) {
+    title = title + ' Kişiye Özel İsimli';
+  }
+  if (!title.toLowerCase().startsWith(brand.toLowerCase())) {
+    title = brand + ' ' + title;
+  }
+  const maxLen = currentTab === 'trendyol' ? 100 : 255;
+  if (title.length > maxLen) title = title.substring(0, maxLen).trim();
+  return title;
+}
+
+function buildDescription(p) {
+  let parts = [];
+  if (p.shortDesc) parts.push(cleanHtml(p.shortDesc));
+  if (p.longDesc) parts.push(cleanHtml(p.longDesc));
+  if (p.varName && p.varGroup) parts.push(`${p.varGroup}: ${p.varName}`);
+  const standard = $('setStandardText').value.trim();
+  if (standard) parts.push('\n' + standard);
+  return parts.join('\n\n');
+}
+
+function buildImageUrls(p, max) {
+  const base = $('setImageBase').value.trim();
+  const urls = [];
+  if (p.image) urls.push(base + p.image);
+  if (p.images) {
+    p.images.split(',').forEach(img => {
+      const t = img.trim();
+      if (t) urls.push(base + t);
+    });
+  }
+  return urls.slice(0, max);
+}
+
+function getBarcode(p) {
+  let b = p.varBarcode || p.gtin || '';
+  if (!b) {
+    b = 'KY' + (p.code || p.id).replace(/[^A-Z0-9]/gi, '').substring(0, 12);
+  }
+  return String(b);
+}
+
+// === TRENDYOL SATIRI ===
+function buildTrendyolRow(p) {
+  const priceAdd = Number($('setPriceAdd').value) || 0;
+  const finalPrice = p.price + p.varExtra + priceAdd;
+  const images = buildImageUrls(p, 8);
+  const modelCode = p.varCode || p.code;
+  const row = {};
+  TRENDYOL_HEADERS.forEach(h => row[h] = '');
+  row['Barkod'] = getBarcode(p);
+  row['Model Kodu'] = modelCode;
+  row['Marka'] = $('setBrand').value;
+  row['Kategori'] = $('setCatCode').value;
+  row['Para Birimi'] = 'TRY';
+  row['Ürün Adı'] = buildTitle(p);
+  row['Ürün Açıklaması'] = buildDescription(p);
+  row['Piyasa Satış Fiyatı (KDV Dahil)'] = finalPrice;
+  row["Trendyol'da Satılacak Fiyat (KDV Dahil)"] = finalPrice;
+  row['Ürün Stok Adedi'] = Number($('setStock').value);
+  row['Stok Kodu'] = modelCode;
+  row['KDV Oranı'] = $('setKdv').value;
+  row['ÖTV Oranı'] = 0;
+  row['Desi'] = p.desi || 1;
+  row['Sevkiyat Süresi'] = Number($('setShipping').value);
+  row['Menşei'] = $('setOrigin').value;
+  images.forEach((url, i) => { if (i < 8) row[`Görsel ${i+1}`] = url; });
+  return row;
+}
+
+// === ÇİÇEKSEPETİ SATIRI ===
+// Benzersizlik için: aynı barkod/kod tekrarını takip et
+let csBarcodeSeen = {};
+let csCodeSeen = {};
+
+function uniqueValue(val, seenMap) {
+  let base = String(val);
+  if (!seenMap[base]) {
+    seenMap[base] = 1;
+    return base;
+  }
+  seenMap[base]++;
+  return base + '-' + seenMap[base];
+}
+
+function buildCiceksepetiRow(p) {
+  const priceAdd = Number($('setPriceAdd').value) || 0;
+  const finalPrice = p.price + p.varExtra + priceAdd;
+  const images = buildImageUrls(p, 5);
+  const modelCode = p.varCode || p.code;
+  const personalizeCode = $('setCsPersonalize').value;
+  const charLimit = Number($('setCsCharLimit').value) || 30;
+
+  const row = {};
+  CICEKSEPETI_HEADERS.forEach(h => row[h] = '');
+
+  // Benzersiz stok kodu ve barkod (hata 9999 çözümü)
+  const uniqCode = uniqueValue(modelCode, csCodeSeen);
+  let barcode = getBarcode(p);
+  // Barkod sadece Latin/rakam olmalı (hata 1072 çözümü)
+  barcode = barcode.replace(/[^A-Za-z0-9]/g, '');
+  barcode = uniqueValue(barcode, csBarcodeSeen);
+
+  row['Model Kodu'] = uniqCode;
+  row['Tedarikçi Ürün Stok Kodu'] = uniqCode;
+  row['Ürün Adı'] = buildTitle(p);
+  row['Tedarikçi Varyant Stok Kodu'] = uniqCode;
+  row['Barkod'] = barcode;
+  // Stok miktarı (hata: 0 geliyordu, sabit değer)
+  row['Stok Miktarı'] = Number($('setStock').value) || 100;
+  row['KDV Dahil Satış Fiyatı'] = finalPrice;
+  row['KDV Dahil Üstü Çizili Fiyat'] = Math.round(finalPrice * 1.2);
+  row['Sipariş Gönderim Türü'] = $('setCsShipType').value;
+  row['Kargoya Veriliş Süresi'] = $('setCsShipTime').value;
+  row['Açıklama'] = buildDescription(p);
+
+  // ZORUNLU ürün özelliği - Cinsiyet (hata 1202 çözümü)
+  row['Ürün Özellikleri'] = $('setCsProductSpec').value;
+
+  // Kişiselleştirme: kod-karakter formatı (hata 1161 çözümü)
+  if (personalizeCode) {
+    row['Kişiselleştirilebilir Özellikler'] = personalizeCode + '-' + charLimit;
+  }
+
+  images.forEach((url, i) => { if (i < 5) row[`Ürün Görseli ${i+1}`] = url; });
+  return row;
+}
+
+// === ÖNİZLEME ===
+$('previewBtn').addEventListener('click', () => {
+  if (!selectedProducts.size) { alert('Lütfen önce ürün seçin'); return; }
+  csBarcodeSeen = {}; csCodeSeen = {};
+  const selected = products.filter(p => selectedProducts.has(p.idx)).slice(0, 3);
+  const isTy = currentTab === 'trendyol';
+  const rows = selected.map(isTy ? buildTrendyolRow : buildCiceksepetiRow);
+
+  let html = `<p style="color:#6e6e73;margin-bottom:12px;">İlk ${rows.length} ürünün önizlemesi (${isTy ? 'Trendyol' : 'Çiçeksepeti'} formatı, toplam ${selectedProducts.size} seçili):</p>`;
+  rows.forEach((r, i) => {
+    if (isTy) {
+      html += `<div style="border:1px solid #e5e5e7;border-radius:8px;padding:12px;margin-bottom:12px;">
+        <div style="font-weight:600;margin-bottom:8px;">${i+1}. ${r['Ürün Adı']}</div>
+        <table style="width:100%;font-size:12px;">
+          <tr><td style="color:#6e6e73;padding:3px 0;width:140px;">Barkod</td><td>${r['Barkod']}</td></tr>
+          <tr><td style="color:#6e6e73;padding:3px 0;">Marka</td><td>${r['Marka']}</td></tr>
+          <tr><td style="color:#6e6e73;padding:3px 0;">Fiyat</td><td><strong>${r["Trendyol'da Satılacak Fiyat (KDV Dahil)"]} TL</strong></td></tr>
+          <tr><td style="color:#6e6e73;padding:3px 0;">Stok</td><td>${r['Ürün Stok Adedi']}</td></tr>
+          <tr><td style="color:#6e6e73;padding:3px 0;">Sevkiyat</td><td>${r['Sevkiyat Süresi']} gün</td></tr>
+          <tr><td style="color:#6e6e73;padding:3px 0;vertical-align:top;">Açıklama</td><td style="font-size:11px;">${r['Ürün Açıklaması'].substring(0,250)}...</td></tr>
+          <tr><td style="color:#6e6e73;padding:3px 0;">Görseller</td><td>${[1,2,3,4,5,6,7,8].map(n=>r['Görsel '+n]).filter(x=>x).length} adet</td></tr>
+        </table>
+      </div>`;
+    } else {
+      html += `<div style="border:1px solid #f8bbd0;border-radius:8px;padding:12px;margin-bottom:12px;">
+        <div style="font-weight:600;margin-bottom:8px;">${i+1}. ${r['Ürün Adı']}</div>
+        <table style="width:100%;font-size:12px;">
+          <tr><td style="color:#6e6e73;padding:3px 0;width:160px;">Barkod</td><td>${r['Barkod']}</td></tr>
+          <tr><td style="color:#6e6e73;padding:3px 0;">Stok Kodu</td><td>${r['Model Kodu']}</td></tr>
+          <tr><td style="color:#6e6e73;padding:3px 0;">Satış Fiyatı</td><td><strong>${r['KDV Dahil Satış Fiyatı']} TL</strong></td></tr>
+          <tr><td style="color:#6e6e73;padding:3px 0;">Üstü Çizili Fiyat</td><td>${r['KDV Dahil Üstü Çizili Fiyat']} TL</td></tr>
+          <tr><td style="color:#6e6e73;padding:3px 0;">Stok</td><td>${r['Stok Miktarı']}</td></tr>
+          <tr><td style="color:#6e6e73;padding:3px 0;">Gönderim Türü</td><td>${r['Sipariş Gönderim Türü']==='2'?'Kargo':r['Sipariş Gönderim Türü']}</td></tr>
+          <tr><td style="color:#6e6e73;padding:3px 0;">Ürün Özelliği (spec)</td><td>${r['Ürün Özellikleri']||'(yok)'}</td></tr>
+          <tr><td style="color:#6e6e73;padding:3px 0;">Kişiselleştirme</td><td>${r['Kişiselleştirilebilir Özellikler']||'(yok)'}</td></tr>
+          <tr><td style="color:#6e6e73;padding:3px 0;vertical-align:top;">Açıklama</td><td style="font-size:11px;">${r['Açıklama'].substring(0,250)}...</td></tr>
+          <tr><td style="color:#6e6e73;padding:3px 0;">Görseller</td><td>${[1,2,3,4,5].map(n=>r['Ürün Görseli '+n]).filter(x=>x).length} adet</td></tr>
+        </table>
+      </div>`;
+    }
+  });
+  $('modalContent').innerHTML = html;
+  $('modalBg').classList.add('show');
+});
+$('modalClose').addEventListener('click', () => $('modalBg').classList.remove('show'));
+
+// === İNDİR ===
+$('downloadBtn').addEventListener('click', () => {
+  if (!selectedProducts.size) { alert('Lütfen önce ürün seçin'); return; }
+  csBarcodeSeen = {}; csCodeSeen = {};
+  const selected = products.filter(p => selectedProducts.has(p.idx));
+  const isTy = currentTab === 'trendyol';
+  const rows = selected.map(isTy ? buildTrendyolRow : buildCiceksepetiRow);
+  const headers = isTy ? TRENDYOL_HEADERS : CICEKSEPETI_HEADERS;
+  const sheetName = isTy ? 'Ürünlerinizi Burada Listeleyin' : 'Ürünlerim';
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(rows, { header: headers });
+  ws['!cols'] = headers.map(h => ({ wch: Math.min(40, Math.max(15, h.length + 5)) }));
+  XLSX.utils.book_append_sheet(wb, ws, sheetName);
+
+  const date = new Date().toISOString().split('T')[0];
+  const fname = isTy ? `trendyol_urunler_${date}.xlsx` : `ciceksepeti_urunler_${date}.xlsx`;
+  XLSX.writeFile(wb, fname);
+});
+</script>
+</body>
+</html>

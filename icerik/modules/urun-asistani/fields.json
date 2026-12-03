@@ -1,0 +1,207 @@
+[
+  {
+    "key": "id",
+    "label": "Ürün ID (Bu alan boşsa yeni kayıt ekler , değilse ilişkili ürünü günceller)",
+    "header": "Ürün ID (Bu alan boşsa yeni kayıt ekler , değilse ilişkili ürünü günceller) |id|"
+  },
+  {
+    "key": "code",
+    "label": "Ürün Kodu",
+    "header": "Ürün Kodu |code|"
+  },
+  {
+    "key": "code_color",
+    "label": "Renk Ürün Kodu",
+    "header": "Renk Ürün Kodu |code_color|"
+  },
+  {
+    "key": "gtin",
+    "label": "GTIN",
+    "header": "GTIN |gtin|"
+  },
+  {
+    "key": "title_tr",
+    "label": "Ürün Adı tr",
+    "header": "Ürün Adı tr |title_tr|"
+  },
+  {
+    "key": "colors",
+    "label": "Ürün Rengi",
+    "header": "Ürün Rengi |colors|"
+  },
+  {
+    "key": "stok",
+    "label": "Stok",
+    "header": "Stok |stok|"
+  },
+  {
+    "key": "varyant_grubu",
+    "label": "Varyant Grup Adı",
+    "header": "Varyant Grup Adı |varyant_grubu|"
+  },
+  {
+    "key": "varyant_adi",
+    "label": "Varyant Adı",
+    "header": "Varyant Adı |varyant_adi|"
+  },
+  {
+    "key": "varyant_stok",
+    "label": "Varyant Stok",
+    "header": "Varyant Stok |varyant_stok|"
+  },
+  {
+    "key": "varyant_ek_fiyat",
+    "label": "Varyant Ek Fiyat",
+    "header": "Varyant Ek Fiyat |varyant_ek_fiyat|"
+  },
+  {
+    "key": "varyant_kod",
+    "label": "Varyant Kodu",
+    "header": "Varyant Kodu |varyant_kod|"
+  },
+  {
+    "key": "varyant_barkod",
+    "label": "Varyant Barkodu",
+    "header": "Varyant Barkodu |varyant_barkod|"
+  },
+  {
+    "key": "price_type_text",
+    "label": "Para Birimi",
+    "header": "Para Birimi |price_type_text|"
+  },
+  {
+    "key": "purchase_price",
+    "label": "Alış Fiyatı",
+    "header": "Alış Fiyatı |purchase_price|"
+  },
+  {
+    "key": "unit_price",
+    "label": "Satış Fiyatı",
+    "header": "Satış Fiyatı |unit_price|"
+  },
+  {
+    "key": "sepet_birimi",
+    "label": "Sepet Birimi",
+    "header": "Sepet Birimi |sepet_birimi|"
+  },
+  {
+    "key": "indirimli_fiyat",
+    "label": "İndirimli Fiyat",
+    "header": "İndirimli Fiyat |indirimli_fiyat|"
+  },
+  {
+    "key": "discount",
+    "label": "İndirim Oranı",
+    "header": "İndirim Oranı |discount|"
+  },
+  {
+    "key": "td_direct_price",
+    "label": "Trendyol Direk Fiyat",
+    "header": "Trendyol Direk Fiyat |td_direct_price|"
+  },
+  {
+    "key": "n11_direct_price",
+    "label": "N11 Direk Fiyat",
+    "header": "N11 Direk Fiyat |n11_direct_price|"
+  },
+  {
+    "key": "hb_direct_price",
+    "label": "Hepsiburada Direk Fiyat",
+    "header": "Hepsiburada Direk Fiyat |hb_direct_price|"
+  },
+  {
+    "key": "cs_direct_price",
+    "label": "Çiçeksepeti Direk Fiyat",
+    "header": "Çiçeksepeti Direk Fiyat |cs_direct_price|"
+  },
+  {
+    "key": "pazarama_direct_price",
+    "label": "Pazarama Direk Fiyat",
+    "header": "Pazarama Direk Fiyat |pazarama_direct_price|"
+  },
+  {
+    "key": "kdv",
+    "label": "Kdv Oranı",
+    "header": "Kdv Oranı |kdv|"
+  },
+  {
+    "key": "desi",
+    "label": "Desi",
+    "header": "Desi |desi|"
+  },
+  {
+    "key": "picture",
+    "label": "Ürün Resmi",
+    "header": "Ürün Resmi |picture|"
+  },
+  {
+    "key": "products_pictures",
+    "label": "Ürün Diğer Resimleri",
+    "header": "Ürün Diğer Resimleri |products_pictures|"
+  },
+  {
+    "key": "products_cat_associate",
+    "label": "Ürün Kategorileri",
+    "header": "Ürün Kategorileri |products_cat_associate|"
+  },
+  {
+    "key": "brands",
+    "label": "Ürün Markası",
+    "header": "Ürün Markası |brands|"
+  },
+  {
+    "key": "keywords_tr",
+    "label": "Tarayıcı Başlığı tr",
+    "header": "Tarayıcı Başlığı tr |keywords_tr|"
+  },
+  {
+    "key": "description_tr",
+    "label": "Kısa Tanım tr",
+    "header": "Kısa Tanım tr |description_tr|"
+  },
+  {
+    "key": "detail_tr",
+    "label": "İçerik tr",
+    "header": "İçerik tr |detail_tr|"
+  },
+  {
+    "key": "etiket",
+    "label": "Etiket",
+    "header": "Etiket |etiket|"
+  },
+  {
+    "key": "minimum_adet",
+    "label": "Minimum Adet",
+    "header": "Minimum Adet |minimum_adet|"
+  },
+  {
+    "key": "maximum_adet",
+    "label": "Maximum Adet",
+    "header": "Maximum Adet |maximum_adet|"
+  },
+  {
+    "key": "lineno",
+    "label": "Sıra Numarası",
+    "header": "Sıra Numarası |lineno|"
+  },
+  {
+    "key": "kapida_odeme",
+    "label": "Kapıda Ödeme",
+    "header": "Kapıda Ödeme |kapida_odeme|"
+  },
+  {
+    "key": "statu",
+    "label": "Yayın Durumu",
+    "header": "Yayın Durumu |statu|"
+  },
+  {
+    "key": "beden_tablosu",
+    "label": "Özellik Tablosu",
+    "header": "Özellik Tablosu |beden_tablosu|"
+  },
+  {
+    "key": "manuel_geturl_tr",
+    "label": "Manuel Sef Url tr",
+    "header": "Manuel Sef Url tr |manuel_geturl_tr|"
+  }
+]

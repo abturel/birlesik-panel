@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<title>KY Home — Blog Modülü</title>
+<style>
+  :root{
+    --ink:#2b2724; --ink-soft:#6f665f; --line:#e7e0d8; --line-strong:#d8cec3;
+    --paper:#faf7f2; --card:#ffffff; --rose:#b4566b; --rose-soft:#f6e9ec;
+    --rose-deep:#8f3d52; --gold:#b08a3e; --ok:#3f7d54; --ok-soft:#e8f1ea;
+    --shadow:0 1px 2px rgba(43,39,36,.05),0 8px 24px rgba(43,39,36,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--paper); color:var(--ink); font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif; font-size:14px; line-height:1.5}
+  header{position:sticky; top:0; z-index:30; background:rgba(250,247,242,.94); backdrop-filter:blur(8px); border-bottom:1px solid var(--line)}
+  .bar{display:flex; align-items:center; gap:14px; padding:12px 22px; flex-wrap:wrap}
+  .brand{display:flex; flex-direction:column; line-height:1.1}
+  .brand b{font-size:16px; letter-spacing:.04em}
+  .brand span{font-size:11px; color:var(--ink-soft); letter-spacing:.16em; text-transform:uppercase}
+  .grow{flex:1}
+  button{font-family:inherit; cursor:pointer; border-radius:10px; font-size:13.5px; border:1px solid var(--line-strong); background:#fff; color:var(--ink); padding:9px 14px; font-weight:600}
+  button:hover{border-color:var(--rose); color:var(--rose-deep)}
+  button.primary{background:var(--rose); color:#fff; border-color:var(--rose)}
+  button.primary:hover{background:var(--rose-deep)}
+  button.ghost{border-color:transparent; background:transparent; color:var(--ink-soft)}
+  .chip{display:inline-flex; align-items:center; gap:7px; padding:5px 11px; border-radius:999px; font-size:12.5px; background:#fff; border:1px solid var(--line); color:var(--ink-soft)}
+  main{max-width:900px; margin:0 auto; padding:22px}
+  .panel{background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); padding:20px 22px; margin-bottom:18px}
+  label.fl{display:block; font-size:11.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-soft); margin:14px 0 5px}
+  label.fl:first-child{margin-top:0}
+  textarea, input[type=text]{width:100%; padding:10px 12px; border:1px solid var(--line-strong); border-radius:9px; font-family:inherit; font-size:14px; color:var(--ink); resize:vertical}
+  textarea:focus, input:focus{outline:2px solid var(--rose-soft); border-color:var(--rose)}
+  .row{display:flex; gap:14px; flex-wrap:wrap}
+  .row > div{flex:1; min-width:160px}
+  .hint{font-size:11.5px; color:var(--ink-soft); margin-top:4px}
+  .actions{display:flex; gap:10px; margin-top:16px; flex-wrap:wrap; align-items:center}
+  .res{margin-bottom:12px}
+  .res-h{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:3px}
+  .res-l{font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-soft)}
+  .copy{padding:4px 11px; border:1px solid var(--rose); background:var(--rose-soft); color:var(--rose-deep); font-size:11.5px; font-weight:700; border-radius:999px}
+  .copy:hover{background:var(--rose); color:#fff}
+  .res textarea{background:#fcfbf9}
+  .prev{border:1px solid var(--line); border-radius:10px; padding:16px 18px; background:#fcfbf9; max-height:420px; overflow:auto}
+  .prev h1,.prev h2,.prev h3{color:var(--ink); line-height:1.25}
+  .prev h2{font-size:19px; margin:1em 0 .4em} .prev h3{font-size:16px}
+  .prev p{margin:.6em 0} .prev ul,.prev ol{margin:.6em 0 .6em 1.2em}
+  .prev a{color:var(--rose-deep)}
+  .imgwrap{margin-top:10px}
+  .imgwrap img{max-width:100%; border-radius:12px; border:1px solid var(--line); display:block}
+  .imgbar{display:flex; gap:10px; align-items:center; margin-top:10px; flex-wrap:wrap}
+  .muted{color:var(--ink-soft); font-size:12.5px}
+  .spin{display:inline-block; width:14px; height:14px; border:2px solid var(--rose-soft); border-top-color:var(--rose); border-radius:50%; animation:sp .8s linear infinite; vertical-align:-2px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  /* modal */
+  .overlay{position:fixed; inset:0; z-index:100; background:rgba(43,39,36,.45); display:none; align-items:center; justify-content:center; padding:20px}
+  .overlay.show{display:flex}
+  .modal{background:#fff; border-radius:16px; box-shadow:0 20px 60px rgba(43,39,36,.25); width:100%; max-width:640px; max-height:88vh; overflow:auto; padding:22px 24px}
+  .modal h3{margin:0 0 14px; font-size:18px}
+  .modal .actions{justify-content:flex-end}
+  .modal .actions .left{margin-right:auto}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand"><b>KY Home</b><span>Blog Modülü</span></div>
+    <div class="grow"></div>
+    <span class="chip" id="keyChip"></span>
+    <button class="ghost" id="aiSettingsBtn">AI Ayarları</button>
+    <button id="blogSettingsBtn">Blog Ayarları</button>
+  </div>
+</header>
+
+<main>
+  <div class="panel">
+    <label class="fl">Blog konusu</label>
+    <textarea id="topic" rows="3" placeholder="Örn: Söz töreni için ev dekorasyonu fikirleri / Nişanda çikolata ikramı nasıl seçilir"></textarea>
+    <div class="row">
+      <div><label class="fl">Hedef anahtar kelime (opsiyonel)</label><input id="kw" type="text" placeholder="örn: söz çiçeği"></div>
+      <div><label class="fl">Uzunluk</label>
+        <select id="len" style="width:100%; padding:10px 12px; border:1px solid var(--line-strong); border-radius:9px; font-family:inherit; font-size:14px">
+          <option value="kısa">Kısa (~400 kelime)</option>
+          <option value="orta" selected>Orta (~700 kelime)</option>
+          <option value="uzun">Uzun (~1100 kelime)</option>
+        </select>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="genBtn">✨ Blog üret</button>
+      <span class="muted" id="genNote"></span>
+    </div>
+  </div>
+
+  <div id="result"></div>
+</main>
+
+<!-- AI key modal -->
+<div class="overlay" id="aiModal">
+  <div class="modal">
+    <h3>AI Ayarları</h3>
+    <p class="muted">Metin ve görsel için OpenAI anahtarı. Yalnızca bu tarayıcıda saklanır.</p>
+    <label class="fl">OpenAI API anahtarı (sk-...)</label>
+    <input id="oaKey" type="text" placeholder="Görsel için gorsel.php köprüsü kullanıyorsan görsel tarafında boş bırakabilirsin">
+    <div class="hint">Metin bu anahtarla üretilir. Görseli sunucudaki gorsel.php ile üretirsen anahtar orada gizli kalır (IMG_PROXY).</div>
+    <div class="actions"><button class="ghost left" id="aiClear">Anahtarları sil</button><button id="aiCancel">İptal</button><button class="primary" id="aiSave">Kaydet</button></div>
+  </div>
+</div>
+
+<!-- Blog settings modal -->
+<div class="overlay" id="blogModal">
+  <div class="modal">
+    <h3>Blog Ayarları</h3>
+    <label class="fl">Blog kuralları (AI bunlara uyar)</label>
+    <textarea id="rulesArea" rows="6"></textarea>
+    <div class="hint">Ton, hedef kitle, marka cümleleri, yasaklar (fiyat vermeme vb.).</div>
+    <label class="fl">Kullanılabilir linkler (her satır: Etiket | https://...)</label>
+    <textarea id="linksArea" rows="6" placeholder="Söz çiçekleri | https://kyhome.com.tr/soz-cicegi&#10;İletişim | https://wa.me/905457887475"></textarea>
+    <div class="hint">AI bu linkleri metne uygun yerlere iç link olarak yerleştirir (yalnızca konuyla ilgiliyse).</div>
+    <label class="fl">Görsel stili (görsel istemine eklenir)</label>
+    <textarea id="imgStyleArea" rows="3"></textarea>
+    <div class="actions"><button class="ghost left" id="blogReset">Varsayılana dön</button><button id="blogCancel">İptal</button><button class="primary" id="blogSave">Kaydet</button></div>
+  </div>
+</div>
+
+<script>
+/* ====== Ayarlar ====== */
+const AI_MODEL = "gpt-4o-mini";   // daha güçlü için: "gpt-4o"
+const AI_KEY_STORE = "kyhome_openai_key";
+const OA_KEY_STORE = "kyhome_openai_key";
+const RULES_STORE = "kyhome_blog_rules";
+const LINKS_STORE = "kyhome_blog_links";
+const IMGSTYLE_STORE = "kyhome_blog_imgstyle";
+
+/* Görsel köprüsü (önerilen): gorsel.php adresini yaz, anahtar sunucuda gizli kalsın.
+   Boş bırakırsan ve AI Ayarları'na OpenAI anahtarı girersen tarayıcıdan denenir (CORS engelleyebilir). */
+const IMG_PROXY = "";          // örn: "https://kyhome.com.tr/ikas-sunucu/gorsel.php"
+const IMG_PROXY_TOKEN = "kyhome-gizli-2026";
+const IMG_SIZE = "1024x1024";
+
+const DEFAULT_RULES =
+`- Marka: KY Home — söz/nişan hediyeleri ve dekoru (kendi atölyesinde üretim, kişiye özel).
+- Ton: sıcak, samimi, bilgilendirici; satışa değil faydaya odaklan.
+- Türkçe, akıcı; kısa paragraflar ve ara başlıklar (H2/H3) kullan.
+- Fiyat, indirim, kesin tarih sözü verme. Abartı/garanti iddiası yok.
+- Yapay (solmayan) çiçek kullanıldığını uygun yerde doğal şekilde belirt; "taze çiçek" deme.
+- Sonunda yumuşak bir çağrı (ör. ürünleri incelemeye davet) yapılabilir.`;
+
+const DEFAULT_LINKS =
+`Söz çiçekleri | https://kyhome.com.tr
+WhatsApp iletişim | https://wa.me/905457887475`;
+
+const DEFAULT_IMGSTYLE =
+`Zarif, sıcak ve modern bir ürün/yaşam alanı fotoğrafı; yumuşak doğal ışık, pastel ve toprak tonları, sade kompozisyon; söz/nişan dekoru teması; gerçekçi, yüksek kalite. Görselde yazı veya logo olmasın.`;
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ====== Anahtar & ayar getters ====== */
+function getKey(){ return getOA(); }
+function getOA(){ try{return localStorage.getItem(OA_KEY_STORE)||"";}catch(e){return "";} }
+function getRules(){ try{const v=localStorage.getItem(RULES_STORE); return v!==null?v:DEFAULT_RULES;}catch(e){return DEFAULT_RULES;} }
+function getLinks(){ try{const v=localStorage.getItem(LINKS_STORE); return v!==null?v:DEFAULT_LINKS;}catch(e){return DEFAULT_LINKS;} }
+function getImgStyle(){ try{const v=localStorage.getItem(IMGSTYLE_STORE); return v!==null?v:DEFAULT_IMGSTYLE;}catch(e){return DEFAULT_IMGSTYLE;} }
+function imgOn(){ return (IMG_PROXY&&IMG_PROXY.trim()!=="") || getOA(); }
+
+function setKeyChip(){ $("keyChip").textContent = getKey()? "🟢 OpenAI hazır"+(imgOn()?" · görsel hazır":"") : "🟡 OpenAI anahtarı gir"; }
+
+/* ====== Modallar ====== */
+$("aiSettingsBtn").onclick=()=>{ $("oaKey").value=getOA(); $("aiModal").classList.add("show"); };
+$("aiCancel").onclick=()=>$("aiModal").classList.remove("show");
+$("aiSave").onclick=()=>{ try{ const o=$("oaKey").value.trim(); o?localStorage.setItem(OA_KEY_STORE,o):localStorage.removeItem(OA_KEY_STORE);}catch(e){} $("aiModal").classList.remove("show"); setKeyChip(); };
+$("aiClear").onclick=()=>{ try{localStorage.removeItem(OA_KEY_STORE);}catch(e){} $("oaKey").value=""; setKeyChip(); };
+$("aiModal").addEventListener("click",e=>{ if(e.target.id==="aiModal") $("aiModal").classList.remove("show"); });
+
+$("blogSettingsBtn").onclick=()=>{ $("rulesArea").value=getRules(); $("linksArea").value=getLinks(); $("imgStyleArea").value=getImgStyle(); $("blogModal").classList.add("show"); };
+$("blogCancel").onclick=()=>$("blogModal").classList.remove("show");
+$("blogSave").onclick=()=>{ try{ localStorage.setItem(RULES_STORE,$("rulesArea").value); localStorage.setItem(LINKS_STORE,$("linksArea").value); localStorage.setItem(IMGSTYLE_STORE,$("imgStyleArea").value);}catch(e){} $("blogModal").classList.remove("show"); };
+$("blogReset").onclick=()=>{ if(!confirm("Blog ayarları varsayılana dönsün mü?"))return; $("rulesArea").value=DEFAULT_RULES; $("linksArea").value=DEFAULT_LINKS; $("imgStyleArea").value=DEFAULT_IMGSTYLE; };
+$("blogModal").addEventListener("click",e=>{ if(e.target.id==="blogModal") $("blogModal").classList.remove("show"); });
+
+/* ====== Claude çağrısı ====== */
+async function callModel({system,user},maxTokens){
+  const key=getKey();
+  if(!key) throw new Error("OpenAI anahtarı yok (AI Ayarları).");
+  const res=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",
+    headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
+    body:JSON.stringify({model:AI_MODEL, messages:[{role:"system",content:system},{role:"user",content:user}], max_tokens:maxTokens||2500, temperature:0.7})});
+  if(res.status===401) throw new Error("OpenAI anahtarı geçersiz (AI Ayarları).");
+  if(!res.ok){ let m="HTTP "+res.status; try{const e=await res.json(); if(e.error&&e.error.message)m=e.error.message;}catch(x){} throw new Error(m); }
+  const data=await res.json();
+  const text=((data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content)||"").trim();
+  if(!text) throw new Error("Boş yanıt");
+  return text;
+}
+function parseObj(text){ let t=String(text||"").trim().replace(/^```(json)?/i,"").replace(/```$/,"").trim(); const s=t.indexOf("{"),e=t.lastIndexOf("}"); if(s>=0&&e>s)t=t.slice(s,e+1); return JSON.parse(t); }
+
+/* ====== Prompt ====== */
+function buildBlogPrompt(topic, kw, len){
+  const lenMap={"kısa":"yaklaşık 400 kelime","orta":"yaklaşık 700 kelime","uzun":"yaklaşık 1100 kelime"};
+  const system=
+    "Sen KY Home markasının blog editörüsün. Verilen KONUDAN, kurallara uygun, SEO dostu bir blog yazısı üret.\n"+
+    "BLOG KURALLARI:\n"+getRules().trim()+"\n"+
+    "KULLANILABİLİR LİNKLER (yalnızca konuyla ilgiliyse, doğal şekilde <a href=\"URL\">metin</a> olarak ekle; uydurma URL kullanma):\n"+getLinks().trim()+"\n"+
+    "UZUNLUK: "+(lenMap[len]||lenMap.orta)+".\n"+
+    (kw?("HEDEF ANAHTAR KELİME: "+kw+" — başlıkta ve metinde doğal biçimde geçsin.\n"):"")+
+    "İÇERİK BİÇİMİ: Temiz HTML; <h2>/<h3> ara başlıklar, <p> paragraflar, gerektiğinde <ul><li>. <h1>, <script>, <style>, inline style KULLANMA. İlk başlığı (h1) içeriğe koyma; başlık ayrı veriliyor.\n"+
+    "GÖRSEL İSTEMİ (gorsel_prompt): yazının konusunu yansıtan, İngilizce, kısa ve net bir görsel üretim istemi (içinde yazı/logo olmasın).\n"+
+    "ÇIKTI: yalnızca şu JSON, markdown/``` yok:\n"+
+    '{"baslik":"...","slug":"...","meta_baslik":"...","meta_aciklama":"...","etiketler":[".."],"ozet":"...","icerik_html":"<h2>..</h2><p>..</p>","gorsel_prompt":".."}';
+  const user="Konu: "+topic;
+  return {system,user};
+}
+
+/* ====== Üretim ====== */
+let lastBlog=null;
+$("genBtn").onclick=async()=>{
+  const topic=$("topic").value.trim();
+  if(!topic){ alert("Önce blog konusunu yaz."); return; }
+  if(!getKey()){ alert("Önce AI Ayarları'ndan OpenAI anahtarını gir."); return; }
+  const btn=$("genBtn"), old=btn.textContent; btn.disabled=true; btn.innerHTML='<span class="spin"></span> Yazılıyor…';
+  try{
+    const out=parseObj(await callModel(buildBlogPrompt(topic,$("kw").value.trim(),$("len").value), 3000));
+    lastBlog=out;
+    renderResult(out);
+  }catch(e){ alert("Blog üretimi başarısız: "+e.message); }
+  finally{ btn.disabled=false; btn.textContent=old; }
+};
+
+function copyText(t,btn){
+  const done=()=>{const o=btn.textContent; btn.textContent="✓"; setTimeout(()=>btn.textContent=o,1100);};
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(done).catch(fb);} else fb();
+  function fb(){ const ta=document.createElement("textarea"); ta.value=t; ta.style.position="fixed"; ta.style.left="-9999px"; document.body.appendChild(ta); ta.select(); try{document.execCommand("copy");done();}catch(e){} ta.remove(); }
+}
+function field(label,value,rows){
+  const w=document.createElement("div"); w.className="res";
+  const h=document.createElement("div"); h.className="res-h";
+  const l=document.createElement("span"); l.className="res-l"; l.textContent=label;
+  const c=document.createElement("button"); c.className="copy"; c.textContent="Kopyala"; c.onclick=()=>copyText(String(value||""),c);
+  h.appendChild(l); h.appendChild(c);
+  const ta=document.createElement("textarea"); ta.readOnly=true; ta.rows=rows||1; ta.value=String(value||"");
+  w.appendChild(h); w.appendChild(ta); return w;
+}
+
+function renderResult(o){
+  const box=$("result"); box.innerHTML="";
+  const p=document.createElement("div"); p.className="panel";
+  const tags=Array.isArray(o.etiketler)?o.etiketler.join(", "):(o.etiketler||"");
+  p.appendChild(field("Başlık", o.baslik, 1));
+  p.appendChild(field("Slug", o.slug, 1));
+  p.appendChild(field("Meta Başlık", o.meta_baslik, 1));
+  p.appendChild(field("Meta Açıklama", o.meta_aciklama, 2));
+  p.appendChild(field("Etiketler", tags, 1));
+  p.appendChild(field("Özet", o.ozet, 2));
+  p.appendChild(field("İçerik (HTML)", o.icerik_html, 8));
+  // önizleme
+  const pl=document.createElement("div"); pl.className="res-l"; pl.style.margin="14px 0 5px"; pl.textContent="Önizleme"; p.appendChild(pl);
+  const prev=document.createElement("div"); prev.className="prev";
+  prev.innerHTML="<h1>"+esc(o.baslik||"")+"</h1>"+String(o.icerik_html||"").replace(/<script[\s\S]*?<\/script>/gi,"");
+  p.appendChild(prev);
+  box.appendChild(p);
+
+  // Görsel paneli
+  const ip=document.createElement("div"); ip.className="panel";
+  ip.appendChild(field("Görsel istemi", o.gorsel_prompt, 3));
+  const bar=document.createElement("div"); bar.className="imgbar";
+  const gbtn=document.createElement("button"); gbtn.className="primary"; gbtn.textContent="🖼️ Görsel üret";
+  const note=document.createElement("span"); note.className="muted";
+  bar.appendChild(gbtn); bar.appendChild(note);
+  ip.appendChild(bar);
+  const wrap=document.createElement("div"); wrap.className="imgwrap"; ip.appendChild(wrap);
+  gbtn.onclick=()=>generateImage(o.gorsel_prompt, gbtn, note, wrap);
+  if(!imgOn()) note.textContent="Görsel için: gorsel.php köprüsünü kurup IMG_PROXY'yi doldur ya da AI Ayarları'na OpenAI anahtarı gir. (Şimdilik istemi kopyalayıp başka araçta üretebilirsin.)";
+  box.appendChild(ip);
+  box.scrollIntoView&&box.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+/* ====== Görsel üretimi ====== */
+async function generateImage(prompt, btn, note, wrap){
+  if(!imgOn()){ alert("Görsel üretimi için gorsel.php köprüsü (IMG_PROXY) ya da OpenAI anahtarı gerekli."); return; }
+  const full=(getImgStyle().trim()+"\n"+(prompt||"")).trim();
+  const old=btn.textContent; btn.disabled=true; btn.innerHTML='<span class="spin"></span> Üretiliyor…'; note.textContent="";
+  try{
+    let dataUrl;
+    if(IMG_PROXY&&IMG_PROXY.trim()!==""){
+      const res=await fetch(IMG_PROXY,{method:"POST",headers:{"Content-Type":"application/json","X-Token":IMG_PROXY_TOKEN},body:JSON.stringify({prompt:full,size:IMG_SIZE})});
+      const d=await res.json();
+      if(!res.ok||d.error) throw new Error(d.error||("HTTP "+res.status));
+      dataUrl=d.image_b64?("data:image/png;base64,"+d.image_b64):(d.url||"");
+    } else {
+      const res=await fetch("https://api.openai.com/v1/images/generations",{method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+getOA()},
+        body:JSON.stringify({model:"gpt-image-1",prompt:full,size:IMG_SIZE,n:1})});
+      const d=await res.json();
+      if(!res.ok||d.error) throw new Error((d.error&&d.error.message)||("HTTP "+res.status));
+      const b64=d.data&&d.data[0]&&d.data[0].b64_json;
+      dataUrl=b64?("data:image/png;base64,"+b64):(d.data&&d.data[0]&&d.data[0].url)||"";
+    }
+    if(!dataUrl) throw new Error("Görsel alınamadı");
+    wrap.innerHTML="";
+    const img=document.createElement("img"); img.src=dataUrl; wrap.appendChild(img);
+    const dl=document.createElement("a"); dl.href=dataUrl; dl.download=((lastBlog&&lastBlog.slug)||"blog")+".png"; dl.textContent="Görseli indir"; dl.className=""; 
+    const dlb=document.createElement("button"); dlb.textContent="Görseli indir"; dlb.onclick=()=>{ const a=document.createElement("a"); a.href=dataUrl; a.download=((lastBlog&&lastBlog.slug)||"blog")+".png"; a.click(); };
+    const bar2=document.createElement("div"); bar2.className="imgbar"; bar2.appendChild(dlb); wrap.appendChild(bar2);
+  }catch(e){ note.textContent="Hata: "+e.message+" (Tarayıcıdan doğrudan OpenAI CORS engelleyebilir; gorsel.php köprüsü önerilir.)"; }
+  finally{ btn.disabled=false; btn.textContent=old; }
+}
+
+setKeyChip();
+</script>
+</body>
+</html>

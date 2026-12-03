@@ -1,5 +1,6 @@
 <?php
 require_once '../config.php';
+require_once __DIR__ . '/../../../app/siparis_kural.php'; // etkinlik tarihi ayristirma (tek kaynak)
 girisKontrol();
 $m = $_SERVER['REQUEST_METHOD'];
 $i = json_decode(file_get_contents('php://input'), true) ?? [];
@@ -289,13 +290,15 @@ switch ($m) {
                 : null;
 
             $pdo->prepare("INSERT INTO siparisler
-                (siparis_no,musteri_adi,urun_tipi,detaylar,notlar,uyari_notu,oncelik,durum_id,atanan_kullanici_id,adimlar,adim_kullanici,adim_tarih,uretim_sablonlari,alici_adi,telefon,adres,whatsapp_raw,web_siparis_no,metal_renk,etiket_sablon_id)
-                VALUES(?,?,?,?,?,?,?,?,?,?,'{}','{}',?,?,?,?,?,?,?,?)")
+                (siparis_no,musteri_adi,urun_tipi,detaylar,etkinlik_tarihi,notlar,uyari_notu,oncelik,durum_id,atanan_kullanici_id,adimlar,adim_kullanici,adim_tarih,uretim_sablonlari,alici_adi,telefon,adres,whatsapp_raw,web_siparis_no,metal_renk,etiket_sablon_id)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,'{}','{}',?,?,?,?,?,?,?,?)")
                 ->execute([
                     $sn,
                     $ma,
                     $ut,
                     $i['detaylar'] ?? '',
+                    // acikca gonderilmisse o, yoksa detaylar metnindeki tarih
+                    (array_key_exists('etkinlik_tarihi', $i) ? ky_tarih_gecerli($i['etkinlik_tarihi']) : ky_etkinlik_tarihi_detaydan($i['detaylar'] ?? '')),
                     $i['notlar'] ?? '',
                     $i['uyari_notu'] ?? '',
                     $i['oncelik'] ?? 'normal',
@@ -545,10 +548,13 @@ switch ($m) {
         if (array_key_exists('musteri_adi', $i)) $i['musteri_adi'] = ky_ad_title_case($i['musteri_adi']);
         if (array_key_exists('alici_adi', $i)) $i['alici_adi'] = ky_ad_title_case($i['alici_adi']);
         if (array_key_exists('detaylar', $i)) $i['detaylar'] = ky_detay_standardize($i['detaylar']);
+        // etkinlik tarihi: acik gonderilmisse o (bos = temizle); yoksa detaylar degisiyorsa ve metinde tarih varsa ondan
+        if (array_key_exists('etkinlik_tarihi', $i)) $i['etkinlik_tarihi'] = ky_tarih_gecerli($i['etkinlik_tarihi']);
+        elseif (array_key_exists('detaylar', $i) && ($t = ky_etkinlik_tarihi_detaydan($i['detaylar'])) !== null) $i['etkinlik_tarihi'] = $t;
 
         $g = [];
         $p = [];
-        $izlenecek = ['musteri_adi','urun_tipi','detaylar','notlar','uyari_notu','oncelik','durum_id','atanan_kullanici_id','alici_adi','telefon','adres','whatsapp_raw','web_siparis_no','metal_renk','etiket_sablon_id','kargo_akis'];
+        $izlenecek = ['musteri_adi','urun_tipi','detaylar','notlar','uyari_notu','oncelik','durum_id','atanan_kullanici_id','alici_adi','telefon','adres','whatsapp_raw','web_siparis_no','metal_renk','etiket_sablon_id','kargo_akis','etkinlik_tarihi'];
 
         // uretim_sablonlari ayrıca handle et (JSON array)
         if(isset($i['uretim_sablonlari'])){

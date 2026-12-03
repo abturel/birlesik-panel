@@ -46,7 +46,8 @@ $menuId = [
 $ara = mb_substr(trim((string)($_GET['ara'] ?? '')), 0, 60);
 $sekme = preg_match('/^[a-z_]{1,30}$/', (string)($_GET['sekme'] ?? '')) ? (string)$_GET['sekme'] : '';
 if ($m === 'personel' && $sekme === '') $sekme = 'kullanicilar';
-$kanca = ['ara' => $ara, 'yeni' => !empty($_GET['yeni']) && $m === 'siparisler', 'bildirim' => !empty($_GET['bildirim']) && $m === 'siparisler', 'sekme' => $sekme];
+$kanca = ['ara' => $ara, 'yeni' => !empty($_GET['yeni']) && $m === 'siparisler', 'bildirim' => !empty($_GET['bildirim']) && $m === 'siparisler', 'sekme' => $sekme,
+          'duzenle' => $m === 'siparisler' ? max(0, (int)($_GET['duzenle'] ?? 0)) : 0];
 $kancaJson = json_encode($kanca, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
 $src = ky_app_url($hedefler[$m][1]);
 
@@ -60,7 +61,7 @@ ky_ui_baslat($hedefler[$m][0], $menuId, ['cerceve' => true, 'alt_aktif' => $m]);
 <script>
 (function () {
   var k = <?= $kancaJson ?>, f = document.getElementById('cerceve');
-  if (!k.ara && !k.yeni && !k.bildirim && !k.sekme) return;
+  if (!k.ara && !k.yeni && !k.bildirim && !k.sekme && !k.duzenle) return;
   var yapildi = {};
   f.addEventListener('load', function () {
     var n = 0, t = setInterval(function () {
@@ -70,13 +71,14 @@ ky_ui_baslat($hedefler[$m][0], $menuId, ['cerceve' => true, 'alt_aktif' => $m]);
         if (!w || !d || !d.body) return;
         if (k.sekme && !yapildi.sekme) { var b = d.querySelector('.tab[data-tab="' + k.sekme + '"]'); if (b) { b.click(); yapildi.sekme = 1; } }
         if (k.yeni && !yapildi.yeni && typeof w.sipModalAc === 'function') { w.sipModalAc(); yapildi.yeni = 1; }
+        if (k.duzenle && !yapildi.duzenle && typeof w.sipDuzenle === 'function' && w.eval("typeof siparisler!=='undefined' && siparisler.some(function(x){return x.id==" + k.duzenle + "})")) { w.sipDuzenle(k.duzenle); yapildi.duzenle = 1; }
         if (k.bildirim && !yapildi.bildirim && typeof w.kyBildirimPanoToggle === 'function') { w.kyBildirimPanoToggle(true); yapildi.bildirim = 1; }
         var s = d.getElementById('ky-live-search');
         if (k.ara && !yapildi.ara && s && w.eval("typeof tumAktifSiparisler!=='undefined' && tumAktifSiparisler.length>0")) {
           s.value = k.ara; s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('keyup', { bubbles: true })); yapildi.ara = 1;
         }
       } catch (e) { clearInterval(t); return; }
-      var bitti = (!k.sekme || yapildi.sekme) && (!k.yeni || yapildi.yeni) && (!k.bildirim || yapildi.bildirim) && (!k.ara || yapildi.ara);
+      var bitti = (!k.sekme || yapildi.sekme) && (!k.yeni || yapildi.yeni) && (!k.bildirim || yapildi.bildirim) && (!k.ara || yapildi.ara) && (!k.duzenle || yapildi.duzenle);
       if (bitti || n > 40) clearInterval(t);
     }, 250);
   });

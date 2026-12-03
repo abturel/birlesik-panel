@@ -163,7 +163,7 @@ ky_ui_baslat('Ana sayfa', 'ana');
 
   <div class="izgara">
     <section aria-labelledby="sip-bas">
-      <div class="bas"><h2 id="sip-bas">Teslim durumu</h2><span class="say"><?= (int)$oz['aktif'] ?> açık sipariş</span><span class="bosluk"></span><a href="<?= $app('ac.php?m=siparisler') ?>">Tüm siparişler<?= ky_ui_ikon('sag', 'i-sm') ?></a></div>
+      <div class="bas"><h2 id="sip-bas">Teslim durumu</h2><span class="say"><?= (int)$oz['aktif'] ?> açık sipariş</span><span class="bosluk"></span><a href="<?= $app('siparisler.php') ?>">Tüm siparişler<?= ky_ui_ikon('sag', 'i-sm') ?></a></div>
       <div class="sekme" role="tablist">
 <?php foreach ($sekmeler as $k => $s): ?>
         <button type="button" role="tab" data-sekme="<?= $k ?>" class="<?= $k === $ilk ? 'on' : '' ?>" aria-selected="<?= $k === $ilk ? 'true' : 'false' ?>"><?= ky_e($s[0]) ?> <b><?= (int)$s[2] ?></b></button>
@@ -189,7 +189,7 @@ ky_ui_baslat('Ana sayfa', 'ana');
         </div>
 <?php endforeach; ?>
 <?php if ($n > 8): ?>
-        <p class="bos-not"><?= $n - 8 ?> sipariş daha var. <a href="<?= $app('ac.php?m=siparisler') ?>" style="color:var(--marka);font-weight:600">Tüm siparişler</a></p>
+        <p class="bos-not"><?= $n - 8 ?> sipariş daha var. <a href="<?= $app('siparisler.php') ?>" style="color:var(--marka);font-weight:600">Tüm siparişler</a></p>
 <?php endif; ?>
       </div>
 <?php endforeach; ?>
@@ -212,7 +212,7 @@ ky_ui_baslat('Ana sayfa', 'ana');
         ?></p></a>
         <a class="nl" href="<?= $app('ac.php?m=kargo') ?>"><span class="ak-ik"><?= ky_ui_ikon('kargo') ?></span><p><b>Kargo:</b> <?= (int)$oz['hazir'] ?> sipariş kargoya hazır</p></a>
 <?php if ($oz['beklemede'] > 0): ?>
-        <a class="nl" href="<?= $app('ac.php?m=siparisler') ?>"><span class="ak-ik"><?= ky_ui_ikon('saat') ?></span><p><b>Beklemede:</b> <?= (int)$oz['beklemede'] ?> sipariş</p></a>
+        <a class="nl" href="<?= $app('siparisler.php?sekme=beklemede') ?>"><span class="ak-ik"><?= ky_ui_ikon('saat') ?></span><p><b>Beklemede:</b> <?= (int)$oz['beklemede'] ?> sipariş</p></a>
 <?php endif; ?>
       </div>
     </aside>

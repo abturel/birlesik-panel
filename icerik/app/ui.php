@@ -46,7 +46,7 @@ function ky_ui_menu(): array {
   $ac = static fn(string $k) => ky_app_url('ac.php?m=' . $k);
   return [
     ['id' => 'ana', 'ad' => 'Ana sayfa', 'ikon' => 'ev', 'href' => ky_app_url('index.php')],
-    ['id' => 'siparisler', 'ad' => 'Siparişler', 'ikon' => 'siparis', 'href' => $ac('siparisler'), 'say' => 'geciken'],
+    ['id' => 'siparisler', 'ad' => 'Siparişler', 'ikon' => 'siparis', 'href' => ky_app_url('siparisler.php'), 'say' => 'geciken'],
     ['id' => 'etiket', 'ad' => 'Etiket & Üretim', 'ikon' => 'etiket', 'href' => $ac('etiket'), 'say' => 'etiket', 'alt' => [
       ['k' => 'folyo-kesim', 'ad' => 'Folyo kesim'],
       ['k' => 'etiket-studyo', 'ad' => 'Etiket stüdyosu'],
@@ -134,7 +134,7 @@ function ky_ui_bitir(string $aktif = ''): void {
 
 <nav class="alt-cubuk" aria-label="Alt menü">
   <?= $tab('ana', 'Ana sayfa', 'ev', ky_app_url('index.php')) ?>
-  <?= $tab('siparisler', 'Siparişler', 'siparis', ky_app_url('ac.php?m=siparisler')) ?>
+  <?= $tab('siparisler', 'Siparişler', 'siparis', ky_app_url('siparisler.php')) ?>
   <a class="orta<?= $aktif === 'etiket' ? ' aktif' : '' ?>" href="<?= ky_e(ky_app_url('ac.php?m=etiket')) ?>" aria-label="Etiket çıkar<?= !empty($say['etiket']) ? ', ' . (int)$say['etiket'] . ' bekliyor' : '' ?>"><i><?= ky_ui_ikon('etiket', 'i-lg') ?><?php if (!empty($say['etiket'])): ?><em><?= (int)$say['etiket'] ?></em><?php endif; ?></i>Etiket</a>
   <?= $tab('kargo', 'Kargo', 'kargo', ky_app_url('ac.php?m=kargo')) ?>
   <button type="button" class="<?= in_array($aktif, ['odeme', 'urun', 'personel', 'ayar'], true) ? 'aktif' : '' ?>" id="menu-ac" aria-haspopup="dialog" aria-controls="menu-sayfa"><?= ky_ui_ikon('menu') ?>Menü</button>

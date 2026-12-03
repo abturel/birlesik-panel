@@ -2,10 +2,12 @@
 /**
  * Admin ana sayfasi ve kabuk icin sunucu tarafi veri (yalniz okuma).
  * Kaynak: siparisler (+ durumlar, kullanicilar, etiket_sablonlari, siparis_isaretleri, urun_sablonlari).
- * Teslim tarihi ayri bir alan degil: `detaylar` metninin sonundaki tarih (or. "Emre & Havva 20.08.2026").
+ * Teslim olcutu musterinin etkinlik tarihi: siparisler.etkinlik_tarihi (bos ise `detaylar` sonundaki tarih, or. "Emre & Havva 20.08.2026").
+ * Siralama tek yerde: siparis_kural.php ky_siparis_sirala().
  * Tarayici belleginde kalici veri tutulmaz.
  */
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/siparis_kural.php'; // ky_detay_ayristir, ky_siparis_sirala
 
 function ky_e($v): string { return htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 
@@ -18,27 +20,6 @@ function ky_selam(): string {
 }
 function ky_bugun_yazi(): string {
   return KY_GUNLER[(int)date('w')] . ', ' . (int)date('j') . ' ' . KY_AYLAR[(int)date('n')];
-}
-
-/** "Emre & Havva 20.08.2026" -> ['cift' => 'Emre & Havva', 'tarih' => '2026-08-20'|null] */
-function ky_detay_ayristir(string $det, string $yedekAd = ''): array {
-  $det = trim(preg_replace('/\s+/u', ' ', $det));
-  $tarih = null; $kalan = $det;
-  $re = '/(\d{1,2})[.\-\/](\d{1,2})[.\-\/](\d{2,4})/';
-  if (preg_match_all($re, $det, $hepsi, PREG_OFFSET_CAPTURE | PREG_SET_ORDER)) {
-    $son = end($hepsi); // en sondaki tarih
-    [$g, $a, $y] = [(int)$son[1][0], (int)$son[2][0], (int)$son[3][0]];
-    if ($y < 100) $y += 2000;
-    if (checkdate($a, $g, $y)) $tarih = sprintf('%04d-%02d-%02d', $y, $a, $g);
-    $kalan = trim(substr($det, 0, $son[0][1]) . ' ' . substr($det, $son[0][1] + strlen($son[0][0])));
-  }
-  $cift = trim(preg_replace('/[,\-–\s]+$/u', '', $kalan));
-  if ($cift === '' || !preg_match('/[&+]|\sve\s/iu', $cift)) {
-    // detayda cift yoksa musteri adi (otomatik "KY-..." kodlari cift sayilmaz)
-    if ($yedekAd !== '' && !preg_match('/^ky-\d/i', $yedekAd)) $cift = $cift !== '' ? $cift : $yedekAd;
-  }
-  $cift = preg_replace('/\s*[+]\s*/u', ' & ', $cift);
-  return ['cift' => $cift, 'tarih' => $tarih];
 }
 
 function ky_tarih_tr(?string $ymd): string {
@@ -77,14 +58,16 @@ function ky_ana_veri(): array {
   ky_isaret_tablo($pdo);
   // asama etiketleri: urun tipi -> [adim_id => etiket]
   $asama = [];
+  $asamaSira = []; // urun tipi -> [adim_id, ...] (sablon sirasi)
   foreach ($pdo->query('SELECT urun_tipi, asamalar FROM urun_sablonlari') as $r) {
     $j = json_decode((string)$r['asamalar'], true);
     if (!is_array($j)) continue;
+    foreach ($j as $a) if (isset($a['id'], $a['label'])) $asamaSira[$r['urun_tipi']][] = (string)$a['id'];
     foreach ($j as $a) if (isset($a['id'], $a['label'])) $asama[$r['urun_tipi']][$a['id']] = (string)$a['label'];
   }
 
   $sql = "SELECT s.id, s.siparis_no, s.musteri_adi, s.urun_tipi, s.detaylar, s.uyari_notu, s.durum_id, s.adimlar,
-                 s.atanan_kullanici_id, s.metal_renk, s.beklemede, s.web_siparis_no, s.whatsapp_raw,
+                 s.atanan_kullanici_id, s.oncelik, s.etkinlik_tarihi, s.manuel_sira, s.olusturma, s.metal_renk, s.beklemede, s.web_siparis_no, s.whatsapp_raw,
                  d.ad AS durum_ad, u.ad_soyad AS atanan, es.kod AS sablon_kod,
                  EXISTS(SELECT 1 FROM siparis_isaretleri i WHERE i.siparis_id = s.id AND i.anahtar = 'folyo_basildi' AND i.deger = '1') AS folyo,
                  EXISTS(SELECT 1 FROM siparis_isaretleri i WHERE i.siparis_id = s.id AND i.anahtar = 'etiket_basildi' AND i.deger = '1') AS etiket,
@@ -99,10 +82,15 @@ function ky_ana_veri(): array {
   foreach ($pdo->query($sql) as $r) {
     $ay = ky_detay_ayristir((string)$r['detaylar'], (string)$r['musteri_adi']);
     $fark = null;
-    if ($ay['tarih']) $fark = (int)$bugun->diff(new DateTimeImmutable($ay['tarih']))->format('%r%a');
+    $tarih = $r['etkinlik_tarihi'] ?: $ay['tarih']; // sutun once, yoksa detaydan ayristirilan
+    if ($tarih) $fark = (int)$bugun->diff(new DateTimeImmutable($tarih))->format('%r%a');
     $adm = json_decode((string)$r['adimlar'], true);
     $adm = is_array($adm) ? $adm : [];
     $toplam = count($adm); $biten = 0; $siradaki = '';
+    $parcalar = [];
+    foreach (($asamaSira[$r['urun_tipi']] ?? array_keys($adm)) as $pid) {
+      $parcalar[] = ['ad' => $asama[$r['urun_tipi']][$pid] ?? (string)$pid, 'tamam' => in_array($adm[$pid] ?? false, [true, 1, '1'], true)];
+    }
     foreach ($adm as $k => $v) {
       if ($v === true || $v === 1 || $v === '1') $biten++;
       elseif ($siradaki === '') $siradaki = $asama[$r['urun_tipi']][$k] ?? '';
@@ -117,7 +105,9 @@ function ky_ana_veri(): array {
     $kod = preg_match('/^ET-\d{1,3}$/i', (string)$r['sablon_kod']) ? strtoupper($r['sablon_kod']) : '';
     $sip[] = [
       'id' => (int)$r['id'], 'no' => (string)$r['siparis_no'], 'cift' => $ay['cift'], 'musteri' => (string)$r['musteri_adi'],
-      'urun' => (string)$r['urun_tipi'], 'uyari' => trim((string)$r['uyari_notu']), 'tarih' => $ay['tarih'], 'fark' => $fark,
+      'urun' => (string)$r['urun_tipi'], 'uyari' => trim((string)$r['uyari_notu']), 'tarih' => $tarih, 'fark' => $fark,
+      'oncelik' => (string)($r['oncelik'] ?: 'normal'), 'manuel_sira' => $r['manuel_sira'] === null ? null : (int)$r['manuel_sira'],
+      'olusturma' => (string)$r['olusturma'], 'parcalar' => $parcalar,
       'toplam' => $toplam, 'biten' => $biten, 'asama' => $asamaAd, 'hazir' => $hazir, 'bekle' => $bekle, 'folyo' => (bool)$r['folyo'],
       'etiket' => (bool)$r['etiket'], 'etiket_ts' => (string)$r['etiket_ts'],
       'geciken' => !$hazir && $fark !== null && $fark < 0,
@@ -127,16 +117,9 @@ function ky_ana_veri(): array {
     ];
   }
 
-  // Siralama: yaklasan (tarih artan) once, sonra gecikenler (en yeni gecikmis once), tarihsizler en sonda
-  $sirala = static function (array $a, array $b): int {
-    $ka = $a['fark'] === null ? 2 : ($a['fark'] >= 0 ? 0 : 1);
-    $kb = $b['fark'] === null ? 2 : ($b['fark'] >= 0 ? 0 : 1);
-    if ($ka !== $kb) return $ka <=> $kb;
-    if ($ka === 0) return $a['fark'] <=> $b['fark'];
-    if ($ka === 1) return $b['fark'] <=> $a['fark'];
-    return $a['id'] <=> $b['id'];
-  };
-  usort($sip, $sirala);
+  // Tek siralama kurali (siparis_kural.php): sabitlenenler, aciliyet, tarih; beklemede olanlar sonda
+  $g = ky_siparis_sirala($sip);
+  $sip = array_merge($g['aktif'], $g['beklemede']);
 
   $ozet = ['aktif' => count($sip), 'geciken' => 0, 'bugun' => 0, 'yarin' => 0, 'tarihsiz' => 0,
            'sirada' => 0, 'uretimde' => 0, 'folyo_bekleyen' => 0, 'beklemede' => 0, 'hazir' => 0, 'etiket_bekleyen' => 0, 'etiket_eksik' => 0];

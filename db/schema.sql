@@ -663,6 +663,7 @@ CREATE TABLE IF NOT EXISTS `siparisler` (
   `musteri_adi` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
   `urun_tipi` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
   `detaylar` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  `etkinlik_tarihi` date DEFAULT NULL,
   `notlar` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
   `uyari_notu` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
   `uretim_sablonlari` json DEFAULT NULL COMMENT 'Seçili üretim şablon ID listesi, örn: ["buket","cam","kurdele"]',
@@ -690,9 +691,12 @@ CREATE TABLE IF NOT EXISTS `siparisler` (
   `metal_renk` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
   `kargo_akis` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
   `etiket_sablon_id` int DEFAULT NULL,
+  `manuel_sira` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `siparis_no` (`siparis_no`),
   KEY `durum_id` (`durum_id`),
+  KEY `idx_siparisler_etkinlik_tarihi` (`etkinlik_tarihi`),
+  KEY `idx_siparisler_manuel_sira` (`manuel_sira`),
   CONSTRAINT `siparisler_ibfk_1` FOREIGN KEY (`durum_id`) REFERENCES `durumlar` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
 

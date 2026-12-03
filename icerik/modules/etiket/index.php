@@ -6,6 +6,9 @@ header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex');
 $boot = ['csrf' => csrf_token(), 'api' => 'api.php', 'items' => new stdClass(), 'err' => false];
+// Ana sayfadan gelen liste (sunucu oturumunda, tek seferlik) -> Toplu Liste
+if (!empty($_SESSION['etiket_prefill']) && is_string($_SESSION['etiket_prefill'])) { $boot['prefill'] = $_SESSION['etiket_prefill']; }
+unset($_SESSION['etiket_prefill']);
 try {
   $it = [];
   foreach (db()->query('SELECT k, v, updated_at FROM etiket_store') as $r) $it[$r['k']] = ['v' => $r['v'], 'updated_at' => $r['updated_at']];
@@ -813,7 +816,10 @@ document.getElementById('fontSearch').addEventListener('input',renderFontMgr);
 
 /* ---------- init ---------- */
 loadLib();loadFonts();CUSTOM_FONTS.forEach(registerFont);refreshFontList();fillSel();loadSheet();loadKalip();loadCariler();
-document.fonts.ready.then(()=>{drawSingle();openEditor();genBulk();renderFontMgr();});
+document.fonts.ready.then(()=>{drawSingle();openEditor();genBulk();renderFontMgr();
+  const pf=window.__ETIKET_BOOT&&window.__ETIKET_BOOT.prefill;
+  if(pf){document.querySelector('.sub2[data-sub="toplu"]').click();document.getElementById('bulkText').value=pf;genBulk();}
+});
 setTimeout(()=>{drawSingle();},700);
 </script>
 </body></html>

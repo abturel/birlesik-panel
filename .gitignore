@@ -15,3 +15,6 @@ icerik/storage/
 
 *.canli.bak.php
 !icerik/app/config.example.php
+
+# gercek musteri verili ekran goruntuleri
+tasarim/ekran/gercek/

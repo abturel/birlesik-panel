@@ -1,77 +1,211 @@
 <?php
+// Admin ana sayfasi (yalniz admin). Tum veri sunucudan gelir; tarayicida kalici veri tutulmaz.
 require __DIR__ . '/app/auth.php';
 require_login();
-require __DIR__ . '/app/module_registry.php';
-header('X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex');
-$modules = ky_get_modules(true);
-$groups = [];
-foreach($modules as $m){ $groups[$m['group_name'] ?: 'Diğer'][] = $m; }
-$modulesJson = json_encode(array_column($modules, null, 'slug'), JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
-?>
-<!doctype html>
-<html lang="tr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
-<title>KY Home — Operasyon Dashboard</title>
-<style>
-:root{--bg:#faf7f2;--card:#fff;--ink:#2b2724;--soft:#6f665f;--line:#e7e0d8;--line2:#d8cec3;--rose:#b4566b;--rose2:#8f3d52;--roseSoft:#f6e9ec;--gold:#b08a3e;--ok:#3f7d54;--side:#ffffffcc;--top:#faf7f2ee;--shadow:0 1px 2px rgba(43,39,36,.05),0 14px 36px rgba(43,39,36,.08);--radius:18px}
-body[data-theme="noir"]{--bg:#0f0d12;--card:#18141b;--ink:#f4edf0;--soft:#b5a7ad;--line:#2b232c;--line2:#403542;--rose:#d86f8a;--rose2:#f2a6b8;--roseSoft:#2a1720;--gold:#d4ad62;--ok:#78c28b;--side:#151119ee;--top:#120f16ee;--shadow:0 1px 2px rgba(0,0,0,.25),0 18px 44px rgba(0,0,0,.35)}
-body[data-theme="atelier"]{--bg:#f4efe6;--card:#fffaf2;--ink:#2a2420;--soft:#8c8275;--line:#e6ddcd;--line2:#d2c4ad;--rose:#b8902f;--rose2:#8b6a20;--roseSoft:#fff4d9;--gold:#b8902f;--ok:#3f7d54;--side:#fbf8f2dd;--top:#f4efe6ee;--shadow:0 1px 2px rgba(60,45,20,.06),0 14px 38px rgba(60,45,20,.11)}
-body[data-theme="clean"]{--bg:#f6f7fb;--card:#ffffff;--ink:#1f2430;--soft:#6d7480;--line:#e4e7ef;--line2:#ccd2df;--rose:#5967d8;--rose2:#3545b8;--roseSoft:#eef0ff;--gold:#b08a3e;--ok:#2f8a55;--side:#ffffffdd;--top:#f6f7fbee;--shadow:0 1px 2px rgba(31,36,48,.05),0 14px 36px rgba(31,36,48,.08)}
-*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;font-size:14px}.app{display:grid;grid-template-columns:270px 1fr;min-height:100vh}aside{position:sticky;top:0;height:100vh;background:var(--side);backdrop-filter:blur(10px);border-right:1px solid var(--line);padding:18px 14px;overflow:auto}.logo{padding:6px 8px 16px;border-bottom:1px solid var(--line);margin-bottom:14px}.logo b{display:block;font-size:22px;letter-spacing:.04em}.logo span{font-size:11px;color:var(--soft);letter-spacing:.18em;text-transform:uppercase}.group{margin:14px 0}.gtitle{font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--soft);padding:8px}.nav{width:100%;display:flex;align-items:center;gap:10px;padding:10px;margin:3px 0;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--ink);cursor:pointer;text-align:left;font-family:inherit;font-weight:650}.nav:hover{background:var(--roseSoft);color:var(--rose2)}.nav.active{background:var(--rose);color:#fff;box-shadow:var(--shadow)}.ico{width:26px;height:26px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:var(--roseSoft);flex:0 0 auto}.nav.active .ico{background:rgba(255,255,255,.2)}main{min-width:0;display:flex;flex-direction:column;height:100vh}.top{height:68px;display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--top);backdrop-filter:blur(10px)}.title{min-width:0}.title h1{margin:0;font-size:18px}.title p{margin:2px 0 0;color:var(--soft);font-size:12.5px}.grow{flex:1}.btn,.themeSelect{display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border:1px solid var(--line2);border-radius:11px;background:var(--card);color:var(--ink);font-weight:700;text-decoration:none;cursor:pointer;font-family:inherit}.themeSelect{max-width:150px}.btn:hover{border-color:var(--rose);color:var(--rose2)}.btn.primary{background:var(--rose);border-color:var(--rose);color:#fff}.btn.primary:hover{background:var(--rose2);color:#fff}.stage{flex:1;min-height:0;padding:16px}.frameBox{height:100%;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--card);box-shadow:var(--shadow);position:relative}.frameBox.home{overflow:auto}iframe{width:100%;height:100%;border:0;background:var(--card)}.homeWrap{max-width:1180px;margin:0 auto;padding:26px}.hero{background:linear-gradient(135deg,var(--card),var(--roseSoft));border:1px solid var(--line);border-radius:22px;padding:26px;box-shadow:var(--shadow)}.hero h2{margin:0 0 8px;font-size:26px}.hero p{margin:0;color:var(--soft);max-width:760px;line-height:1.65}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:18px}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:17px;box-shadow:var(--shadow);cursor:pointer;transition:.14s}.card:hover{border-color:var(--rose);transform:translateY(-1px)}.card .ci{font-size:24px}.card h3{margin:9px 0 4px;font-size:16px}.card p{margin:0;color:var(--soft);font-size:12.5px;line-height:1.5}.pill{display:inline-block;margin-top:12px;padding:4px 9px;border-radius:999px;background:var(--roseSoft);color:var(--rose2);font-size:11px;font-weight:800}.notice{margin-top:16px;padding:13px 15px;border:1px solid color-mix(in srgb,var(--gold) 45%,var(--line));background:color-mix(in srgb,var(--gold) 13%,var(--card));border-radius:14px;color:var(--ink);font-size:13px;line-height:1.55}@media(max-width:860px){.app{grid-template-columns:1fr}aside{position:relative;height:auto}.nav{display:inline-flex;width:auto}.group{display:flex;gap:6px;flex-wrap:wrap}.gtitle{width:100%}main{height:calc(100vh - 260px)}.themeSelect{max-width:120px}}
-</style>
-</head>
-<body>
-<div class="app"><aside>
-  <div class="logo"><b>KY Home</b><span>Operasyon Dashboard</span></div>
-  <div class="group"><div class="gtitle">Ana</div><button class="nav active" data-id="home" data-title="Dashboard" data-desc="Tüm modüller tek kapıdan açılır."><span class="ico">🏠</span>Dashboard</button></div>
-  <?php foreach($groups as $g=>$items): ?><div class="group"><div class="gtitle"><?php echo htmlspecialchars($g); ?></div><?php foreach($items as $m): ?><button class="nav" data-id="<?php echo htmlspecialchars($m['slug']); ?>" data-title="<?php echo htmlspecialchars($m['title']); ?>" data-desc="<?php echo htmlspecialchars($m['description']); ?>"><span class="ico"><?php echo htmlspecialchars($m['icon'] ?: '🧩'); ?></span><?php echo htmlspecialchars($m['title']); ?></button><?php endforeach; ?></div><?php endforeach; ?>
-  <div class="group"><div class="gtitle">Ayarlar</div><button class="nav" data-id="memoryCenter" data-title="AI Hafıza Sistemi" data-desc="Marka kuralları, ürün standartları ve modül hafızasını tek yerden yönet."><span class="ico">🧬</span>AI Hafıza Sistemi</button><button class="nav" data-id="promptCenter" data-title="Prompt Merkezi" data-desc="Ürün, SEO, blog, reklam ve görsel promptlarını tek yerden düzenle."><span class="ico">📝</span>Prompt Merkezi</button><button class="nav" data-id="knowledgeBase" data-title="Bilgi Deposu" data-desc="MD/TXT bilgi dosyalarını yükle; AI sadece ilgili parçaları kullansın."><span class="ico">📚</span>Bilgi Deposu</button><button class="nav" data-id="aiEngine" data-title="Merkezi AI Motoru" data-desc="Yazı, SEO, reklam, blog ve görsel üretimi için AI sağlayıcılarını tek yerden yönet."><span class="ico">🧠</span>Merkezi AI Motoru</button><button class="nav" data-id="imageManager" data-title="Resim Temizliği" data-desc="İkas için yüklenen ürün görsellerini kontrol et ve sunucudan sil."><span class="ico">🖼️</span>Resim Temizliği</button><button class="nav" data-id="backupManager" data-title="Sistem Yedekleme" data-desc="Veritabanı, modüller, ayarlar ve yüklenen dosyaları ZIP olarak yedekle."><span class="ico">💾</span>Sistem Yedekleme</button><button class="nav" data-id="moduleManager" data-title="Modül Yükleyici" data-desc="ZIP modül yükle, pasif/aktif yönet ve dashboard'a ekle."><span class="ico">🧩</span>Modül Yükleyici</button></div>
-</aside><main>
-  <div class="top"><div class="title"><h1 id="pageTitle">Dashboard</h1><p id="pageDesc">Tüm modüller tek kapıdan açılır.</p></div><div class="grow"></div><select class="themeSelect" id="themeSelect" title="Tema"><option value="rose">Rose</option><option value="atelier">Atölye</option><option value="clean">Temiz</option><option value="noir">Noir</option></select><span class="btn" style="cursor:default">🔒 <?php echo htmlspecialchars($_SESSION['ky_user'] ?? 'admin'); ?></span><a class="btn" href="logout.php">Çıkış</a><a class="btn" id="openNew" target="_blank" href="#">Yeni sekmede aç</a><button class="btn primary" id="reloadBtn">Yenile</button></div>
-  <div class="stage"><div class="frameBox home" id="box"><div id="home"></div><iframe id="frame" style="display:none"></iframe></div></div>
-</main></div>
-<script>
-const modules=<?php echo $modulesJson ?: '{}'; ?>;
-const themeSelect=document.getElementById('themeSelect');
-const THEME_STORE='kyhome_os_theme_v1';
-const moduleThemeCss=`
-:root{--ky-bg:#faf7f2;--ky-card:#fff;--ky-ink:#2b2724;--ky-soft:#6f665f;--ky-line:#e7e0d8;--ky-line2:#d8cec3;--ky-accent:#b4566b;--ky-accent2:#8f3d52;--ky-softAccent:#f6e9ec;--ky-shadow:0 1px 2px rgba(43,39,36,.05),0 14px 36px rgba(43,39,36,.08)}
-body[data-ky-theme="noir"]{--ky-bg:#0f0d12;--ky-card:#18141b;--ky-ink:#f4edf0;--ky-soft:#b5a7ad;--ky-line:#2b232c;--ky-line2:#403542;--ky-accent:#d86f8a;--ky-accent2:#f2a6b8;--ky-softAccent:#2a1720;--ky-shadow:0 1px 2px rgba(0,0,0,.25),0 18px 44px rgba(0,0,0,.35)}
-body[data-ky-theme="atelier"]{--ky-bg:#f4efe6;--ky-card:#fffaf2;--ky-ink:#2a2420;--ky-soft:#8c8275;--ky-line:#e6ddcd;--ky-line2:#d2c4ad;--ky-accent:#b8902f;--ky-accent2:#8b6a20;--ky-softAccent:#fff4d9;--ky-shadow:0 1px 2px rgba(60,45,20,.06),0 14px 38px rgba(60,45,20,.11)}
-body[data-ky-theme="clean"]{--ky-bg:#f6f7fb;--ky-card:#ffffff;--ky-ink:#1f2430;--ky-soft:#6d7480;--ky-line:#e4e7ef;--ky-line2:#ccd2df;--ky-accent:#5967d8;--ky-accent2:#3545b8;--ky-softAccent:#eef0ff;--ky-shadow:0 1px 2px rgba(31,36,48,.05),0 14px 36px rgba(31,36,48,.08)}
-html,body{background:var(--ky-bg)!important;color:var(--ky-ink)!important}.card,.panel,.modal,.modalcard,.imgcard,.concept,.field input,.field textarea,input,select,textarea,.drop,.dropzone,.preview,.table-wrap,.carirow,.entrow{background:var(--ky-card)!important;color:var(--ky-ink)!important;border-color:var(--ky-line)!important}.bar,header{background:color-mix(in srgb,var(--ky-bg) 92%,transparent)!important;border-color:var(--ky-line)!important}.brand span,.sub,.hint,.muted,label.fl,label,.chip,.page-desc{color:var(--ky-soft)!important}.btn,button,.act{border-color:var(--ky-line2)!important}.btn.primary,button.primary,.act:not(.ghost){background:var(--ky-accent)!important;border-color:var(--ky-accent)!important;color:#fff!important}.tab.on,.nav-item.active{background:var(--ky-accent)!important;color:#fff!important}.badge,.tag,.pill,.copy{background:var(--ky-softAccent)!important;color:var(--ky-accent2)!important}.card,.panel{box-shadow:var(--ky-shadow)!important;border-radius:16px!important}`;
-function applyTheme(t){
-  document.body.dataset.theme=t==='rose'?'':t;
-  if(themeSelect) themeSelect.value=t;
-  try{localStorage.setItem(THEME_STORE,t)}catch(e){}
-  injectFrameTheme();
-}
-function injectFrameTheme(){
-  try{
-    const doc=frame.contentDocument; if(!doc||!doc.body) return;
-    const t=themeSelect?themeSelect.value:'rose';
-    doc.body.setAttribute('data-ky-theme',t);
-    let st=doc.getElementById('ky-global-theme-style');
-    if(!st){st=doc.createElement('style');st.id='ky-global-theme-style';doc.head.appendChild(st);}
-    st.textContent=moduleThemeCss;
-  }catch(e){}
-}
-const savedTheme=(()=>{try{return localStorage.getItem(THEME_STORE)||'rose'}catch(e){return 'rose'}})();
-if(themeSelect){themeSelect.value=savedTheme;themeSelect.addEventListener('change',()=>applyTheme(themeSelect.value));}
-applyTheme(savedTheme);
+require __DIR__ . '/app/ui.php';
 
-modules.memoryCenter={slug:'memoryCenter',entry_path:'admin/memory.php',icon:'🧬',title:'AI Hafıza Sistemi',description:'Marka kuralları, ürün standartları ve modül hafızasını tek yerden yönet.'};
-modules.knowledgeBase={slug:'knowledgeBase',entry_path:'admin/knowledge.php',icon:'📚',title:'Bilgi Deposu',description:'MD/TXT bilgi dosyalarını yükle; AI sadece ilgili parçaları kullansın.'};
-modules.promptCenter={slug:'promptCenter',entry_path:'admin/prompts.php',icon:'📝',title:'Prompt Merkezi',description:'Ürün, SEO, blog, reklam ve görsel promptlarını tek yerden düzenle.'};
-modules.aiEngine={slug:'aiEngine',entry_path:'admin/ai.php',icon:'🧠',title:'Merkezi AI Motoru',description:'Yazı, SEO, reklam, blog ve görsel üretimi için AI sağlayıcılarını tek yerden yönet.'};
-modules.imageManager={slug:'imageManager',entry_path:'admin/images.php',icon:'🖼️',title:'Resim Temizliği',description:'İkas için yüklenen ürün görsellerini kontrol et ve sunucudan sil.'};
-modules.backupManager={slug:'backupManager',entry_path:'admin/backup.php',icon:'💾',title:'Sistem Yedekleme',description:'Veritabanı, modüller, ayarlar ve yüklenen dosyaları ZIP olarak yedekle.'};
-modules.moduleManager={slug:'moduleManager',entry_path:'admin/modules.php',icon:'🧩',title:'Modül Yükleyici',description:'ZIP modül yükle, pasif/aktif yönet ve dashboard menüsüne ekle.'};
-const frame=document.getElementById('frame'), box=document.getElementById('box'), home=document.getElementById('home');const pageTitle=document.getElementById('pageTitle'), pageDesc=document.getElementById('pageDesc'), openNew=document.getElementById('openNew');
-function renderHome(){frame.style.display='none';home.style.display='block';box.classList.add('home');openNew.href='#';const list=Object.entries(modules).filter(([id])=>id!=='moduleManager'&&id!=='imageManager'&&id!=='backupManager'&&id!=='aiEngine'&&id!=='memoryCenter'&&id!=='promptCenter'&&id!=='knowledgeBase');home.innerHTML='<div class="homeWrap"><div class="hero"><h2>KY Home operasyon merkezi</h2><p>Ürün ekleme, pazaryeri, reklam, blog, etiket, atölye ve yeni yüklenecek tüm modüller bu ekrandan açılır. Dashboard artık modül yükleyici ile büyüyebilen küçük bir kumanda odası.</p></div><div class="notice">Yeni modül eklemek için Ayarlar → Modül Yükleyici bölümünden ZIP yükle. Marka hafızası için AI Hafıza Sistemi, promptlar için Prompt Merkezi, Bilgi Deposu, AI sağlayıcıları için Merkezi AI Motoru, İkas görsellerini temizlemek için Resim Temizliği, düzenli yedek için Sistem Yedekleme bölümünü kullan.</div><div class="cards">'+list.map(([id,m])=>'<div class="card" onclick="openModule(\''+id+'\')"><div class="ci">'+(m.icon||'🧩')+'</div><h3>'+m.title+'</h3><p>'+m.description+'</p><span class="pill">Aç</span></div>').join('')+'</div></div>';}
-function openModule(id){if(id==='home'){renderHome();pageTitle.textContent='Dashboard';pageDesc.textContent='Tüm modüller tek kapıdan açılır.';openNew.href='#';return;}const m=modules[id];if(!m)return;home.style.display='none';frame.style.display='block';box.classList.remove('home');frame.src=m.entry_path;frame.onload=injectFrameTheme;pageTitle.textContent=m.title;pageDesc.textContent=m.description;openNew.href=m.entry_path;document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.id===id));}
-document.querySelectorAll('.nav').forEach(n=>n.addEventListener('click',()=>{document.querySelectorAll('.nav').forEach(x=>x.classList.remove('active'));n.classList.add('active');openModule(n.dataset.id)}));document.getElementById('reloadBtn').onclick=()=>{if(frame.style.display!=='none')frame.contentWindow.location.reload();else renderHome();};renderHome();
-</script></body></html>
+$veri = ky_ana_veri();
+$sip = $veri['sip']; $oz = $veri['ozet'];
+$bekleyen = ky_etiket_bekleyenler($sip);
+$odeme = ky_odeme_ozeti();
+$ad = (string)($_SESSION['ad'] ?? $_SESSION['kadi'] ?? 'Yönetici');
+$ilkAd = explode(' ', trim($ad))[0];
+$ara = trim((string)($_GET['ara'] ?? ''));
+$sonuc = $ara !== '' ? ky_siparis_ara($ara) : [];
+
+$sekmeler = [
+  'geciken' => ['Geciken', array_values(array_filter($sip, static fn($o) => $o['fark'] !== null && $o['fark'] < 0)), $oz['geciken']],
+  'bugun'   => ['Bugün', array_values(array_filter($sip, static fn($o) => $o['fark'] === 0)), $oz['bugun']],
+  'yarin'   => ['Yarın', array_values(array_filter($sip, static fn($o) => $o['fark'] === 1)), $oz['yarin']],
+  'tumu'    => ['Tümü', $sip, $oz['aktif']],
+];
+$ilk = 'tumu';
+foreach (['geciken', 'bugun', 'yarin'] as $k) if ($sekmeler[$k][2] > 0) { $ilk = $k; break; }
+$asamaSatirlari = [
+  ['Sırada', 'sira', $oz['sirada'], ''],
+  ['Üretimde', 'katman', $oz['uretimde'], ' yogun'],
+  ['Folyo bekleyen', 'makas', $oz['folyo_bekleyen'], ''],
+  ['Beklemede', 'saat', $oz['beklemede'], ''],
+  ['Kargoya hazır', 'kargo', $oz['hazir'], ' hazir'],
+];
+$en = max(1, ...array_column($asamaSatirlari, 2));
+$avRenk = ['e', 'h', 'm', 's'];
+$app = static fn(string $p) => ky_e(ky_app_url($p));
+
+$ozetYazi = [];
+if ($oz['bugun'] > 0) $ozetYazi[] = '<b>' . $oz['bugun'] . ' sipariş bugün teslim</b>';
+if ($oz['yarin'] > 0) $ozetYazi[] = $oz['yarin'] . ' sipariş yarın';
+$ozetYazi[] = $oz['geciken'] . ' sipariş gecikmede';
+
+/** Etiket onizlemesi: "Ayşe & Ahmet" -> iki satir */
+$onizle = static function (array $o): string {
+  $p = preg_split('/\s*&\s*/u', $o['cift'], 2);
+  $kisa = $o['tarih'] ? date('d.m', strtotime($o['tarih'])) : '';
+  return ky_e($p[0]) . (isset($p[1]) ? '<br>&amp; ' . ky_e($p[1]) : '') . ($kisa !== '' ? '<small>' . ky_e($kisa) . '</small>' : '');
+};
+$folyoSinif = static fn(string $r): string => ['Gold' => 'folyo--altin', 'Gümüş' => 'folyo--gumus', 'Rose Gold' => 'folyo--rose'][$r] ?? '';
+
+ky_ui_baslat('Ana sayfa', 'ana');
+?>
+  <header class="ust">
+    <div>
+      <h1><?= ky_e(ky_selam()) ?> <?= ky_e($ilkAd) ?></h1>
+      <p><?= ky_e(ky_bugun_yazi()) ?> · <?= implode(', ', $ozetYazi) ?></p>
+    </div>
+    <form class="alan" method="get" action="<?= $app('index.php') ?>" role="search">
+      <?= ky_ui_ikon('ara') ?><input name="ara" value="<?= ky_e($ara) ?>" placeholder="Sipariş no, isim" maxlength="60" aria-label="Sipariş ara" id="ust-ara" autocomplete="off"><span class="kbd">Ctrl K</span>
+    </form>
+    <a class="dg dg--ikon zil-nokta" href="<?= $app('ac.php?m=siparisler&bildirim=1') ?>" aria-label="Bildirimler"><?= ky_ui_ikon('zil') ?></a>
+    <a class="dg dg--yeni" href="<?= $app('ac.php?m=siparisler&yeni=1') ?>"><?= ky_ui_ikon('arti') ?>Yeni sipariş</a>
+  </header>
+
+<?php if ($ara !== ''): ?>
+  <section class="sonuc" aria-labelledby="sn-bas">
+    <div class="bas"><h2 id="sn-bas">“<?= ky_e($ara) ?>” için sonuçlar</h2><span class="say"><?= count($sonuc) ?> sipariş</span></div>
+<?php if (!$sonuc): ?>
+    <p class="bos-not">Eşleşen sipariş yok.</p>
+<?php endif; foreach ($sonuc as $r): $ay = ky_detay_ayristir((string)$r['detaylar'], (string)$r['musteri_adi']); $hedef = $ay['cift'] !== '' ? $ay['cift'] : (string)$r['siparis_no']; ?>
+    <a class="sonuc-sat" href="<?= $app('ac.php?m=siparisler&ara=' . rawurlencode($hedef)) ?>"><b><?= ky_e($r['siparis_no']) ?></b><span><?= ky_e($ay['cift'] ?: $r['musteri_adi']) ?></span><small><?= ky_e($r['urun_tipi']) ?><?= $ay['tarih'] ? ' · ' . ky_e(ky_tarih_tr($ay['tarih'])) : '' ?></small></a>
+<?php endforeach; ?>
+  </section>
+<?php endif; ?>
+
+  <!-- ETİKET ÇIKAR -->
+  <section class="etiket" aria-labelledby="et-bas">
+    <form class="et-sol" method="post" action="<?= $app('ac.php?m=etiket') ?>" id="etiket-form">
+      <?= csrf_field() ?>
+      <span class="ust-yazi"><?= ky_ui_ikon('etiket', 'i-sm') ?>Etiket &amp; üretim</span>
+      <h2 id="et-bas">Etiket çıkar</h2>
+      <p class="acik">WhatsApp’tan gelen satırı ya da ET satırını yapıştır; etiket aracı Toplu Liste’de açılır.</p>
+      <textarea class="yapistir" name="liste" id="liste" rows="4" maxlength="20000" aria-label="Sipariş bilgisi" placeholder="ET-13 / Zeynep &amp; Emre / 14.12.2026 / Gold"></textarea>
+      <div class="tanindi bos" id="tanindi" aria-live="polite">Henüz satır yok</div>
+      <button type="submit" class="dg dg--ana dg--buyuk" id="et-gonder" disabled><?= ky_ui_ikon('indir') ?>Etiketi çıkar</button>
+    </form>
+
+    <div class="et-sag">
+      <div class="bas">
+        <h2>Etiket bekleyenler</h2><span class="say"><?= count($bekleyen) ?> sipariş · yaklaşan teslim önce</span>
+        <span class="bosluk"></span><a href="<?= $app('ac.php?m=etiket-studyo') ?>">Etiket Stüdyosu<?= ky_ui_ikon('sag', 'i-sm') ?></a>
+      </div>
+<?php if (!$bekleyen): ?>
+      <p class="bos-not">Bekleyen etiket yok.</p>
+<?php else: ?>
+      <div class="kuyruk" id="kuyruk">
+<?php foreach (array_slice($bekleyen, 0, 6) as $o): [$cs, $ct] = ky_gecikme_cip($o['fark'], $o['tarih']); $satir = ky_etiket_satiri($o); ?>
+        <div class="ks">
+          <label class="kutu-sec"><input type="checkbox" data-satir="<?= ky_e($satir) ?>" aria-label="<?= ky_e($o['cift']) ?> seç"><span><?= ky_ui_ikon('tik') ?></span></label>
+          <div class="et-on et--<?= 1 + $o['id'] % 4 ?>"><?= $onizle($o) ?></div>
+          <div class="ad"><?= ky_e($o['cift']) ?><small><?= ky_e($o['no']) ?> · <?= ky_e($o['urun']) ?></small></div>
+          <div class="kodsut"><?php if ($o['sablon_kod'] !== ''): ?><span class="kod"><?= ky_e($o['sablon_kod']) ?></span><?php endif; ?><?php if ($o['renk'] !== ''): ?><?= $o['sablon_kod'] !== '' ? ' · ' : '' ?><span class="folyo <?= $folyoSinif($o['renk']) ?>"><?= ky_e($o['renk']) ?></span><?php endif; ?></div>
+          <span class="cip <?= ky_e($cs) ?>"><?= ky_e($ct) ?></span>
+          <button type="button" class="dg dg--sade dg--ikon" data-tek="<?= ky_e($satir) ?>" aria-label="<?= ky_e($o['cift']) ?> için etiket çıkar"><?= ky_ui_ikon('indir') ?></button>
+        </div>
+<?php endforeach; ?>
+      </div>
+      <div class="et-alt">
+        <span class="ozet" id="secili-ozet"><b>0 seçili</b><?= count($bekleyen) > 6 ? ' · ' . (count($bekleyen) - 6) . ' sipariş daha' : '' ?></span>
+        <button type="button" class="dg dg--kucuk" id="hepsini-sec">Tümünü seç</button>
+        <button type="button" class="dg dg--ana dg--kucuk" id="secilenleri-gonder" disabled><?= ky_ui_ikon('indir', 'i-sm') ?>Seçilenleri çıkar</button>
+      </div>
+<?php endif; ?>
+    </div>
+  </section>
+
+  <div class="izgara">
+    <section aria-labelledby="sip-bas">
+      <div class="bas"><h2 id="sip-bas">Teslim durumu</h2><span class="say"><?= (int)$oz['aktif'] ?> açık sipariş</span><span class="bosluk"></span><a href="<?= $app('ac.php?m=siparisler') ?>">Tüm siparişler<?= ky_ui_ikon('sag', 'i-sm') ?></a></div>
+      <div class="sekme" role="tablist">
+<?php foreach ($sekmeler as $k => $s): ?>
+        <button type="button" role="tab" data-sekme="<?= $k ?>" class="<?= $k === $ilk ? 'on' : '' ?>" aria-selected="<?= $k === $ilk ? 'true' : 'false' ?>"><?= ky_e($s[0]) ?> <b><?= (int)$s[2] ?></b></button>
+<?php endforeach; ?>
+      </div>
+<?php foreach ($sekmeler as $k => $s): $liste = $s[1]; $n = $s[2]; ?>
+      <div class="tablo panel-liste" data-panel="<?= $k ?>" role="tabpanel"<?= $k === $ilk ? '' : ' hidden' ?>>
+        <div class="sat baslik"><span>Sipariş</span><span>Müşteri / Çift</span><span>Ürün</span><span>Aşama</span><span>Teslim</span><span></span><span></span></div>
+<?php if (!$liste): ?>
+        <p class="bos-not">Bu grupta sipariş yok.</p>
+<?php endif; foreach (array_slice($liste, 0, 8) as $o): [$cs, $ct] = ky_gecikme_cip($o['fark'], $o['tarih']); $hedef = $o['cift'] !== '' ? $o['cift'] : $o['no']; ?>
+        <div class="sat">
+          <div class="no"><?= ky_e($o['no']) ?><?php if ($o['kaynak'] !== ''): ?><small><?= ky_e($o['kaynak']) ?></small><?php endif; ?></div>
+          <div class="musteri"><a href="<?= $app('ac.php?m=siparisler&ara=' . rawurlencode($hedef)) ?>"><b><?= ky_e($o['cift'] ?: $o['musteri']) ?></b></a><?php if ($o['cift'] !== '' && !preg_match('/^ky-\d/i', $o['musteri'])): ?><small><?= ky_e($o['musteri']) ?></small><?php endif; ?></div>
+          <div class="urun-hucre"><?= ky_e($o['urun']) ?><?php if ($o['uyari'] !== ''): ?><div class="uyari-not"><?= ky_ui_ikon('uyari') ?><?= ky_e(mb_strimwidth($o['uyari'], 0, 48, '…', 'UTF-8')) ?></div><?php endif; ?></div>
+          <div class="asama-hucre"><div class="iz" aria-hidden="true"><?php
+            $t = max(0, min(6, $o['toplam'])); $su = $o['hazir'] ? -1 : $o['biten'];
+            for ($x = 0; $x < $t; $x++) echo '<span class="' . ($o['hazir'] || $x < $o['biten'] ? 'ok' : ($x === $su ? 'su' : '')) . '"></span>';
+          ?></div><div class="asama-ad"><?= ky_e($o['asama']) ?></div></div>
+          <span class="cip <?= ky_e($cs) ?>"><?= ky_e($ct) ?></span>
+          <?php if ($o['atanan'] !== ''): ?><span class="av av--<?= $avRenk[$o['atanan_id'] % 4] ?>" title="<?= ky_e($o['atanan']) ?>"><?= ky_e(mb_strtoupper(mb_substr($o['atanan'], 0, 1, 'UTF-8'), 'UTF-8')) ?></span><?php else: ?><span></span><?php endif; ?>
+          <?php if ($o['cift'] !== ''): ?><button type="button" class="dg dg--sade dg--ikon" data-tek="<?= ky_e(ky_etiket_satiri($o)) ?>" aria-label="Etiket çıkar"><?= ky_ui_ikon('etiket') ?></button><?php else: ?><span></span><?php endif; ?>
+        </div>
+<?php endforeach; ?>
+<?php if ($n > 8): ?>
+        <p class="bos-not"><?= $n - 8 ?> sipariş daha var. <a href="<?= $app('ac.php?m=siparisler') ?>" style="color:var(--marka);font-weight:600">Tüm siparişler</a></p>
+<?php endif; ?>
+      </div>
+<?php endforeach; ?>
+    </section>
+
+    <aside>
+      <div class="bas"><h2>Aşama özeti</h2><span class="say"><?= (int)$oz['aktif'] ?> açık iş</span></div>
+      <div class="akis">
+<?php foreach ($asamaSatirlari as $as): ?>
+        <div class="ak<?= $as[3] ?>"><span class="ak-ik"><?= ky_ui_ikon($as[1]) ?></span><div><b><?= ky_e($as[0]) ?></b><div class="cubuk"><i style="width:<?= (int)round($as[2] / $en * 100) ?>%"></i></div></div><span class="n"><?= (int)$as[2] ?></span></div>
+<?php endforeach; ?>
+      </div>
+      <div class="not-list">
+        <a class="nl" href="<?= $app('ac.php?m=odeme-takvimi') ?>"><span class="ak-ik"><?= ky_ui_ikon('takvim') ?></span><p><b>Ödeme takvimi:</b> <?php
+          $par = [];
+          if ($odeme['gec'] > 0) $par[] = $odeme['gec'] . ' ödeme gecikmiş';
+          if ($odeme['yakin'] > 0) $par[] = '7 gün içinde ' . $odeme['yakin'] . ' ödeme';
+          if (!$par) $par[] = $odeme['en_yakin'] ? 'sıradaki vade ' . ky_tarih_kisa($odeme['en_yakin']) : 'bekleyen ödeme yok';
+          echo ky_e(implode(', ', $par));
+        ?></p></a>
+        <a class="nl" href="<?= $app('ac.php?m=kargo') ?>"><span class="ak-ik"><?= ky_ui_ikon('kargo') ?></span><p><b>Kargo:</b> <?= (int)$oz['hazir'] ?> sipariş kargoya hazır</p></a>
+<?php if ($oz['beklemede'] > 0): ?>
+        <a class="nl" href="<?= $app('ac.php?m=siparisler') ?>"><span class="ak-ik"><?= ky_ui_ikon('saat') ?></span><p><b>Beklemede:</b> <?= (int)$oz['beklemede'] ?> sipariş</p></a>
+<?php endif; ?>
+      </div>
+    </aside>
+  </div>
+
+<script>
+(function () {
+  var liste = document.getElementById('liste'), form = document.getElementById('etiket-form'), gonder = document.getElementById('et-gonder'), tan = document.getElementById('tanindi');
+  function say() {
+    var n = liste.value.split('\n').filter(function (s) { return s.trim() !== ''; }).length;
+    gonder.disabled = n === 0;
+    tan.className = 'tanindi' + (n ? '' : ' bos');
+    tan.textContent = n ? n + ' satır hazır · Toplu Liste’de açılacak' : 'Henüz satır yok';
+  }
+  liste.addEventListener('input', say); say();
+  function yolla(satirlar) { liste.value = satirlar.join('\n'); form.submit(); }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target.closest('[data-tek]') : null;
+    if (t) { yolla([t.getAttribute('data-tek')]); }
+  });
+  var kutular = [].slice.call(document.querySelectorAll('#kuyruk input[data-satir]')), ozet = document.getElementById('secili-ozet'), sg = document.getElementById('secilenleri-gonder'), hs = document.getElementById('hepsini-sec');
+  var ek = ozet ? ozet.textContent.replace(/^\s*\d+ seçili/, '') : '';
+  function guncelle() {
+    var n = kutular.filter(function (k) { return k.checked; }).length;
+    if (ozet) { ozet.textContent = ''; var b = document.createElement('b'); b.textContent = n + ' seçili'; ozet.appendChild(b); ozet.appendChild(document.createTextNode(ek)); }
+    if (sg) sg.disabled = n === 0;
+    if (hs) hs.textContent = n === kutular.length && n > 0 ? 'Seçimi kaldır' : 'Tümünü seç';
+  }
+  kutular.forEach(function (k) { k.addEventListener('change', guncelle); });
+  if (hs) hs.addEventListener('click', function () { var hepsi = kutular.every(function (k) { return k.checked; }); kutular.forEach(function (k) { k.checked = !hepsi; }); guncelle(); });
+  if (sg) sg.addEventListener('click', function () { yolla(kutular.filter(function (k) { return k.checked; }).map(function (k) { return k.getAttribute('data-satir'); })); });
+
+  var sek = [].slice.call(document.querySelectorAll('[data-sekme]')), paneller = [].slice.call(document.querySelectorAll('[data-panel]'));
+  sek.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.getAttribute('data-sekme');
+      sek.forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); });
+      paneller.forEach(function (p) { p.hidden = p.getAttribute('data-panel') !== k; });
+    });
+  });
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); document.getElementById('ust-ara').focus(); }
+  });
+})();
+</script>
+<?php ky_ui_bitir('ana');

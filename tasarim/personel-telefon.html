@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Benim işlerim · KY Home Atölye</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+body { padding-bottom: calc(80px + env(safe-area-inset-bottom)); background: var(--zemin-2); }
+.sayfa { padding: 14px 16px 24px; }
+.ust { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.ust .av { width: 44px; height: 44px; font-size: 16px; }
+.ust h1 { font-size: 22px; font-weight: 650; line-height: 1.2; }
+.ust p { font-size: 13.5px; color: var(--soluk); }
+.ust p b { color: var(--gec); font-weight: 600; }
+
+.sekme { display: flex; padding: 4px; background: #fff; border: 1px solid var(--cizgi); border-radius: var(--hap); margin-bottom: 16px; }
+.sekme button { flex: 1; min-height: 44px; border: 0; border-radius: var(--hap); background: transparent; font-weight: 600; font-size: 14px; color: var(--yazi-2); }
+.sekme button.on { background: var(--marka); color: #fff; }
+
+/* Odak iş */
+.odak { background: #fff; border: 1px solid var(--cizgi); border-radius: var(--k-lg); padding: 18px 16px 16px; box-shadow: var(--golge); }
+.odak .ust-satir { display: flex; align-items: center; gap: 8px; }
+.odak .ust-satir .no { margin-left: auto; font-weight: 600; color: var(--soluk); font-size: 13px; }
+.odak h2 { font-size: 24px; font-weight: 650; margin: 12px 0 2px; }
+.odak .urun { color: var(--yazi-2); font-size: 15px; }
+.bilgi { display: grid; grid-template-columns: 1fr 1fr 1fr; margin: 16px 0; border: 1px solid var(--cizgi); border-radius: var(--k); }
+.bilgi div { padding: 10px 12px; border-right: 1px solid var(--cizgi); }
+.bilgi div:last-child { border-right: 0; }
+.bilgi small { display: block; font-size: 11.5px; color: var(--soluk); font-weight: 600; }
+.bilgi b { font-size: 15px; font-weight: 650; }
+.not { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: var(--k); background: var(--bugun-50); color: #6b3700; font-size: 14px; line-height: 1.4; margin-bottom: 16px; }
+.not .i { color: var(--bugun); margin-top: 1px; }
+
+/* Aşama adımları */
+.adim { display: flex; align-items: flex-start; margin-bottom: 18px; }
+.adim li { list-style: none; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; font-size: 12px; font-weight: 600; color: var(--soluk); text-align: center; }
+.adim li::before { content: ""; position: absolute; top: 15px; right: 50%; width: 100%; height: 2px; background: var(--cizgi); z-index: 0; }
+.adim li:first-child::before { display: none; }
+.adim li.ok::before, .adim li.su::before { background: var(--marka); }
+.adim i { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 2px solid var(--cizgi-2); position: relative; z-index: 1; color: var(--soluk); }
+.adim i .i { width: 16px; height: 16px; }
+.adim li.ok i { background: var(--marka); border-color: var(--marka); color: #fff; }
+.adim li.ok { color: var(--yazi-2); }
+.adim li.su i { border-color: var(--marka); color: var(--marka); box-shadow: 0 0 0 4px var(--marka-100); }
+.adim li.su { color: var(--marka-koyu); }
+ol.adim { padding: 0; margin-top: 4px; }
+.ilerlet { width: 100%; min-height: 58px; flex-direction: column; gap: 0; line-height: 1.2; }
+.ilerlet span { display: flex; align-items: center; gap: 8px; font-size: 16.5px; }
+.ilerlet small { font-size: 12.5px; font-weight: 500; opacity: .88; }
+.ikincil { display: flex; gap: 8px; margin-top: 10px; }
+.ikincil .dg { flex: 1; }
+
+/* Sıradaki işler */
+.bas { margin-top: 24px; margin-bottom: 8px; }
+.is { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; background: #fff; border: 1px solid var(--cizgi); border-radius: var(--k); padding: 14px 14px 14px 16px; margin-bottom: 8px; }
+.is .ad { font-weight: 650; font-size: 16px; }
+.is .alt { font-size: 13px; color: var(--soluk); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.is .dg { grid-row: 1 / span 2; grid-column: 2; }
+
+.alt-cubuk { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(3, 1fr);
+  padding: 6px 6px calc(8px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.97); border-top: 1px solid var(--cizgi); }
+.alt-cubuk a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px; font-size: 11.5px; font-weight: 600; color: var(--soluk); }
+.alt-cubuk a.aktif { color: var(--marka); }
+</style>
+</head>
+<body>
+<script src="ikonlar.js"></script>
+<div class="sayfa">
+  <header class="ust">
+    <span class="av av--e">E</span>
+    <div><h1>Merhaba Elif</h1><p>Bugün 4 işin var · <b>1’i gecikmede</b></p></div>
+  </header>
+
+  <div class="sekme" role="tablist">
+    <button class="on" role="tab" aria-selected="true">Benim işlerim · 4</button>
+    <button role="tab" aria-selected="false">Bugün bitenler · 3</button>
+  </div>
+
+  <article class="odak" aria-labelledby="odak-bas">
+    <div class="ust-satir"><span class="cip cip--gec"><svg class="i"><use href="#i-uyari"/></svg>2 gün gecikti</span><span class="no">#4817</span></div>
+    <h2 id="odak-bas">Melis &amp; Kaan</h2>
+    <p class="urun">Nişan tepsisi + 40’lı söz çikolatası</p>
+    <div class="bilgi">
+      <div><small>Etiket</small><b>ET-07</b></div>
+      <div><small>Folyo</small><b class="folyo folyo--rose" style="font-size:15px;color:var(--yazi)">Rose</b></div>
+      <div><small>Adet</small><b>40 + 1</b></div>
+    </div>
+    <div class="not"><svg class="i"><use href="#i-not"/></svg><span>Kurdele gümüş olacak. Tarih etikette yazmasın.</span></div>
+    <ol class="adim" aria-label="Aşamalar">
+      <li class="ok"><i><svg class="i"><use href="#i-tik"/></svg></i>Sipariş</li>
+      <li class="su"><i><svg class="i"><use href="#i-etiket"/></svg></i>Etiket</li>
+      <li><i><svg class="i"><use href="#i-makas"/></svg></i>Folyo</li>
+      <li><i><svg class="i"><use href="#i-hediye"/></svg></i>Montaj</li>
+      <li><i><svg class="i"><use href="#i-kutu"/></svg></i>Paket</li>
+    </ol>
+    <button class="dg dg--ana ilerlet"><span><svg class="i"><use href="#i-tik"/></svg>Etiket bitti</span><small>Sıradaki: Folyo kesim · Murat</small></button>
+    <div class="ikincil">
+      <button class="dg dg--kucuk"><svg class="i i-sm"><use href="#i-yazici"/></svg>Etiketi aç</button>
+      <button class="dg dg--kucuk"><svg class="i i-sm"><use href="#i-uyari"/></svg>Sorun bildir</button>
+    </div>
+  </article>
+
+  <div class="bas"><h2>Sıradaki</h2><span class="say">3 iş</span></div>
+  <div class="is">
+    <div class="ad">Derya &amp; Onur</div>
+    <button class="dg dg--yumusak dg--kucuk" style="min-height:44px">Başla<svg class="i i-sm"><use href="#i-ok"/></svg></button>
+    <div class="alt"><span class="cip cip--bugun">Bugün</span>Etiket · Kına kesesi 100’lü</div>
+  </div>
+  <div class="is">
+    <div class="ad">Nehir &amp; Arda</div>
+    <button class="dg dg--yumusak dg--kucuk" style="min-height:44px">Başla<svg class="i i-sm"><use href="#i-ok"/></svg></button>
+    <div class="alt"><span class="cip cip--bugun">Bugün</span>Etiket · Söz çikolatası 50’li</div>
+  </div>
+  <div class="is">
+    <div class="ad">Ece &amp; Yusuf</div>
+    <button class="dg dg--yumusak dg--kucuk" style="min-height:44px">Başla<svg class="i i-sm"><use href="#i-ok"/></svg></button>
+    <div class="alt"><span class="cip cip--yarin">Yarın</span>Etiket · Nişan tepsisi</div>
+  </div>
+</div>
+
+<nav class="alt-cubuk" aria-label="Alt menü">
+  <a class="aktif" href="#"><svg class="i"><use href="#i-siparis"/></svg>İşlerim</a>
+  <a href="#"><svg class="i"><use href="#i-tik"/></svg>Bitenler</a>
+  <a href="#"><svg class="i"><use href="#i-personel"/></svg>Profil</a>
+</nav>
+</body>
+</html>

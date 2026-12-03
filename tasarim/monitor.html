@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>Atölye monitörü · KY Home</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+/* Koyu ekran tokenları: aynı dil, uzaktan okunur ölçek */
+:root {
+  --m-zemin: #141012; --m-sutun: #1c1619; --m-kart: #262024; --m-cizgi: #382e33;
+  --m-yazi: #f7eff2; --m-soluk: #c2b5ba; /* kartta 8.4:1 */
+  --m-marka: #ec8fa8; --m-gec: #ff7a6e; --m-bugun: #f6b13c; --m-yarin: #9cc0e4; --m-tamam: #5fd09a;
+}
+html, body { height: 100%; }
+body { background: var(--m-zemin); color: var(--m-yazi); font-size: 20px; overflow: hidden; }
+.ekran { height: 100vh; display: grid; grid-template-rows: auto 1fr auto; padding: 28px 36px 0; gap: 24px; }
+
+/* Üst */
+.ust { display: flex; align-items: center; gap: 28px; }
+.marka { display: flex; align-items: center; gap: 16px; }
+.marka i { width: 56px; height: 56px; border-radius: 16px; background: var(--marka); display: grid; place-items: center; font: 700 20px/1 var(--font-baslik); font-style: normal; }
+.marka b { display: block; font-size: 30px; font-weight: 650; line-height: 1.1; }
+.marka span { font-size: 20px; color: var(--m-soluk); }
+.ozet { display: flex; gap: 14px; margin-left: 24px; }
+.oz { display: flex; align-items: center; gap: 14px; height: 64px; padding: 0 26px 0 20px; border-radius: var(--hap); background: var(--m-kart); border: 1px solid var(--m-cizgi); }
+.oz b { font: 700 34px/1 var(--font-baslik); }
+.oz span { font-size: 20px; color: var(--m-soluk); font-weight: 500; }
+.oz .i { width: 26px; height: 26px; }
+.oz--gec { background: rgba(255,122,110,.14); border-color: rgba(255,122,110,.45); } .oz--gec .i, .oz--gec b { color: var(--m-gec); }
+.oz--bugun .i, .oz--bugun b { color: var(--m-bugun); }
+.oz--tamam .i, .oz--tamam b { color: var(--m-tamam); }
+.saat { margin-left: auto; text-align: right; }
+.saat b { display: block; font: 600 64px/1 var(--font-baslik); letter-spacing: -.02em; }
+.saat span { font-size: 20px; color: var(--m-soluk); }
+
+/* Sütunlar */
+.pano { display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px; min-height: 0; }
+.sutun { background: var(--m-sutun); border-radius: 22px; padding: 18px 14px 14px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.sb { display: flex; align-items: center; gap: 12px; padding: 0 6px 6px; }
+.sb .i { width: 28px; height: 28px; color: var(--m-soluk); }
+.sb h2 { font-size: 24px; font-weight: 650; }
+.sb em { margin-left: auto; font: 700 30px/1 var(--font-baslik); font-style: normal; color: var(--m-soluk); }
+.sutun.yogun { box-shadow: inset 0 0 0 2px rgba(236,143,168,.5); }
+.sutun.yogun .sb .i, .sutun.yogun .sb em { color: var(--m-marka); }
+.sutun.hazir .sb .i, .sutun.hazir .sb em { color: var(--m-tamam); }
+
+.kart { position: relative; background: var(--m-kart); border-radius: 16px; padding: 16px 18px 16px 24px; overflow: hidden; }
+.kart::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: var(--s, #4a3f44); }
+.kart.gec { --s: var(--m-gec); background: #33201f; }
+.kart.bugun { --s: var(--m-bugun); }
+.kart.yarin { --s: var(--m-yarin); }
+.kart.hazir { --s: var(--m-tamam); }
+.kart .tarih { display: inline-flex; align-items: center; gap: 8px; font-size: 19px; font-weight: 700; letter-spacing: .02em; color: var(--s, var(--m-soluk)); }
+.kart .tarih .i { width: 20px; height: 20px; }
+.kart h3 { font-size: 28px; font-weight: 650; line-height: 1.15; margin: 8px 0 4px; }
+.kart p { font-size: 19px; color: var(--m-soluk); line-height: 1.3; }
+.kart .alt { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 18px; color: var(--m-soluk); }
+.kart .alt .av { width: 34px; height: 34px; font-size: 16px; }
+.kart .alt b { color: var(--m-yazi); font-weight: 600; }
+.kart .alt .no { margin-left: auto; font-weight: 600; color: var(--m-yazi); }
+.kart .not { display: flex; gap: 8px; align-items: center; margin-top: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(246,177,60,.14); color: var(--m-bugun); font-size: 18px; font-weight: 600; }
+.kart .not .i { width: 20px; height: 20px; }
+.kart .folyo { font-size: 18px; color: var(--m-soluk); gap: 10px; }
+.kart .folyo::before { width: 16px; height: 16px; }
+.daha { margin-top: auto; text-align: center; font-size: 19px; color: var(--m-soluk); padding: 8px; border: 1px dashed var(--m-cizgi); border-radius: 12px; }
+.bos { margin: auto 0; text-align: center; color: var(--m-soluk); font-size: 20px; }
+
+/* Alt şerit */
+.serit { display: flex; align-items: center; gap: 28px; height: 68px; margin: 0 -36px; padding: 0 36px; border-top: 1px solid var(--m-cizgi); font-size: 20px; color: var(--m-soluk); }
+.serit b { color: var(--m-yazi); font-weight: 600; }
+.serit .canli { display: inline-flex; align-items: center; gap: 10px; color: var(--m-tamam); font-weight: 600; }
+.serit .canli::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--m-tamam); box-shadow: 0 0 0 4px rgba(95,208,154,.2); }
+.serit .sag { margin-left: auto; }
+</style>
+</head>
+<body>
+<script src="ikonlar.js"></script>
+<div class="ekran">
+  <header class="ust">
+    <div class="marka"><i>KY</i><div><b>Atölye</b><span>Perşembe, 3 Aralık</span></div></div>
+    <div class="ozet">
+      <div class="oz oz--gec"><svg class="i"><use href="#i-uyari"/></svg><b>3</b><span>gecikmede</span></div>
+      <div class="oz oz--bugun"><svg class="i"><use href="#i-saat"/></svg><b>5</b><span>bugün teslim</span></div>
+      <div class="oz oz--tamam"><svg class="i"><use href="#i-kargo"/></svg><b>4</b><span>kargoya hazır · kurye 16:30</span></div>
+    </div>
+    <div class="saat"><b>14:32</b><span>son güncelleme 14:31</span></div>
+  </header>
+
+  <main class="pano">
+    <section class="sutun">
+      <div class="sb"><svg class="i"><use href="#i-sira"/></svg><h2>Sırada</h2><em>9</em></div>
+      <article class="kart bugun"><span class="tarih"><svg class="i"><use href="#i-saat"/></svg>BUGÜN</span><h3>Nehir &amp; Arda</h3><p>Söz çikolatası 50’li</p><div class="alt"><span class="folyo folyo--altin">Altın</span><span class="no">#4838</span></div></article>
+      <article class="kart yarin"><span class="tarih">YARIN</span><h3>Ece &amp; Yusuf</h3><p>Nişan tepsisi</p><div class="alt"><span class="folyo folyo--gumus">Gümüş</span><span class="no">#4839</span></div></article>
+      <article class="kart"><span class="tarih">6 ARALIK</span><h3>Damla &amp; Serkan</h3><p>Kına kesesi 100’lü</p><div class="alt"><span class="folyo folyo--rose">Rose</span><span class="no">#4840</span></div></article>
+      <div class="daha">+6 sipariş daha</div>
+    </section>
+
+    <section class="sutun yogun">
+      <div class="sb"><svg class="i"><use href="#i-etiket"/></svg><h2>Etiket &amp; baskı</h2><em>7</em></div>
+      <article class="kart gec"><span class="tarih"><svg class="i"><use href="#i-uyari"/></svg>2 GÜN GECİKTİ</span><h3>Melis &amp; Kaan</h3><p>Nişan tepsisi + 40’lı</p>
+        <div class="not"><svg class="i"><use href="#i-not"/></svg>Kurdele gümüş olacak</div>
+        <div class="alt"><span class="av av--e">E</span><b>Elif</b><span class="no">#4817</span></div></article>
+      <article class="kart bugun"><span class="tarih"><svg class="i"><use href="#i-saat"/></svg>BUGÜN</span><h3>Derya &amp; Onur</h3><p>Kına kesesi 100’lü</p><div class="alt"><span class="av av--e">E</span><b>Elif</b><span class="no">#4824</span></div></article>
+      <article class="kart bugun"><span class="tarih"><svg class="i"><use href="#i-saat"/></svg>BUGÜN</span><h3>Zeynep &amp; Emre</h3><p>Söz çikolatası 60’lı</p><div class="alt"><span class="av av--m">M</span><b>Murat</b><span class="no">#4832</span></div></article>
+      <div class="daha">+4 sipariş daha</div>
+    </section>
+
+    <section class="sutun">
+      <div class="sb"><svg class="i"><use href="#i-makas"/></svg><h2>Folyo kesim</h2><em>5</em></div>
+      <article class="kart gec"><span class="tarih"><svg class="i"><use href="#i-uyari"/></svg>1 GÜN GECİKTİ</span><h3>Gizem &amp; Tolga</h3><p>Kına kesesi 50’li</p><div class="alt"><span class="av av--m">M</span><b>Murat</b><span class="no">#4812</span></div></article>
+      <article class="kart yarin"><span class="tarih">YARIN</span><h3>İrem &amp; Can</h3><p>Lokum kutusu 50’li</p><div class="alt"><span class="av av--m">M</span><b>Murat</b><span class="no">#4836</span></div></article>
+      <article class="kart"><span class="tarih">8 ARALIK</span><h3>Büşra &amp; Furkan</h3><p>Nikah şekeri 80’li</p><div class="alt"><span class="av av--s">S</span><b>Sevgi</b><span class="no">#4841</span></div></article>
+      <div class="daha">+2 sipariş daha</div>
+    </section>
+
+    <section class="sutun">
+      <div class="sb"><svg class="i"><use href="#i-hediye"/></svg><h2>Montaj</h2><em>6</em></div>
+      <article class="kart bugun"><span class="tarih"><svg class="i"><use href="#i-saat"/></svg>BUGÜN</span><h3>Sude &amp; Berk</h3><p>Lokum kutusu 30’lu</p><div class="alt"><span class="av av--h">H</span><b>Hatice</b><span class="no">#4830</span></div></article>
+      <article class="kart yarin"><span class="tarih">YARIN</span><h3>Pelin &amp; Oğuz</h3><p>Söz kurdelesi 200’lü</p>
+        <div class="not"><svg class="i"><use href="#i-not"/></svg>İsimler el yazısı fontla</div>
+        <div class="alt"><span class="av av--h">H</span><b>Hatice</b><span class="no">#4833</span></div></article>
+      <article class="kart"><span class="tarih">7 ARALIK</span><h3>Aslı &amp; Kerem</h3><p>Nişan tepsisi</p><div class="alt"><span class="av av--s">S</span><b>Sevgi</b><span class="no">#4835</span></div></article>
+      <div class="daha">+3 sipariş daha</div>
+    </section>
+
+    <section class="sutun">
+      <div class="sb"><svg class="i"><use href="#i-kutu"/></svg><h2>Paketleme</h2><em>3</em></div>
+      <article class="kart gec"><span class="tarih"><svg class="i"><use href="#i-uyari"/></svg>1 GÜN GECİKTİ</span><h3>Ayşe &amp; Burak</h3><p>Söz çikolatası 40’lı</p><div class="alt"><span class="av av--h">H</span><b>Hatice</b><span class="no">#4809</span></div></article>
+      <article class="kart bugun"><span class="tarih"><svg class="i"><use href="#i-saat"/></svg>BUGÜN</span><h3>Selin &amp; Okan</h3><p>Nikah şekeri 50’li</p><div class="alt"><span class="av av--s">S</span><b>Sevgi</b><span class="no">#4826</span></div></article>
+      <article class="kart"><span class="tarih">5 ARALIK</span><h3>Hazal &amp; Cem</h3><p>Kına kesesi 30’lu</p><div class="alt"><span class="av av--s">S</span><b>Sevgi</b><span class="no">#4831</span></div></article>
+    </section>
+
+    <section class="sutun hazir">
+      <div class="sb"><svg class="i"><use href="#i-kargo"/></svg><h2>Kargoya hazır</h2><em>4</em></div>
+      <article class="kart hazir"><span class="tarih"><svg class="i"><use href="#i-tik"/></svg>BUGÜN ÇIKACAK</span><h3>Elif &amp; Mert</h3><p>Söz kurdelesi + tepsi</p><div class="alt">Yurtiçi<span class="no">#4828</span></div></article>
+      <article class="kart hazir"><span class="tarih"><svg class="i"><use href="#i-tik"/></svg>BUGÜN ÇIKACAK</span><h3>Merve &amp; Ali</h3><p>Söz çikolatası 80’li</p><div class="alt">Aras<span class="no">#4822</span></div></article>
+      <article class="kart hazir"><span class="tarih"><svg class="i"><use href="#i-tik"/></svg>BUGÜN ÇIKACAK</span><h3>Tuğçe &amp; Efe</h3><p>Lokum kutusu 40’lı</p><div class="alt">Trendyol Express<span class="no">#4819</span></div></article>
+      <div class="daha">+1 sipariş daha</div>
+    </section>
+  </main>
+
+  <footer class="serit">
+    <span class="canli">Canlı</span>
+    <span><b>Hatice</b> · #4809 paketlemeye geçti · 2 dk önce</span>
+    <span><b>Murat</b> · #4836 folyo kesime aldı · 6 dk önce</span>
+    <span class="sag">Bugün tamamlanan <b>11</b> · Bu hafta <b>64</b></span>
+  </footer>
+</div>
+</body>
+</html>

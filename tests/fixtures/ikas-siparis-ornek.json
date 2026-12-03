@@ -1,0 +1,99 @@
+{
+  "data": {
+    "listOrder": {
+      "count": 3,
+      "hasNext": false,
+      "data": [
+        {
+          "id": "00000000-aaaa-4000-8000-000000000001",
+          "orderNumber": "TEST1001",
+          "note": "Hediye paketi lütfen.",
+          "orderedAt": 1796200000000,
+          "updatedAt": 1796200500000,
+          "cancelledAt": null,
+          "status": "CREATED",
+          "customer": { "firstName": "Deneme", "lastName": "Müşteri", "fullName": "Deneme Müşteri", "phone": "+905000000001" },
+          "shippingAddress": { "firstName": "Deneme", "lastName": "Alıcı", "addressLine1": "Örnek Mah. Deneme Sk. No:1", "addressLine2": "Daire 2", "city": { "code": "34", "id": "c1", "name": "İstanbul" }, "district": { "id": "d1", "name": "Kadıköy" }, "postalCode": "34000", "phone": "+905000000002" },
+          "orderLineItems": [
+            {
+              "id": "00000000-bbbb-4000-8000-000000000011",
+              "quantity": 1,
+              "status": "CREATED",
+              "variant": { "id": "v-1", "productId": "p-cicek-2li", "name": "Çiçek Çikolata 2'li Set", "sku": "CC-2LI" },
+              "options": [
+                { "name": "Konsept Rengi", "productOptionId": "o1", "type": "CHOICE", "values": [ { "name": "Gold", "value": "Gold" } ] },
+                { "name": "Gelin İsmi", "productOptionId": "o2", "type": "TEXT", "values": [ { "name": "Elif", "value": "elif" } ] },
+                { "name": "Damat İsmi", "productOptionId": "o3", "type": "TEXT", "values": [ { "name": "Kaan", "value": "KAAN" } ] },
+                { "name": "Tarih", "productOptionId": "o4", "type": "TEXT", "values": [ { "name": "20.12.2026", "value": "20.12.2026" } ] },
+                { "name": "Çikolata Etiketi Seç", "productOptionId": "o5", "type": "CHOICE", "values": [ { "name": "Evet", "value": "Evet" } ] },
+                { "name": "Çikolata Etiketi", "productOptionId": "o6", "type": "TEXT", "values": [ { "name": "KY-06", "value": "KY-06" } ] },
+                { "name": "Çikolata Sunumluğu Seçimi", "productOptionId": "o7", "type": "CHOICE", "values": [ { "name": "Kalpli Sunumluk", "value": "Kalpli Sunumluk" } ] },
+                { "name": "Sunumluk Modeli", "productOptionId": "o8", "type": "CHOICE", "values": [ { "name": "Model 3", "value": "Model 3" } ] },
+                { "name": "Ekstra Çikolata", "productOptionId": "o9", "type": "CHOICE", "values": [ { "name": "6 adet", "value": "6 adet" } ] },
+                { "name": "Sipariş Hakkında Detaylar", "productOptionId": "o10", "type": "TEXT", "values": [ { "name": "x", "value": "Kurdele bordo olsun." } ] }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "00000000-aaaa-4000-8000-000000000002",
+          "orderNumber": "TEST1002",
+          "note": null,
+          "orderedAt": 1796210000000,
+          "updatedAt": 1796210500000,
+          "cancelledAt": null,
+          "status": "CREATED",
+          "customer": { "firstName": "Ornek", "lastName": "Kisi", "fullName": "Ornek Kisi", "phone": "+905000000003" },
+          "shippingAddress": { "firstName": "Ornek", "lastName": "Kisi", "addressLine1": "Test Cad. No:5", "addressLine2": "", "city": { "code": "06", "id": "c2", "name": "Ankara" }, "district": { "id": "d2", "name": "Çankaya" }, "postalCode": "06000", "phone": "+905000000003" },
+          "orderLineItems": [
+            {
+              "id": "00000000-bbbb-4000-8000-000000000021",
+              "quantity": 2,
+              "status": "CREATED",
+              "variant": { "id": "v-2", "productId": "p-tepsi", "name": "Söz Tepsisi", "sku": "TEPSI-1" },
+              "options": [
+                { "name": "Konsept Rengi", "productOptionId": "o1", "type": "CHOICE", "values": [ { "name": "Gümüş", "value": "Gümüş" } ] },
+                { "name": "Gelin İsmi", "productOptionId": "o2", "type": "TEXT", "values": [ { "name": "Ece", "value": "Ece" } ] },
+                { "name": "Damat İsmi", "productOptionId": "o3", "type": "TEXT", "values": [ { "name": "Tuna", "value": "Tuna" } ] },
+                { "name": "Tarih", "productOptionId": "o4", "type": "TEXT", "values": [ { "name": "05.12.2026", "value": "05.12.2026" } ] },
+                { "name": "Çikolata Etiketi Seç", "productOptionId": "o5", "type": "CHOICE", "values": [ { "name": "Hayır", "value": "Hayır" } ] }
+              ]
+            },
+            {
+              "id": "00000000-bbbb-4000-8000-000000000022",
+              "quantity": 1,
+              "status": "CREATED",
+              "variant": { "id": "v-3", "productId": "p-kart", "name": "Teşekkür Kartı", "sku": "KART-1" },
+              "options": []
+            }
+          ]
+        },
+        {
+          "id": "00000000-aaaa-4000-8000-000000000003",
+          "orderNumber": "TEST1003",
+          "note": null,
+          "orderedAt": 1796220000000,
+          "updatedAt": 1796230000000,
+          "cancelledAt": 1796230000000,
+          "cancelReason": "Müşteri vazgeçti",
+          "status": "CANCELLED",
+          "customer": { "firstName": "Iptal", "lastName": "Deneme", "fullName": "Iptal Deneme", "phone": "+905000000004" },
+          "shippingAddress": { "firstName": "Iptal", "lastName": "Deneme", "addressLine1": "Sahte Sk. No:9", "addressLine2": "", "city": { "code": "35", "id": "c3", "name": "İzmir" }, "district": { "id": "d3", "name": "Bornova" }, "postalCode": "35000", "phone": "+905000000004" },
+          "orderLineItems": [
+            {
+              "id": "00000000-bbbb-4000-8000-000000000031",
+              "quantity": 1,
+              "status": "CANCELLED",
+              "variant": { "id": "v-1", "productId": "p-cicek-2li", "name": "Çiçek Çikolata 2'li Set", "sku": "CC-2LI" },
+              "options": [
+                { "name": "Gelin İsmi", "productOptionId": "o2", "type": "TEXT", "values": [ { "name": "Pelin", "value": "Pelin" } ] },
+                { "name": "Damat İsmi", "productOptionId": "o3", "type": "TEXT", "values": [ { "name": "Deniz", "value": "Deniz" } ] },
+                { "name": "Tarih", "productOptionId": "o4", "type": "TEXT", "values": [ { "name": "01.02.2027", "value": "01.02.2027" } ] }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

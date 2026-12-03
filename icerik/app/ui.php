@@ -56,6 +56,7 @@ function ky_ui_menu(): array {
     ['id' => 'odeme', 'ad' => 'Ödemeler', 'ikon' => 'odeme', 'href' => $ac('odeme-takvimi')],
     ['id' => 'urun', 'ad' => 'Ürün & İçerik', 'ikon' => 'urun', 'href' => $ac('ikas'), 'alt' => [
       ['k' => 'ikas', 'ad' => 'ikas'],
+      ['k' => 'ikas-siparis', 'ad' => 'ikas siparişleri', 'href' => ky_app_url('ikas.php')],
       ['k' => 'trendyol', 'ad' => 'Trendyol'],
       ['k' => 'pinterest', 'ad' => 'Pinterest'],
       ['k' => 'blog', 'ad' => 'Blog'],
@@ -109,7 +110,7 @@ function ky_ui_baslat(string $baslik, string $aktif, array $opt = []): void {
 <?php if (!empty($m['alt'])): ?>
   <div class="alt-men">
 <?php foreach ($m['alt'] as $a): ?>
-    <a href="<?= ky_e(ky_app_url('ac.php?m=' . $a['k'])) ?>"<?= $altAktif === $a['k'] ? ' class="on"' : '' ?>><?= ky_e($a['ad']) ?><?php if (!empty($a['not'])): ?><span class="not"><?= ky_e($a['not']) ?></span><?php endif; ?></a>
+    <a href="<?= ky_e($a['href'] ?? ky_app_url('ac.php?m=' . $a['k'])) ?>"<?= $altAktif === $a['k'] ? ' class="on"' : '' ?>><?= ky_e($a['ad']) ?><?php if (!empty($a['not'])): ?><span class="not"><?= ky_e($a['not']) ?></span><?php endif; ?></a>
 <?php endforeach; ?>
   </div>
 <?php endif; endforeach; ?>
@@ -146,7 +147,7 @@ function ky_ui_bitir(string $aktif = ''): void {
 <?php foreach (ky_ui_menu() as $m): ?>
     <a class="men" href="<?= ky_e($m['href']) ?>"><?= ky_ui_ikon($m['ikon']) ?><?= ky_e($m['ad']) ?></a>
 <?php foreach ($m['alt'] ?? [] as $a): ?>
-    <a class="men men--alt" href="<?= ky_e(ky_app_url('ac.php?m=' . $a['k'])) ?>"><?= ky_e($a['ad']) ?><?php if (!empty($a['not'])): ?><span class="not"><?= ky_e($a['not']) ?></span><?php endif; ?></a>
+    <a class="men men--alt" href="<?= ky_e($a['href'] ?? ky_app_url('ac.php?m=' . $a['k'])) ?>"><?= ky_e($a['ad']) ?><?php if (!empty($a['not'])): ?><span class="not"><?= ky_e($a['not']) ?></span><?php endif; ?></a>
 <?php endforeach; endforeach; ?>
     <a class="men" href="<?= ky_e(ky_app_url('logout.php')) ?>"><?= ky_ui_ikon('cikis') ?>Çıkış</a>
   </div>

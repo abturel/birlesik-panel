@@ -67,7 +67,7 @@ function ky_ana_veri(): array {
   }
 
   $sql = "SELECT s.id, s.siparis_no, s.musteri_adi, s.urun_tipi, s.detaylar, s.uyari_notu, s.durum_id, s.adimlar,
-                 s.atanan_kullanici_id, s.adim_kullanici, s.adim_tarih, s.oncelik, s.etkinlik_tarihi, s.manuel_sira, s.olusturma, s.metal_renk, s.beklemede, s.web_siparis_no, s.whatsapp_raw,
+                 s.atanan_kullanici_id, s.adim_kullanici, s.adim_tarih, s.oncelik, s.etkinlik_tarihi, s.manuel_sira, s.olusturma, s.metal_renk, s.beklemede, s.web_siparis_no, s.whatsapp_raw, s.etiket_kodu,
                  d.ad AS durum_ad, u.ad_soyad AS atanan, es.kod AS sablon_kod,
                  EXISTS(SELECT 1 FROM siparis_isaretleri i WHERE i.siparis_id = s.id AND i.anahtar = 'folyo_basildi' AND i.deger = '1') AS folyo,
                  EXISTS(SELECT 1 FROM siparis_isaretleri i WHERE i.siparis_id = s.id AND i.anahtar = 'etiket_basildi' AND i.deger = '1') AS etiket,
@@ -105,7 +105,7 @@ function ky_ana_veri(): array {
     elseif ($bekle) $asamaAd = 'Beklemede';
     elseif ($biten === 0) $asamaAd = 'Sırada';
     else $asamaAd = $siradaki !== '' ? $siradaki : 'Üretimde';
-    $kod = preg_match('/^ET-\d{1,3}$/i', (string)$r['sablon_kod']) ? strtoupper($r['sablon_kod']) : '';
+    $kod = preg_match('/^ET-\d{1,3}$/i', (string)$r['sablon_kod']) ? strtoupper($r['sablon_kod']) : (preg_match('/^ET-\d{1,3}$/', (string)$r['etiket_kodu']) ? (string)$r['etiket_kodu'] : ''); // etiket_kodu: ikas aktarimi
     $sip[] = [
       'id' => (int)$r['id'], 'no' => (string)$r['siparis_no'], 'cift' => $ay['cift'], 'musteri' => (string)$r['musteri_adi'],
       'urun' => (string)$r['urun_tipi'], 'uyari' => trim((string)$r['uyari_notu']), 'tarih' => $tarih, 'fark' => $fark,

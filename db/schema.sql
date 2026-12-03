@@ -1,4 +1,4 @@
--- Birlesik semasi (yalniz yapi). bin/schema-dump.php ile uretilir; elle degistirme, migration ekle.
+-- Birlesik semasi (yalniz yapi). bin/sema-dok.php ile uretilir; elle degistirme, migration ekle.
 -- Bos veritabanina: php bin/migrate.php --schema
 
 SET NAMES utf8mb4;
@@ -324,6 +324,64 @@ CREATE TABLE IF NOT EXISTS `gunluk_istatistik` (
   `guncelleme` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `tarih` (`tarih`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `ikas_alan_esleme` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `secenek_adi` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `alan` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `etiket` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_ikas_alan_secenek` (`secenek_adi`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `ikas_ayar` (
+  `anahtar` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `deger` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  `guncelleme` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`anahtar`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `ikas_siparis_ham` (
+  `ikas_order_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `cekildi` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`ikas_order_id`),
+  KEY `idx_ikas_ham_cekildi` (`cekildi`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `ikas_siparis_satir` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `ikas_order_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `ikas_line_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `siparis_id` int DEFAULT NULL,
+  `siparis_no_ikas` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `urun_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `urun_sku` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `urun_ad` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `eslesti` tinyint(1) NOT NULL DEFAULT '0',
+  `uretim_gerekir` tinyint(1) NOT NULL DEFAULT '1',
+  `iptal` tinyint(1) NOT NULL DEFAULT '0',
+  `son_degerler` json DEFAULT NULL,
+  `ikas_guncelleme` datetime DEFAULT NULL,
+  `ilk_cekim` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `son_cekim` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_ikas_satir` (`ikas_order_id`,`ikas_line_id`),
+  KEY `idx_ikas_satir_siparis` (`siparis_id`),
+  KEY `idx_ikas_satir_eslesti` (`eslesti`),
+  CONSTRAINT `fk_ikas_satir_siparis` FOREIGN KEY (`siparis_id`) REFERENCES `siparisler` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `ikas_urun_esleme` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `tip` enum('urun_id','sku','ad') CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL DEFAULT 'ad',
+  `desen` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `urun_sablon_id` int DEFAULT NULL,
+  `uretim_gerekir` tinyint(1) NOT NULL DEFAULT '1',
+  `sira` int NOT NULL DEFAULT '10',
+  PRIMARY KEY (`id`),
+  KEY `idx_ikas_urun_esleme_sira` (`sira`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
 
 CREATE TABLE IF NOT EXISTS `knowledge_chunks` (
@@ -714,6 +772,7 @@ CREATE TABLE IF NOT EXISTS `siparisler` (
   `kargo_akis` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
   `etiket_sablon_id` int DEFAULT NULL,
   `manuel_sira` int DEFAULT NULL,
+  `etiket_kodu` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `siparis_no` (`siparis_no`),
   KEY `durum_id` (`durum_id`),

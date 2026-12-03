@@ -1,7 +1,7 @@
 <?php
 /**
  * Calisan veritabaninin yapisini (veri yok) db/schema.sql'e yazar.
- *   php bin/schema-dump.php [veritabani]   (varsayilan: icerik/app/config.php DB_NAME)
+ *   php bin/sema-dok.php [veritabani]   (varsayilan: icerik/app/config.php DB_NAME)
  * Her tablo CREATE TABLE IF NOT EXISTS olur, AUTO_INCREMENT sayaci atilir.
  * schema_migrations hariç (migrate.php kendisi olusturur).
  */
@@ -12,7 +12,7 @@ $name = $argv[1] ?? DB_NAME;
 $pdo = new PDO('mysql:host=' . DB_HOST . ';dbname=' . $name . ';charset=utf8mb4', DB_USER, DB_PASS, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
 $tablolar = array_map(fn($r) => array_values($r)[0], $pdo->query("SHOW FULL TABLES WHERE Table_type='BASE TABLE'")->fetchAll());
 sort($tablolar);
-$out = "-- Birlesik semasi (yalniz yapi). bin/schema-dump.php ile uretilir; elle degistirme, migration ekle.\n"
+$out = "-- Birlesik semasi (yalniz yapi). bin/sema-dok.php ile uretilir; elle degistirme, migration ekle.\n"
      . "-- Bos veritabanina: php bin/migrate.php --schema\n\nSET NAMES utf8mb4;\n\n";
 foreach ($tablolar as $t) {
     if ($t === 'schema_migrations') continue;

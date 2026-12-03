@@ -100,3 +100,56 @@ function ky_siparis_sirala(array $liste): array {
   usort($aktif, $cmp); usort($bekle, $cmp);
   return ['aktif' => $aktif, 'beklemede' => $bekle];
 }
+
+/* === KY HOME: Sipariş isim standardı ===
+   Sıralama değiştirilmez: ilk taraf kız ismi kabul edilir.
+   Yazım standardı: Cansu & Ahmet Burak */
+function ky_tr_lower($s) {
+    $s = strtr((string)$s, ['İ'=>'i','I'=>'ı','Ğ'=>'ğ','Ü'=>'ü','Ş'=>'ş','Ö'=>'ö','Ç'=>'ç']);
+    return mb_strtolower($s, 'UTF-8');
+}
+function ky_tr_upper_char($ch) {
+    $map = ['i'=>'İ','ı'=>'I','ğ'=>'Ğ','ü'=>'Ü','ş'=>'Ş','ö'=>'Ö','ç'=>'Ç'];
+    return $map[$ch] ?? mb_strtoupper($ch, 'UTF-8');
+}
+function ky_ad_title_case($ad) {
+    $ad = trim(preg_replace('/\s+/u', ' ', str_replace('_', ' ', (string)$ad)));
+    if ($ad === '') return '';
+    $ad = ky_tr_lower($ad);
+    return preg_replace_callback('/(^|[\s\-\x{2019}\'])([a-zğüşıöç])/u', function($m) {
+        return $m[1] . ky_tr_upper_char($m[2]);
+    }, $ad);
+}
+function ky_cift_isim_standardize($cift) {
+    $cift = trim(preg_replace('/\s+/u', ' ', (string)$cift));
+    if ($cift === '') return '';
+    $cift = preg_replace('/\s*[+&|]\s*/u', ' & ', $cift);
+    $cift = preg_replace('/\s+ve\s+/iu', ' & ', $cift);
+    $parts = array_values(array_filter(array_map('trim', explode(' & ', $cift)), 'strlen'));
+    if (count($parts) >= 2) {
+        $sol = ky_ad_title_case(array_shift($parts));
+        $sag = ky_ad_title_case(implode(' ', $parts));
+        return trim($sol . ' & ' . $sag);
+    }
+    $words = preg_split('/\s+/u', $cift, -1, PREG_SPLIT_NO_EMPTY);
+    $n = count($words);
+    if ($n === 2) return ky_ad_title_case($words[0]) . ' & ' . ky_ad_title_case($words[1]);
+    if ($n === 3) return ky_ad_title_case($words[0]) . ' & ' . ky_ad_title_case($words[1] . ' ' . $words[2]);
+    if ($n >= 4) {
+        $mid = (int)ceil($n / 2);
+        return ky_ad_title_case(implode(' ', array_slice($words,0,$mid))) . ' & ' . ky_ad_title_case(implode(' ', array_slice($words,$mid)));
+    }
+    return ky_ad_title_case($cift);
+}
+function ky_detay_standardize($detay) {
+    $detay = trim(preg_replace('/\s+/u', ' ', (string)$detay));
+    if ($detay === '') return '';
+    $tarih = '';
+    $kalan = $detay;
+    if (preg_match('/(\d{1,2}[.\-\/]\d{1,2}[.\-\/]\d{2,4})\s*$/u', $kalan, $m, PREG_OFFSET_CAPTURE)) {
+        $tarih = str_replace(['/', '-'], '.', $m[1][0]);
+        $kalan = trim(preg_replace('/[,\-–]+$/u', '', substr($kalan, 0, $m[1][1])));
+    }
+    $cift = ky_cift_isim_standardize($kalan);
+    return trim($cift . ($tarih ? ' ' . $tarih : ''));
+}

@@ -17,4 +17,10 @@ define('UPLOAD_BASE_URL', ''); // örn: https://panel.kyhome.com.tr/uploads/prod
 
 // AI anahtarlarını veritabanında şifrelemek için kullanılır. Kurulumdan sonra rastgele ve uzun bir değer yap.
 define('APP_SECRET', 'UZUN_RASTGELE_DEGER_32+');
+// ikas Admin API (yalniz OKUMA). ikas panelinde ozel uygulama (private app) olusturun; kapsam: read_orders.
+// IKAS_STORE: magaza adi (xxx.myikas.com icindeki xxx). Bos = ikas aktarimi kapali.
+define('IKAS_STORE', '');
+define('IKAS_CLIENT_ID', '');
+define('IKAS_CLIENT_SECRET', '');
+
 ?>

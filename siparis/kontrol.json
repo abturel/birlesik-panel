@@ -1,6 +1,0 @@
-{
-  "tarih": "2026-05-02",
-  "islem": "WhatsApp hızlı sipariş tarih tekrar fix final",
-  "degisen_dosyalar": ["index.php"],
-  "aciklama": "Çift bilgisi içinde tarih varsa tarih isimden temizlenir; Forma Aktar sadece tek tarih yazar. Bozuk regex kaynaklı çift tarih sorunu düzeltildi."
-}

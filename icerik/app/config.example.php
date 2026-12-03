@@ -1,0 +1,20 @@
+<?php
+/* KY Home birleşik uygulama ayarları. Kurulum: DB oluştur, php bin/migrate.php --schema, config.example.php dosyasını kopyala. */
+
+define('APP_NAME', 'KY Home OS');
+// Giriş artık veritabanındaki `kullanicilar` tablosundan (ADMIN_* sabitleri kullanılmaz).
+define('SESSION_NAME', 'KYSESS');
+define('SESSION_LIFETIME', 43200); // 12 saat
+define('APP_BASE_URL', ''); // boş = otomatik (örn. /birlesik/icerik)
+
+define('DB_HOST', 'localhost');
+define('DB_NAME', 'veritabani_adi');
+define('DB_USER', 'kullanici');
+define('DB_PASS', 'sifre');
+define('DB_CHARSET', 'utf8mb4');
+
+define('UPLOAD_BASE_URL', ''); // örn: https://panel.kyhome.com.tr/uploads/product-images/
+
+// AI anahtarlarını veritabanında şifrelemek için kullanılır. Kurulumdan sonra rastgele ve uzun bir değer yap.
+define('APP_SECRET', 'UZUN_RASTGELE_DEGER_32+');
+?>

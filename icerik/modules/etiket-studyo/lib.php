@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__.'/../../app/auth.php';require_once __DIR__.'/../../app/db.php';require_once __DIR__.'/domain.php';
-function es_login(): void {if(!is_logged_in()){http_response_code(401);exit('Ana panelden giriş yapın.');}}
+function es_login(): void {if(!is_logged_in()){http_response_code(ky_logged_in()?403:401);exit('Ana panelden giriş yapın.');}}
 function es_out(array $data,int $status=200): void {http_response_code($status);header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode($data,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;}
 function es_dir(): string {return dirname(__DIR__,2).'/storage/etiket-studyo';}
 function es_ready(): bool {try{foreach(['ky_label_assets','ky_label_templates','ky_label_projects'] as $table)db()->query("SELECT 1 FROM $table LIMIT 0");db()->query('SELECT client_key FROM ky_label_projects LIMIT 0');return true;}catch(Throwable $e){return false;}}

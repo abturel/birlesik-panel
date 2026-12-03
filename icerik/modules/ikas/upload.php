@@ -3,7 +3,7 @@
 // Bu dosyayı HTML dosyasının yanına koyun. Resimler /uploads/ikas-products/ klasörüne kaydedilir.
 require __DIR__ . '/../../app/auth.php';
 header('Content-Type: application/json; charset=utf-8');
-if (!is_logged_in()) { http_response_code(401); echo json_encode(['error' => 'Oturum gerekli.']); exit; }
+if (!is_logged_in()) { http_response_code(ky_logged_in()?403:401); echo json_encode(['error' => 'Oturum gerekli.']); exit; }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(405); echo json_encode(['error' => 'Yalnız POST.']); exit; }
 
 $uploadDir = __DIR__ . '/uploads/ikas-products/';

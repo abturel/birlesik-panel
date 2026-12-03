@@ -1,0 +1,759 @@
+-- Birlesik semasi (yalniz yapi). bin/schema-dump.php ile uretilir; elle degistirme, migration ekle.
+-- Bos veritabanina: php bin/migrate.php --schema
+
+SET NAMES utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `admin_todo` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `gorev` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `ekleyen_kullanici` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `durum` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL DEFAULT 'bekliyor',
+  `olusturma_tarihi` datetime DEFAULT CURRENT_TIMESTAMP,
+  `tamamlanma_tarihi` datetime DEFAULT NULL,
+  `status` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT 'bekliyor',
+  `acil` tinyint(1) DEFAULT '0',
+  `sabit` tinyint(1) NOT NULL DEFAULT '0',
+  `pinned` tinyint(1) DEFAULT '0',
+  PRIMARY KEY (`id`),
+  KEY `idx_admin_todo_tarih` (`olusturma_tarihi`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `ai_logs` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `task_key` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `provider_slug` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `model_name` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `module` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ok',
+  `error_message` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `input_chars` int DEFAULT '0',
+  `output_chars` int DEFAULT '0',
+  `response_ms` int DEFAULT '0',
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `ai_memory` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `scope` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'global',
+  `title` varchar(180) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `content` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `tags` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `sort_order` int NOT NULL DEFAULT '100',
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_scope_title` (`scope`,`title`),
+  KEY `idx_scope_active` (`scope`,`is_active`,`sort_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `ai_prompt_versions` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `task_key` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `snapshot_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_by` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_task_key` (`task_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `ai_providers` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `slug` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `title` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `provider_type` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'openai_compatible',
+  `base_url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `endpoint_path` varchar(300) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `api_key_enc` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `auth_header` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'Authorization',
+  `auth_prefix` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'Bearer',
+  `request_template` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `response_path` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `settings_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `slug` (`slug`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `ai_tasks` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `task_key` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `title` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `task_type` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'text',
+  `provider_slug` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `model_name` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `fallback_provider_slug` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `fallback_model_name` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `system_prompt` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `user_template` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `temperature` decimal(3,2) DEFAULT '0.40',
+  `max_tokens` int DEFAULT '1200',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `task_key` (`task_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `app_files` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `module` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `file_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `file_path` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `public_url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `mime_type` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `size_bytes` bigint unsigned DEFAULT '0',
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `app_modules` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `slug` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `title` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `group_name` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Yeni Modüller',
+  `icon` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 0xF09FA7A9,
+  `entry_path` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `version` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT '1.0.0',
+  `is_active` tinyint(1) NOT NULL DEFAULT '0',
+  `sort_order` int NOT NULL DEFAULT '999',
+  `is_core` tinyint(1) NOT NULL DEFAULT '0',
+  `manifest_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `slug` (`slug`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `app_state` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `module` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `item_key` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `data_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_module_key` (`module`,`item_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `backup_logs` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `file_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `file_size` bigint unsigned DEFAULT '0',
+  `options_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `created_by` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `bildirimler` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `tip` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT 'bilgi',
+  `mesaj` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  `siparis_id` int DEFAULT NULL,
+  `siparis_no` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `olusturan` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `tarih` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_tarih` (`tarih`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `durumlar` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `ad` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `renk` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT '#888',
+  `ikon` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT '⚪',
+  `listeden_dus` tinyint(1) DEFAULT '0',
+  `sira` int DEFAULT '0',
+  `aktif` tinyint(1) DEFAULT '1',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `duyurular` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `baslik` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `icerik` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `popup_sure` int DEFAULT '8',
+  `aktif` tinyint(1) DEFAULT '1',
+  `olusturan` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `olusturma` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `emanet_cariler` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `cari_adi` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `ekleyen_kullanici` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `olusturma_tarihi` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_emanet_cari_adi` (`cari_adi`),
+  KEY `idx_emanet_cari_adi` (`cari_adi`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `emanetler` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `islem_tipi` enum('verdik','aldik') CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL DEFAULT 'verdik',
+  `cari_id` int DEFAULT NULL,
+  `cari_dukkan` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `malzeme` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `kisi_adi` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `ekleyen_kullanici` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `durum` enum('acik','kapandi') CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL DEFAULT 'acik',
+  `olusturma_tarihi` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `kapanma_tarihi` datetime DEFAULT NULL,
+  `kapatan_kullanici` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_emanet_durum` (`durum`),
+  KEY `idx_emanet_tarih` (`olusturma_tarihi`),
+  KEY `idx_emanet_cari_id` (`cari_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `etiket_sablonlari` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `kod` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `ad` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `aciklama` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  `aktif` tinyint(1) NOT NULL DEFAULT '1',
+  `genislik` int NOT NULL DEFAULT '437',
+  `yukseklik` int NOT NULL DEFAULT '437',
+  `arka_plan_gold` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `arka_plan_silver` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `font_dosya` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `font_bold` tinyint(1) NOT NULL DEFAULT '0',
+  `yazi_rengi_gold` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL DEFAULT '#111111',
+  `yazi_rengi_silver` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL DEFAULT '#111111',
+  `ayarlar` json DEFAULT NULL,
+  `sira` int NOT NULL DEFAULT '99',
+  `olusturma` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `guncelleme` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `layout_mode` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL DEFAULT 'inline',
+  `show_date` tinyint(1) NOT NULL DEFAULT '1',
+  `isim_font_dosya` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `tarih_font_dosya` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `isim_font_bold` tinyint(1) NOT NULL DEFAULT '0',
+  `tarih_font_bold` tinyint(1) NOT NULL DEFAULT '0',
+  `isim_stroke_width` int NOT NULL DEFAULT '0',
+  `tarih_stroke_width` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `kod` (`kod`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `folyo_fonts` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(120) NOT NULL,
+  `filename` varchar(80) NOT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `filename` (`filename`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `folyo_jobs` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `name1` varchar(200) NOT NULL,
+  `name2` varchar(200) NOT NULL DEFAULT '',
+  `date_text` varchar(80) NOT NULL DEFAULT '',
+  `template_title` varchar(160) NOT NULL,
+  `template_data` longtext NOT NULL,
+  `quantity` smallint unsigned NOT NULL DEFAULT '1',
+  `status` varchar(12) NOT NULL DEFAULT 'pending',
+  `cut_at` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `status_cut` (`status`,`cut_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `folyo_settings` (
+  `id` tinyint unsigned NOT NULL,
+  `data` longtext NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `folyo_templates` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `title` varchar(160) NOT NULL,
+  `data` longtext NOT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `giris_denemeleri` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `ip` varchar(45) COLLATE utf8mb4_turkish_ci NOT NULL,
+  `kullanici` varchar(100) COLLATE utf8mb4_turkish_ci NOT NULL DEFAULT '',
+  `zaman` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `ip_zaman` (`ip`,`zaman`),
+  KEY `kullanici_zaman` (`kullanici`,`zaman`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `gonderilenler` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `siparis_no` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `musteri_adi` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `urun_tipi` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `detaylar` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  `notlar` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  `uyari_notu` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  `oncelik` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `adimlar` json DEFAULT NULL,
+  `adim_kullanici` json DEFAULT NULL,
+  `onaylayan` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `gonderilme` datetime DEFAULT CURRENT_TIMESTAMP,
+  `original_siparis_id` int DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `gunluk_istatistik` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `tarih` date NOT NULL,
+  `hazirlanan` int NOT NULL DEFAULT '0',
+  `kargolanan` int NOT NULL DEFAULT '0',
+  `guncelleme` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `tarih` (`tarih`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `knowledge_chunks` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `document_id` bigint unsigned NOT NULL,
+  `chunk_order` int NOT NULL DEFAULT '1',
+  `content` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_doc_order` (`document_id`,`chunk_order`),
+  FULLTEXT KEY `ft_chunk_content` (`content`),
+  CONSTRAINT `fk_knowledge_chunks_doc` FOREIGN KEY (`document_id`) REFERENCES `knowledge_documents` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `knowledge_documents` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `title` varchar(180) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `scope` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'global',
+  `tags` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `notes` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `file_path` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `original_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `file_type` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `content` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_scope_active` (`scope`,`is_active`,`updated_at`),
+  FULLTEXT KEY `ft_knowledge_content` (`title`,`tags`,`content`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `kullanicilar` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `kullanici_adi` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `sifre_hash` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `ad_soyad` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `rol` enum('admin','personel') CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT 'personel',
+  `yetkiler` json DEFAULT NULL,
+  `aktif` tinyint(1) DEFAULT '1',
+  `olusturma` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `kullanici_adi` (`kullanici_adi`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `ky_label_assets` (
+  `file` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `kind` varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`file`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `ky_label_projects` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `document` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `version` int NOT NULL DEFAULT '1',
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `client_key` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `client_key` (`client_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `ky_label_templates` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `scene` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `version` int NOT NULL DEFAULT '1',
+  `archived` tinyint NOT NULL DEFAULT '0',
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `ky_payment_items` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `plan_id` bigint unsigned NOT NULL,
+  `installment_no` smallint unsigned NOT NULL,
+  `due_date` date NOT NULL,
+  `amount_kurus` bigint unsigned DEFAULT NULL,
+  `paid_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `plan_installment` (`plan_id`,`installment_no`),
+  KEY `due_date` (`due_date`),
+  KEY `plan_id` (`plan_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `ky_payment_plans` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `title` varchar(160) NOT NULL,
+  `kind` varchar(20) NOT NULL,
+  `party` varchar(160) NOT NULL DEFAULT '',
+  `color` char(7) NOT NULL DEFAULT '#8b5cf6',
+  `notes` text NOT NULL,
+  `frequency` varchar(16) NOT NULL,
+  `start_date` date NOT NULL,
+  `installment_count` smallint unsigned DEFAULT NULL,
+  `amount_kurus` bigint unsigned DEFAULT NULL,
+  `active` tinyint NOT NULL DEFAULT '1',
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `ky_product_ai_items` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `code` varchar(100) NOT NULL,
+  `gtin` varchar(14) DEFAULT NULL,
+  `data` longtext NOT NULL,
+  `images` longtext NOT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'draft',
+  `warnings` text NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `code` (`code`),
+  UNIQUE KEY `gtin` (`gtin`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `ky_product_ai_settings` (
+  `id` int NOT NULL,
+  `data` longtext NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `ky_uo_settings` (
+  `key` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `value` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  PRIMARY KEY (`key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `ky_uo_templates` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `title` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `kind` varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `color` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `width_mm` decimal(9,2) NOT NULL,
+  `height_mm` decimal(9,2) NOT NULL,
+  `scene` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `malzeme_notlari` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `not_metni` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ekleyen_kullanici` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `olusturma_tarihi` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_olusturma` (`olusturma_tarihi`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `odeme_planlari` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `musteri_adi` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `aciklama` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  `toplam_tutar` decimal(10,2) NOT NULL,
+  `taksit_sayisi` int NOT NULL DEFAULT '1',
+  `baslangic_tarihi` date NOT NULL,
+  `para_birimi` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT 'TL',
+  `olusturan` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `olusturma` datetime DEFAULT CURRENT_TIMESTAMP,
+  `guncelleme` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `odeme_taksitleri` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `plan_id` int NOT NULL,
+  `taksit_no` int NOT NULL,
+  `vade_tarihi` date NOT NULL,
+  `tutar` decimal(10,2) NOT NULL,
+  `durum` enum('bekliyor','odendi','gecikmis') CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT 'bekliyor',
+  `odeme_tarihi` datetime DEFAULT NULL,
+  `not_alani` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  PRIMARY KEY (`id`),
+  KEY `plan_id` (`plan_id`),
+  CONSTRAINT `odeme_taksitleri_ibfk_1` FOREIGN KEY (`plan_id`) REFERENCES `odeme_planlari` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `pinterest_pins` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `product_id` bigint unsigned NOT NULL,
+  `title` varchar(160) NOT NULL,
+  `description` text,
+  `keywords` varchar(400) DEFAULT NULL,
+  `image_url` varchar(500) NOT NULL COMMENT 'düz ürün görseli ya da tasarlanmış (metin bindirilmiş) görsel',
+  `is_designed` tinyint(1) NOT NULL DEFAULT '0',
+  `board_id` varchar(80) DEFAULT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'taslak' COMMENT 'taslak | onaylandı | yayınlandı | hata',
+  `scheduled_at` datetime NOT NULL,
+  `approved_at` datetime DEFAULT NULL,
+  `published_at` datetime DEFAULT NULL,
+  `pinterest_pin_id` varchar(64) DEFAULT NULL,
+  `error_message` text,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_status_sched` (`status`,`scheduled_at`),
+  KEY `idx_product` (`product_id`),
+  CONSTRAINT `fk_pin_product` FOREIGN KEY (`product_id`) REFERENCES `pinterest_products` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `pinterest_products` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `product_url` varchar(500) NOT NULL,
+  `title` varchar(300) DEFAULT NULL,
+  `image_url` varchar(500) DEFAULT NULL,
+  `description` text,
+  `pin_count` int unsigned NOT NULL DEFAULT '0',
+  `last_pinned_at` datetime DEFAULT NULL,
+  `first_seen_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_product_url` (`product_url`(255))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `pinterest_settings` (
+  `id` tinyint unsigned NOT NULL DEFAULT '1',
+  `sitemap_url` varchar(500) DEFAULT NULL,
+  `exclude_url_pattern` varchar(300) DEFAULT NULL COMMENT 'ör: /blog/|/kategori/|/sayfa/ — sitemap içindeki ürün olmayan linkleri elemek için regex parçası',
+  `board_id` varchar(80) DEFAULT NULL,
+  `board_title` varchar(160) DEFAULT NULL,
+  `daily_min` tinyint unsigned NOT NULL DEFAULT '3',
+  `daily_max` tinyint unsigned NOT NULL DEFAULT '5',
+  `post_hour_start` tinyint unsigned NOT NULL DEFAULT '9',
+  `post_hour_end` tinyint unsigned NOT NULL DEFAULT '21',
+  `designed_image_enabled` tinyint(1) NOT NULL DEFAULT '0',
+  `min_repin_days` int unsigned NOT NULL DEFAULT '21' COMMENT 'aynı ürün bu kadar gün geçmeden tekrar sıraya girmez',
+  `notify_email` varchar(160) DEFAULT 'destek@kyhome.com.tr',
+  `client_id` varchar(120) DEFAULT NULL,
+  `client_secret_enc` text,
+  `access_token_enc` text,
+  `refresh_token_enc` text,
+  `token_expires_at` datetime DEFAULT NULL,
+  `oauth_state` varchar(64) DEFAULT NULL,
+  `last_generate_date` date DEFAULT NULL,
+  `last_error` text,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `ses_komutlari` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `tip` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `baslik` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `mesaj` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  `olusturan` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `olusturma` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `dosya` varchar(180) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `siparis_gecmis` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `siparis_id` int NOT NULL,
+  `kullanici_id` int DEFAULT NULL,
+  `kullanici_adi` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `degisen_alan` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `eski_deger` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  `yeni_deger` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  `tarih` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `siparis_gorselleri` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `siparis_id` int NOT NULL,
+  `dosya_yolu` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `not_metni` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `ekleyen_kullanici` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `olusturma_tarihi` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_siparis_id` (`siparis_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `siparis_isaretleri` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `siparis_id` int NOT NULL,
+  `anahtar` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `deger` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  `olusturan` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `olusturma` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `guncelleme` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_sip_anahtar` (`siparis_id`,`anahtar`),
+  KEY `idx_siparis_id` (`siparis_id`),
+  KEY `idx_anahtar` (`anahtar`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `siparis_svg_uretim_takip` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `siparis_id` int NOT NULL,
+  `sablon_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `sablon_adi` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `siparis_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `uretim_sayisi` int NOT NULL DEFAULT '0',
+  `ilk_uretim_tarihi` datetime DEFAULT NULL,
+  `son_uretim_tarihi` datetime DEFAULT NULL,
+  `son_kullanici_id` int DEFAULT NULL,
+  `son_kullanici_adi` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `son_genislik_mm` decimal(10,2) DEFAULT NULL,
+  `son_yukseklik_mm` decimal(10,2) DEFAULT NULL,
+  `son_kontur_mm` decimal(10,3) DEFAULT NULL,
+  `son_batch_id` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `urun_key` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `urun_ad` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `svg_sayisi` int NOT NULL DEFAULT '0',
+  `son_svg_tarihi` datetime DEFAULT NULL,
+  `son_svg_kullanici` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_siparis_sablon` (`siparis_id`,`sablon_id`),
+  UNIQUE KEY `uniq_siparis_urun` (`siparis_id`,`urun_key`),
+  KEY `idx_siparis_id` (`siparis_id`),
+  KEY `idx_son_uretim` (`son_uretim_tarihi`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `siparis_uretim_durumlari` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `siparis_id` int NOT NULL,
+  `urun_key` varchar(100) NOT NULL,
+  `urun_ad` varchar(255) DEFAULT NULL,
+  `svg_sayisi` int NOT NULL DEFAULT '0',
+  `son_svg_tarihi` datetime DEFAULT NULL,
+  `son_svg_kullanici` varchar(100) DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_siparis_urun` (`siparis_id`,`urun_key`),
+  KEY `idx_siparis_id` (`siparis_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `siparisler` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `siparis_no` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `musteri_adi` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `urun_tipi` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `detaylar` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  `notlar` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  `uyari_notu` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  `uretim_sablonlari` json DEFAULT NULL COMMENT 'Seçili üretim şablon ID listesi, örn: ["buket","cam","kurdele"]',
+  `oncelik` enum('normal','oncelikli','acil','cok_acil') CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT 'normal',
+  `durum_id` int DEFAULT NULL,
+  `atanan_kullanici_id` int DEFAULT NULL,
+  `adimlar` json DEFAULT NULL,
+  `adim_kullanici` json DEFAULT NULL,
+  `adim_tarih` json DEFAULT NULL,
+  `olusturma` datetime DEFAULT CURRENT_TIMESTAMP,
+  `guncelleme` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `hazir_sayildi_tarihi` date DEFAULT NULL,
+  `beklemede` tinyint(1) NOT NULL DEFAULT '0',
+  `bekleme_nedeni` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `bekleme_hatirlatma_tarihi` date DEFAULT NULL,
+  `bekleme_notu` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  `alici_adi` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `alici_telefon` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `alici_adres` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  `web_siparis_no` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `whatsapp_ref` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  `telefon` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `adres` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  `whatsapp_raw` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  `metal_renk` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `kargo_akis` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `etiket_sablon_id` int DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `siparis_no` (`siparis_no`),
+  KEY `durum_id` (`durum_id`),
+  CONSTRAINT `siparisler_ibfk_1` FOREIGN KEY (`durum_id`) REFERENCES `durumlar` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `sistem_ayarlari` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `anahtar` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `deger` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `guncelleme` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_anahtar` (`anahtar`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `sistem_log` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `kullanici_id` int DEFAULT NULL,
+  `kullanici_adi` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `tip` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `siparis_id` int DEFAULT NULL,
+  `aciklama` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  `tarih` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `uretim_dosya_log` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `siparis_no` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `sablon_key` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `sablon_ad` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `tekrar_sayisi` int NOT NULL DEFAULT '1',
+  `kullanici_id` int DEFAULT NULL,
+  `kullanici_adi` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ilk_uretim` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `son_uretim` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_sip_sablon` (`siparis_no`,`sablon_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `uretim_sablonlari` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `sablon_id` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `ayarlar` json NOT NULL,
+  `aktif` tinyint(1) NOT NULL DEFAULT '1',
+  `sira` int NOT NULL DEFAULT '99',
+  `olusturan` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `olusturma` datetime DEFAULT CURRENT_TIMESTAMP,
+  `guncelleme` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `sablon_id` (`sablon_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `urun_dosyalari` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `siparis_no` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `dosya_yolu` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `dosya_adi` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `urun_tipi` enum('svg','png') CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT 'svg',
+  `olusturan` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `olusturma` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_siparis_no` (`siparis_no`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `urun_sablonlari` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `urun_tipi` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `asamalar` json NOT NULL,
+  `sira` int DEFAULT '0',
+  `aktif` tinyint(1) DEFAULT '1',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `urun_tipi` (`urun_tipi`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+

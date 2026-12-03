@@ -1,7 +1,7 @@
 <?php
 // Statik HTML modüllerini yalnız oturum açmış yöneticiye sunar (.htaccess yönlendirir).
 require __DIR__ . '/../app/auth.php';
-if (!is_logged_in()) { header('Location: ' . dirname(dirname((string)$_SERVER['SCRIPT_NAME'])) . '/login.php', true, 302); exit; }
+require_login();
 $rel = str_replace('\\', '/', (string)($_GET['f'] ?? ''));
 $base = realpath(__DIR__);
 $path = $rel !== '' ? realpath($base . '/' . $rel) : false;

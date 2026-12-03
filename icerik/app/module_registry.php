@@ -9,7 +9,7 @@ function ky_default_modules(): array {
     ['slug'=>'meta','title'=>'Meta Reklam','description'=>'Reklam metni ve kreatif pipeline.','group_name'=>'İçerik & Reklam','icon'=>'📣','entry_path'=>'modules/meta/index.html','is_active'=>1,'sort_order'=>50,'is_core'=>1],
     ['slug'=>'blog','title'=>'Blog Modülü','description'=>'SEO blog ve HTML içerik üretimi.','group_name'=>'İçerik & Reklam','icon'=>'✍️','entry_path'=>'modules/blog/index.html','is_active'=>1,'sort_order'=>60,'is_core'=>1],
     ['slug'=>'etiket','title'=>'Etiket Sistemi','description'=>'İsim/tarih etiketleri, toplu üretim ve PDF/JPG çıktı.','group_name'=>'Üretim','icon'=>'🏷️','entry_path'=>'modules/etiket/index.html','is_active'=>1,'sort_order'=>70,'is_core'=>1],
-    ['slug'=>'atolye','title'=>'Atölye Üretim','description'=>'Sipariş ve üretim paneli. PHP sunucuda çalışır.','group_name'=>'Üretim','icon'=>'🏭','entry_path'=>'modules/atolye/zip_paket/siparisler/index.php','is_active'=>1,'sort_order'=>80,'is_core'=>1],
+    ['slug'=>'atolye','title'=>'Atölye Üretim','description'=>'Sipariş ve üretim paneli. PHP sunucuda çalışır.','group_name'=>'Üretim','icon'=>'🏭','entry_path'=>'modules/atolye/index.php','is_active'=>1,'sort_order'=>80,'is_core'=>1],
   ];
 }
 function ky_modules_table_ready(): bool {

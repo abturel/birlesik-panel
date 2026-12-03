@@ -1,5 +1,0 @@
-/* panel css */
-.side-panel{width:300px;transition:.3s}
-.side-panel.hidden{display:none}
-.panel-toggle-bar{position:fixed;top:10px;right:10px;z-index:9999;display:flex;gap:5px}
-.panel-toggle-btn{padding:6px 10px;font-size:12px;background:#222;color:#fff;border:none;cursor:pointer;border-radius:4px}

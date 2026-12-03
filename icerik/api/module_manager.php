@@ -2,8 +2,8 @@
 require __DIR__ . '/../app/auth.php';
 require_login();
 require __DIR__ . '/../app/module_registry.php';
-// Yalnız tek yönetici hesabı var (ky_user = ADMIN_USER). Durum değiştiren işlemlerde CSRF zorunlu.
-if(empty($_SESSION['ky_user']) || !hash_equals(ADMIN_USER,(string)$_SESSION['ky_user'])){http_response_code(403);echo json_encode(['ok'=>false,'error'=>'Yetkisiz.']);exit;}
+// Modül yükleyici PHP kodu çalıştırabilir: yalnız admin rolü + tam_yetki. Durum değiştiren işlemlerde CSRF zorunlu.
+if(!ky_is_super()){http_response_code(403);echo json_encode(['ok'=>false,'error'=>'Yetkisiz.']);exit;}
 if(($_GET['action']??'list')!=='list') verify_csrf();
 header('Content-Type: application/json; charset=utf-8');
 header('X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex');

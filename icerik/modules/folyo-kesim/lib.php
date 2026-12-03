@@ -2,7 +2,7 @@
 require_once __DIR__.'/../../app/auth.php';
 require_once __DIR__.'/../../app/db.php';
 function folyo_login(): void {
- if (!is_logged_in()) { http_response_code(401); if (basename($_SERVER['SCRIPT_NAME'])==='index.php') header('Location: ../../login.php'); else {header('Content-Type: application/json');echo '{"ok":false,"error":"Oturum sona erdi. Ana panelden tekrar giriş yapın."}';} exit; }
+ if (!is_logged_in()) { http_response_code(ky_logged_in()?403:401); if (basename($_SERVER['SCRIPT_NAME'])==='index.php') header('Location: ../../login.php'); else {header('Content-Type: application/json');echo '{"ok":false,"error":"Oturum sona erdi. Ana panelden tekrar giriş yapın."}';} exit; }
 }
 function folyo_out($data, int $code=200): void {http_response_code($code);header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode($data,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;}
 function folyo_settings(): array {

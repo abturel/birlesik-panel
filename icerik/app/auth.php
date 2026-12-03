@@ -67,7 +67,7 @@ function ky_is_super(): bool { return ky_is_admin() && ky_has_permission('tam_ye
 function is_logged_in(): bool { return ky_is_admin(); }
 
 function ky_home_url(): string {
-  return ky_is_admin() ? ky_app_url('index.php') : ky_atolye_url('personel.php');
+  return ky_is_admin() ? ky_app_url('index.php') : ky_app_url('personel.php');
 }
 
 function ky_wants_html(): bool {
@@ -80,7 +80,7 @@ function ky_wants_html(): bool {
 function require_login(): void {
   if (is_logged_in()) return;
   if (ky_logged_in()) { // personel: icerik paneline giremez
-    if (ky_wants_html()) { header('Location: ' . ky_atolye_url('personel.php')); exit; }
+    if (ky_wants_html()) { header('Location: ' . ky_app_url('personel.php')); exit; }
     http_response_code(403);
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode(['ok' => false, 'error' => 'Yetkisiz.']); exit;

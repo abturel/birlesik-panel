@@ -59,7 +59,7 @@ if ($m === 'GET') {
 
 /* POST / PUT */
 if ($m === 'POST' || $m === 'PUT') {
-    $yetkili = ($rol === 'admin') || yetkiVar('tam_yetki') || yetkiVar('sablon_yonet');
+    $yetkili = ($rol === 'admin'); // yalniz admin rolu
     if (!$yetkili) {
         http_response_code(403);
         echo json_encode(['hata' => 'Yetki yok (rol: ' . $rol . ')'], JSON_UNESCAPED_UNICODE);

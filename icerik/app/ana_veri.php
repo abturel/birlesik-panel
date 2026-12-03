@@ -67,7 +67,7 @@ function ky_ana_veri(): array {
   }
 
   $sql = "SELECT s.id, s.siparis_no, s.musteri_adi, s.urun_tipi, s.detaylar, s.uyari_notu, s.durum_id, s.adimlar,
-                 s.atanan_kullanici_id, s.oncelik, s.etkinlik_tarihi, s.manuel_sira, s.olusturma, s.metal_renk, s.beklemede, s.web_siparis_no, s.whatsapp_raw,
+                 s.atanan_kullanici_id, s.adim_kullanici, s.adim_tarih, s.oncelik, s.etkinlik_tarihi, s.manuel_sira, s.olusturma, s.metal_renk, s.beklemede, s.web_siparis_no, s.whatsapp_raw,
                  d.ad AS durum_ad, u.ad_soyad AS atanan, es.kod AS sablon_kod,
                  EXISTS(SELECT 1 FROM siparis_isaretleri i WHERE i.siparis_id = s.id AND i.anahtar = 'folyo_basildi' AND i.deger = '1') AS folyo,
                  EXISTS(SELECT 1 FROM siparis_isaretleri i WHERE i.siparis_id = s.id AND i.anahtar = 'etiket_basildi' AND i.deger = '1') AS etiket,
@@ -86,10 +86,13 @@ function ky_ana_veri(): array {
     if ($tarih) $fark = (int)$bugun->diff(new DateTimeImmutable($tarih))->format('%r%a');
     $adm = json_decode((string)$r['adimlar'], true);
     $adm = is_array($adm) ? $adm : [];
+    $akd = json_decode((string)$r['adim_kullanici'], true); $akd = is_array($akd) ? $akd : [];
+    $atr = json_decode((string)$r['adim_tarih'], true); $atr = is_array($atr) ? $atr : [];
     $toplam = count($adm); $biten = 0; $siradaki = '';
     $parcalar = [];
     foreach (($asamaSira[$r['urun_tipi']] ?? array_keys($adm)) as $pid) {
-      $parcalar[] = ['ad' => $asama[$r['urun_tipi']][$pid] ?? (string)$pid, 'tamam' => in_array($adm[$pid] ?? false, [true, 1, '1'], true)];
+      $parcalar[] = ['id' => (string)$pid, 'ad' => $asama[$r['urun_tipi']][$pid] ?? (string)$pid, 'tamam' => in_array($adm[$pid] ?? false, [true, 1, '1'], true),
+                     'tamam_kadi' => (string)($akd[$pid] ?? ''), 'tamam_zaman' => (string)($atr[$pid] ?? '')];
     }
     foreach ($adm as $k => $v) {
       if ($v === true || $v === 1 || $v === '1') $biten++;

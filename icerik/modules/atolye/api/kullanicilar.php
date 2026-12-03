@@ -1,5 +1,6 @@
 <?php
-require_once '../config.php'; girisKontrol('kullanici_yonet');
+require_once '../config.php'; girisKontrol();
+if(($_SESSION['rol']??'')!=='admin') jsonCevap(['hata'=>'Yetki yok'],403); // yalniz admin (personelde tam_yetki olsa bile)
 $m=$_SERVER['REQUEST_METHOD']; $benAdmin=(($_SESSION['rol']??'')==='admin'); $i=json_decode(file_get_contents('php://input'),true)??[];
 switch($m){
   case 'GET':

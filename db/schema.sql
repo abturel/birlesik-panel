@@ -477,6 +477,18 @@ CREATE TABLE IF NOT EXISTS `malzeme_notlari` (
   KEY `idx_olusturma` (`olusturma_tarihi`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `monitor_anahtarlari` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `ad` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `anahtar_hash` char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `olusturan` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `olusturma` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `son_kullanim` datetime DEFAULT NULL,
+  `iptal` tinyint(1) NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_monitor_anahtar_hash` (`anahtar_hash`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
 CREATE TABLE IF NOT EXISTS `odeme_planlari` (
   `id` int NOT NULL AUTO_INCREMENT,
   `musteri_adi` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
@@ -613,6 +625,16 @@ CREATE TABLE IF NOT EXISTS `siparis_isaretleri` (
   UNIQUE KEY `uniq_sip_anahtar` (`siparis_id`,`anahtar`),
   KEY `idx_siparis_id` (`siparis_id`),
   KEY `idx_anahtar` (`anahtar`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `siparis_parca` (
+  `siparis_id` int NOT NULL,
+  `parca_id` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `kullanici_id` int NOT NULL,
+  `ustlenme` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`siparis_id`,`parca_id`),
+  KEY `idx_siparis_parca_kullanici` (`kullanici_id`),
+  CONSTRAINT `fk_siparis_parca_siparis` FOREIGN KEY (`siparis_id`) REFERENCES `siparisler` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
 
 CREATE TABLE IF NOT EXISTS `siparis_svg_uretim_takip` (

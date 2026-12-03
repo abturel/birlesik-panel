@@ -4,6 +4,7 @@
 require __DIR__ . '/app/auth.php';
 require_login();
 require __DIR__ . '/app/ui.php';
+require __DIR__ . '/app/parca.php';
 
 /* ---------- Yazma islemleri: yalniz POST + CSRF, parametreli sorgu ---------- */
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
@@ -75,6 +76,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
 /* ---------- Liste ---------- */
 $veri = ky_ana_veri();
+$veri['sip'] = ky_parca_zenginlestir($veri['sip']); // parca durumu: tamam / kim yapiyor / bosta (personel ekrani ve monitorle ayni kaynak)
 $aktif = array_values(array_filter($veri['sip'], static fn($o) => !$o['bekle']));
 $bekle = array_values(array_filter($veri['sip'], static fn($o) => $o['bekle']));
 $sevEkle = static fn(array $g): array => array_map(static function (array $o): array { $o['sev'] = ky_aciliyet($o['fark'], $o['oncelik'], $o['hazir']); return $o; }, $g);
@@ -114,8 +116,10 @@ $satir = static function (array $o) use ($app, $rozet): void {
           </div>
           <div class="sp-tarih">
             <span class="rz <?= $rs ?>"><?= ky_e($ry) ?></span>
-            <button type="button" class="sp-tarih-btn" data-tarih-ac title="Etkinlik tarihini değiştir"><?= $o['tarih'] ? ky_e(ky_tarih_tr($o['tarih'])) : 'Tarih ekle' ?></button>
-            <input type="date" class="sp-tarih-in" value="<?= ky_e((string)$o['tarih']) ?>" aria-label="Etkinlik tarihi" hidden>
+            <span class="sp-tarih-duz">
+              <button type="button" class="sp-tarih-btn" data-tarih-ac title="Etkinlik tarihini değiştir"><?= $o['tarih'] ? ky_e(ky_tarih_tr($o['tarih'])) : 'Tarih ekle' ?></button>
+              <input type="date" class="sp-tarih-in" value="<?= ky_e((string)$o['tarih']) ?>" aria-label="Etkinlik tarihi" hidden>
+            </span>
           </div>
           <div class="sp-onc">
             <select data-oncelik aria-label="Öncelik">
@@ -128,10 +132,11 @@ $satir = static function (array $o) use ($app, $rozet): void {
 <?php if (!$o['parcalar']): ?>
             <span class="par par--yok">Parça tanımı yok</span>
 <?php endif; foreach ($o['parcalar'] as $p): ?>
-            <span class="par <?= $p['tamam'] ? 'par--ok' : 'par--bek' ?>"><?= ky_e($p['ad']) ?><span class="gizli"><?= $p['tamam'] ? ' tamam' : ' bekliyor' ?></span></span>
+            <span class="par <?= ['tamam' => 'par--ok', 'ustlendi' => 'par--yap', 'bosta' => 'par--bek'][$p['durum']] ?>"><?= ky_e($p['ad']) ?><?= $p['durum'] === 'ustlendi' ? ' · ' . ky_e($p['kim']) : '' ?><span class="gizli"><?= ['tamam' => ' tamam', 'ustlendi' => ' yapılıyor', 'bosta' => ' boşta'][$p['durum']] ?></span></span>
 <?php endforeach; ?>
             <?php if ($o['parcalar']): ?><span class="par-say"><?= $tamam ?>/<?= count($o['parcalar']) ?></span><?php endif; ?>
           </div>
+          <button type="button" class="sp-menu-btn" data-menu aria-expanded="false" aria-label="İşlemler: <?= ky_e($ad) ?>">⋯<span>İşlemler</span></button>
           <div class="sp-kisi"><?= $o['atanan'] !== '' ? ky_e($o['atanan']) : '<span class="soluk">Atanmadı</span>' ?></div>
           <div class="sp-eylem">
             <button type="button" class="dg dg--kucuk sp-yon" data-yon="-1" aria-label="Yukarı taşı">Yukarı</button>
@@ -149,10 +154,10 @@ ky_ui_baslat('Siparişler', 'siparisler');
   <header class="ust">
     <div>
       <h1>Siparişler</h1>
-      <p><b><?= $acil ?> acil</b> · <?= count($aktif) ?> açık sipariş · teslim ölçütü etkinlik tarihi</p>
+      <p><b><?= $acil ?> acil</b> · <?= count($aktif) ?> açık sipariş</p>
     </div>
     <span class="bosluk"></span>
-    <a class="dg" href="<?= $app('ac.php?m=siparisler') ?>">Klasik görünüm</a>
+    <a class="dg sp-klasik" href="<?= $app('ac.php?m=siparisler') ?>">Klasik görünüm</a>
     <a class="dg dg--yeni dg--ana" href="<?= $app('ac.php?m=siparisler&yeni=1') ?>">Yeni sipariş</a>
   </header>
 
@@ -161,7 +166,7 @@ ky_ui_baslat('Siparişler', 'siparisler');
     <button type="button" role="tab" data-sekme="<?= $k ?>" class="<?= $k === $ilk ? 'on' : '' ?>" aria-selected="<?= $k === $ilk ? 'true' : 'false' ?>"><?= ky_e($s[0]) ?> <b><?= (int)$s[1] ?></b></button>
 <?php endforeach; ?>
   </div>
-  <p class="sp-not" id="sp-not">Kırmızı: bugün, geçmiş ya da 2 gün içinde. Turuncu: 7 gün içinde. Sıralamayı elle değiştirince o siparişler “Sabit” olur ve en üstte kalır.</p>
+  <p class="sp-not" id="sp-not">Kırmızı: 2 gün içinde. Turuncu: 7 gün içinde. Elle sıraladıkların “Sabit” kalır.</p>
   <p class="sp-durum" id="sp-durum" role="status" aria-live="polite" hidden></p>
 
   <ol class="sp-liste" id="sp-aktif" data-csrf="<?= ky_e(csrf_token()) ?>">
@@ -171,5 +176,6 @@ ky_ui_baslat('Siparişler', 'siparisler');
 <?php foreach ($bekle as $o) $satir($o); ?>
   </ol>
   <p class="bos-not" id="sp-bos" hidden>Bu grupta sipariş yok.</p>
+  <p class="sp-alt-link"><a href="<?= $app('ac.php?m=siparisler') ?>">Klasik görünüm</a></p>
   <script src="<?= $app('assets/ui/siparisler.js') . $v('siparisler.js') ?>"></script>
 <?php ky_ui_bitir('siparisler');

@@ -84,6 +84,8 @@
   document.addEventListener('click', function (e) {
     var li = e.target.closest('.sp'); if (!li) return;
     var id = li.dataset.id;
+    var mb = e.target.closest('[data-menu]');
+    if (mb) { var ac = !li.classList.contains('acik'); li.classList.toggle('acik', ac); mb.setAttribute('aria-expanded', ac ? 'true' : 'false'); return; }
     var yon = e.target.closest('[data-yon]');
     if (yon) {
       var liste = li.parentNode, d = +yon.dataset.yon, kom = d < 0 ? li.previousElementSibling : li.nextElementSibling;

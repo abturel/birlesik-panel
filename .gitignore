@@ -12,3 +12,6 @@ icerik/module_uploads/
 icerik/storage/
 # yedekler
 *.zip
+
+*.canli.bak.php
+siparisler

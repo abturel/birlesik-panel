@@ -242,11 +242,15 @@ switch ($m) {
         if (!empty($_GET['uyari'])) { $conds[] = "s.uyari_notu IS NOT NULL AND s.uyari_notu!=''"; }
         if (!empty($_GET['benimkiler'])) { $conds[] = "s.atanan_kullanici_id=?"; $params[] = $uid; }
         if (!empty($_GET['asama_id']) && !empty($_GET['asama_durum'])) {
-            $ak = $_GET['asama_id'];
+            $ak = (string)$_GET['asama_id'];
+            if (!preg_match('/^[A-Za-z0-9_-]{1,40}$/', $ak)) jsonCevap(['hata' => 'Geçersiz aşama'], 400);
+            $akPath = '$."' . $ak . '"';
             if ($_GET['asama_durum'] === 'tamamlandi') {
-                $conds[] = "JSON_EXTRACT(s.adimlar,'$.\"{$ak}\"')=true";
+                $conds[] = "JSON_EXTRACT(s.adimlar, ?)=true";
+                $params[] = $akPath;
             } else {
-                $conds[] = "(JSON_EXTRACT(s.adimlar,'$.\"{$ak}\"')=false OR JSON_EXTRACT(s.adimlar,'$.\"{$ak}\"') IS NULL)";
+                $conds[] = "(JSON_EXTRACT(s.adimlar, ?)=false OR JSON_EXTRACT(s.adimlar, ?) IS NULL)";
+                $params[] = $akPath; $params[] = $akPath;
             }
         }
         if (!empty($_GET['tarih_bas'])) { $conds[] = "DATE(s.olusturma)>=?"; $params[] = $_GET['tarih_bas']; }

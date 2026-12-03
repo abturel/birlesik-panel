@@ -5,8 +5,7 @@ Kurulum:
 2) MySQL'de veritabanı oluştur.
 3) setup.sql dosyasını veritabanına içe aktar.
 4) app/config.php içindeki DB bilgilerini düzenle.
-5) İlk giriş: admin / kyhome2026
-6) Şifreyi mutlaka değiştir. Yeni hash için:
+5) Yönetici şifresini app/config.php içinde ADMIN_PASSWORD_HASH olarak ayarla. Yeni hash için:
    php -r "echo password_hash('YeniSifren', PASSWORD_DEFAULT);"
 
 Modül Yükleyici:

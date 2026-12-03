@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/../app/auth.php';
 require_login();
+$CSRF = csrf_token();
 header('X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex');
 ?>
 <!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet"><title>Modül Yükleyici</title>
@@ -14,7 +15,7 @@ const drop=document.getElementById('drop'), file=document.getElementById('zip'),
 drop.onclick=()=>file.click();file.onchange=e=>{picked=e.target.files[0];drop.innerHTML='<b>'+picked.name+'</b><br><span class="muted">Yüklemek için butona bas</span>';};
 ['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('drag')}));['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('drag')}));drop.addEventListener('drop',e=>{picked=e.dataTransfer.files[0];drop.innerHTML='<b>'+picked.name+'</b><br><span class="muted">Yüklemek için butona bas</span>';});
 function show(t,ok){msg.className='msg '+(ok?'ok':'err');msg.textContent=t;}
-async function api(action, fd){const res=await fetch('../api/module_manager.php?action='+action,{method:'POST',body:fd||new FormData()});const j=await res.json().catch(()=>({ok:false,error:'Geçersiz yanıt'}));if(!res.ok||!j.ok)throw new Error(j.error||'İşlem başarısız');return j;}
+async function api(action, fd){const res=await fetch('../api/module_manager.php?action='+action,{method:'POST',headers:{'X-CSRF-Token':<?=json_encode($CSRF)?>},body:fd||new FormData()});const j=await res.json().catch(()=>({ok:false,error:'Geçersiz yanıt'}));if(!res.ok||!j.ok)throw new Error(j.error||'İşlem başarısız');return j;}
 document.getElementById('upload').onclick=async()=>{try{if(!picked)throw new Error('Önce ZIP seç.');const fd=new FormData();fd.append('zip',picked);show('Yükleniyor…',true);const j=await api('upload',fd);show('Yüklendi: '+j.module.title+'\nSlug: '+j.module.slug+'\nDurum: Pasif. Aktif edince dashboard menüsüne gelir.',true);picked=null;file.value='';drop.innerHTML='<b>ZIP dosyasını buraya sürükle bırak</b><br><span class="muted">veya tıklayıp seç</span>';load();}catch(e){show(e.message,false)}};
 document.getElementById('refresh').onclick=load;
 async function setActive(slug,val){try{const fd=new FormData();fd.append('slug',slug);fd.append('is_active',val?'1':'0');await api('toggle',fd);load();}catch(e){show(e.message,false)}}

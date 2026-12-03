@@ -1,17 +1,22 @@
 <?php
 require_once 'config.php';
 $hata='';
+// Giriş deneme sınırı: IP başına 15 dk içinde 8 hatalı deneme (dosya tabanlı, sys temp)
+function gdFile(){ return sys_get_temp_dir().DIRECTORY_SEPARATOR.'atolye_giris_'.sha1($_SERVER['REMOTE_ADDR']??'x').'.json'; }
+function gdList(){ $d=is_file(gdFile())?json_decode((string)@file_get_contents(gdFile()),true):[]; $n=time(); return array_values(array_filter(is_array($d)?$d:[],fn($t)=>is_int($t)&&$t>$n-900)); }
 if($_SERVER['REQUEST_METHOD']==='POST'){
   $k=trim($_POST['k']??''); $s=$_POST['s']??'';
-  if($k&&$s){
+  if(count(gdList())>=8){ $hata='Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.'; }
+  elseif($k&&$s){
     $st=$pdo->prepare("SELECT * FROM kullanicilar WHERE kullanici_adi=? AND aktif=1");
     $st->execute([$k]); $u=$st->fetch();
     if($u&&password_verify($s,$u['sifre_hash'])){
+      @unlink(gdFile()); session_regenerate_id(true);
       $_SESSION['uid']=$u['id']; $_SESSION['kadi']=$u['kullanici_adi'];
       $_SESSION['ad']=$u['ad_soyad']; $_SESSION['rol']=$u['rol'];
       $_SESSION['yetkiler']=json_decode($u['yetkiler'],true)??[];
       header('Location: '.($u['rol']==='admin'?'index.php':'personel.php')); exit;
-    } else { $hata='Kullanıcı adı veya şifre hatalı.'; }
+    } else { $l=gdList(); $l[]=time(); @file_put_contents(gdFile(),json_encode($l),LOCK_EX); usleep(400000); $hata='Kullanıcı adı veya şifre hatalı.'; }
   } else { $hata='Tüm alanları doldurun.'; }
 }
 ?><!DOCTYPE html>

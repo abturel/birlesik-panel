@@ -1081,7 +1081,7 @@ async function malzemeNotlariYukle(){
   box.innerHTML=d.map(n=>`<div class="malzeme-item">
     <div>
       <div class="malzeme-text">${String(n.not_metni||'').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
-      <div class="malzeme-meta">${n.ekleyen_kullanici||'-'} · ${n.olusturma_tarihi||''}</div>
+      <div class="malzeme-meta">${esc(n.ekleyen_kullanici||'-')} · ${esc(n.olusturma_tarihi||'')}</div>
     </div>
     <button class="malzeme-del" onclick="malzemeNotSilPersonel(${n.id})" title="Sil">×</button>
   </div>`).join('');
@@ -1418,7 +1418,7 @@ function kartHtml(o){
   const oncLabel={normal:'Normal',oncelikli:'Öncelikli',acil:'🔴 Acil',cok_acil:'⚡ Çok Acil'}[o.oncelik]||'';
 
   const gonderBtn=yetkiVar('gonderi_onayla')&&durum&&durum.id==3?
-    `<button class="btn-gonder" onclick="gIste(${o.id},'${o.siparis_no}','${(o.musteri_adi||'').replace(/'/g,"\\'")}')">📦 Gönderildi Olarak İşaretle →</button>`:'';
+    `<button class="btn-gonder" onclick="gIste(${o.id},${esc(JSON.stringify(String(o.siparis_no)))},${esc(JSON.stringify(o.musteri_adi||''))})">📦 Gönderildi Olarak İşaretle →</button>`:'';
 
   const geciken=siparisGecikenMi(o);
   const beklemede=siparisBeklemedeMi(o);
@@ -1426,22 +1426,22 @@ function kartHtml(o){
   return `<div class="kart ${geciken?'geciken':''} ${beklemede?'beklemede':''} ${cokGeciken?'cok-geciken':''}" data-kart-id="${o.id}">
     <div class="kart-serit ${beklemede?'beklemede':(geciken?'geciken':oncCls)}"></div>
     <div class="kart-ic">
-      <div class="musteri-kucuk">${o.musteri_adi||''} · ${o.siparis_no}</div><button class="detay-bilgi-btn ${siparisBilgiEksikMi(o)?'eksik':''}" onclick="siparisBilgiModalAc(${o.id})">📇 Bilgiler</button><button class="wa-bul-btn" onclick="kyWaBulKopyala(${o.id})">📋 WA’da Bul</button>
-      ${det.ciftIsim?`<div class="cift-isimleri">${det.ciftIsim}</div>`:''}
-      ${det.tarih?`<div class="tarih-alani">📅 ${det.tarih}</div>`:''}
+      <div class="musteri-kucuk">${esc(o.musteri_adi||'')} · ${esc(o.siparis_no)}</div><button class="detay-bilgi-btn ${siparisBilgiEksikMi(o)?'eksik':''}" onclick="siparisBilgiModalAc(${o.id})">📇 Bilgiler</button><button class="wa-bul-btn" onclick="kyWaBulKopyala(${o.id})">📋 WA’da Bul</button>
+      ${det.ciftIsim?`<div class="cift-isimleri">${esc(det.ciftIsim)}</div>`:''}
+      ${det.tarih?`<div class="tarih-alani">📅 ${esc(det.tarih)}</div>`:''}
       ${beklemedeBadge(o)}
       ${gecikenBadge(o)}
       <div class="meta-row">
-        <span class="urun-chip">${o.urun_tipi}</span>
+        <span class="urun-chip">${esc(o.urun_tipi)}</span>
         <span class="onc-chip" style="background:${oncRenk}15;color:${oncRenk}">${oncLabel}</span>
         ${durumBadge}
-        ${det.diger?`<span style="font-size:12px;color:var(--t3)">${det.diger}</span>`:''}
+        ${det.diger?`<span style="font-size:12px;color:var(--t3)">${esc(det.diger)}</span>`:''}
       </div>
       ${hasUyari?`<div class="uyari-kutu">
         <span class="uyari-ikon">⚠️</span>
         <div class="uyari-ic">
           <div class="uyari-baslik">Önemli Uyarı</div>
-          <div class="uyari-yazi">${o.uyari_notu}</div>
+          <div class="uyari-yazi">${esc(o.uyari_notu)}</div>
         </div>
       </div>`:''}
       ${hasNot?`<div class="notlar-kutu">

@@ -2698,7 +2698,7 @@ function ikiWaAyir(){
   const t=ikiTeslimatParse(document.getElementById('iki-wa-teslimat')?.value||'');
   const pv=document.getElementById('iki-wa-preview');
   if(pv){
-    pv.innerHTML=`👥 Çift: <b>${c.cift||'-'}</b><br>📅 Tarih: <b>${c.tarih||'-'}</b><br>👤 Alıcı: <b>${t.alici||'-'}</b><br>📞 Telefon: <b>${t.telefon||'⚠️ yok'}</b><br>📍 Adres: <b>${t.adres||'⚠️ yok'}</b>`;
+    pv.innerHTML=`👥 Çift: <b>${esc(c.cift||'-')}</b><br>📅 Tarih: <b>${esc(c.tarih||'-')}</b><br>👤 Alıcı: <b>${esc(t.alici||'-')}</b><br>📞 Telefon: <b>${esc(t.telefon||'⚠️ yok')}</b><br>📍 Adres: <b>${esc(t.adres||'⚠️ yok')}</b>`;
   }
   return {...c,...t,raw:(c.raw||'')+'\n--- TESLİMAT ---\n'+(t.raw||'')};
 }
@@ -3699,7 +3699,7 @@ function uretimSablonUyarisiCevap(devam){
   if(_uretimSablonUyariResolve){ _uretimSablonUyariResolve(devam); _uretimSablonUyariResolve=null; }
 }
 
-async function kulYukle(){const d=await apiFetch('GET','api/kullanicilar.php');if(Array.isArray(d)){kullanicilar=d;const fpP=document.getElementById('fp-personel');const smA=document.getElementById('sm-atanan');if(fpP)fpP.innerHTML='<option value="">Tümü</option>'+kullanicilar.filter(u=>u.aktif).map(u=>`<option value="${u.id}">${u.ad_soyad||u.kullanici_adi}</option>`).join('');if(smA)smA.innerHTML='<option value="">Atanmadı</option>'+kullanicilar.filter(u=>u.aktif).map(u=>`<option value="${u.id}">${u.ad_soyad||u.kullanici_adi}</option>`).join('');renderKullanicilar();}}
+async function kulYukle(){const d=await apiFetch('GET','api/kullanicilar.php');if(Array.isArray(d)){kullanicilar=d;const fpP=document.getElementById('fp-personel');const smA=document.getElementById('sm-atanan');if(fpP)fpP.innerHTML='<option value="">Tümü</option>'+kullanicilar.filter(u=>u.aktif).map(u=>`<option value="${u.id}">${esc(u.ad_soyad||u.kullanici_adi)}</option>`).join('');if(smA)smA.innerHTML='<option value="">Atanmadı</option>'+kullanicilar.filter(u=>u.aktif).map(u=>`<option value="${u.id}">${esc(u.ad_soyad||u.kullanici_adi)}</option>`).join('');renderKullanicilar();}}
 
 function kyPanelsApply(){
   localStorage.removeItem('kyAdminSagPanelGizli');
@@ -4227,7 +4227,7 @@ function gIste(id,sn,ma){gBkl=id;document.getElementById('conf-txt').textContent
 function confIptal(){document.getElementById('conf-modal').style.display='none';gBkl=null}
 async function confOnayla(){if(!gBkl)return;document.getElementById('conf-modal').style.display='none';await apiFetch('PUT','api/siparisler.php',{id:gBkl,gonder_onayli:true});gBkl=null;yukle();bil('✓ Arşive taşındı')}
 
-function renderTbl(){const tbody=document.getElementById('tbody');if(!tbody)return;if(!siparisler.length){tbody.innerHTML='<tr><td colspan="10" class="yukluyor">sipariş bulunamadı</td></tr>';return;}tbody.innerHTML=siparisler.map(o=>{const sablon=getSablon(o.urun_tipi),steps=sablon?sablon.asamalar:[],ad=o.adimlar||{},ak=o.adim_kullanici||{},durum=getDurum(o.durum_id),hasUyari=o.uyari_notu&&o.uyari_notu.trim(),hasNot=o.notlar&&o.notlar.trim(),det=parseDetay(o.detaylar||''),onc=ONCELIK_DATA[o.oncelik]||ONCELIK_DATA.normal,geciken=siparisGecikenMi(o),cokGeciken=siparisCokGecikenMi(o),beklemede=siparisBeklemedeMi(o),noteAlarm=kyNoteAlarmVar(o.id),rCls=(noteAlarm?'ky-note-alert ':'')+(geciken?'r-geciken ':'')+(cokGeciken?'r-cok-geciken ':'')+(beklemede?'r-beklemede ':'')+'r-'+o.oncelik;const stHtml=steps.map(st=>{const done=!!ad[st.id],kim=done&&ak[st.id]?ak[st.id]:'';return `<div class="as-grp"><div class="asc ${done?'bitti':''}" onclick="adimToggle(${o.id},'${st.id}')" title="${st.label}${kim?' ('+kim+')':''}"><span class="asicon">${st.icon}</span></div><div class="as-kim">${kim||'&nbsp;'}</div></div>`}).join('');const durHtml=durum?`<select class="ssel" style="font-size:10px;padding:4px 6px" onchange="durumDegisIste(${o.id},this.value)">${durumlar.map(d=>`<option value="${d.id}" ${o.durum_id==d.id?'selected':''}>${d.ikon} ${d.ad}</option>`).join('')}</select>`:'';const gBtn=durum&&durum.id==3?`<button class="gnd-btn" onclick="gIste(${o.id},'${o.siparis_no}','${(o.musteri_adi||'').replace(/'/g,"\\'")}')">📦</button>`:'';const notVal=(o.notlar||'').replace(/</g,'&lt;').replace(/>/g,'&gt;');const atananOpts=`<option value="">—</option>${kullanicilar.filter(u=>u.aktif).map(u=>`<option value="${u.id}" ${o.atanan_kullanici_id==u.id?'selected':''}>${u.ad_soyad||u.kullanici_adi}</option>`).join('')}`;const uyariSafe=(o.uyari_notu||'').replace(/</g,'&lt;').replace(/>/g,'&gt;');const detayKutusu=det.diger?`<div style="background:var(--s2);border:1px solid var(--b1);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--t2);line-height:1.5;white-space:pre-line;flex:1;min-width:160px">${(det.diger||'').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>`:'';return `<tr class="${rCls}" data-sipid="${o.id}">
+function renderTbl(){const tbody=document.getElementById('tbody');if(!tbody)return;if(!siparisler.length){tbody.innerHTML='<tr><td colspan="10" class="yukluyor">sipariş bulunamadı</td></tr>';return;}tbody.innerHTML=siparisler.map(o=>{const sablon=getSablon(o.urun_tipi),steps=sablon?sablon.asamalar:[],ad=o.adimlar||{},ak=o.adim_kullanici||{},durum=getDurum(o.durum_id),hasUyari=o.uyari_notu&&o.uyari_notu.trim(),hasNot=o.notlar&&o.notlar.trim(),det=parseDetay(o.detaylar||''),onc=ONCELIK_DATA[o.oncelik]||ONCELIK_DATA.normal,geciken=siparisGecikenMi(o),cokGeciken=siparisCokGecikenMi(o),beklemede=siparisBeklemedeMi(o),noteAlarm=kyNoteAlarmVar(o.id),rCls=(noteAlarm?'ky-note-alert ':'')+(geciken?'r-geciken ':'')+(cokGeciken?'r-cok-geciken ':'')+(beklemede?'r-beklemede ':'')+'r-'+o.oncelik;const stHtml=steps.map(st=>{const done=!!ad[st.id],kim=done&&ak[st.id]?ak[st.id]:'';return `<div class="as-grp"><div class="asc ${done?'bitti':''}" onclick="adimToggle(${o.id},'${st.id}')" title="${st.label}${kim?' ('+kim+')':''}"><span class="asicon">${st.icon}</span></div><div class="as-kim">${kim||'&nbsp;'}</div></div>`}).join('');const durHtml=durum?`<select class="ssel" style="font-size:10px;padding:4px 6px" onchange="durumDegisIste(${o.id},this.value)">${durumlar.map(d=>`<option value="${d.id}" ${o.durum_id==d.id?'selected':''}>${d.ikon} ${d.ad}</option>`).join('')}</select>`:'';const gBtn=durum&&durum.id==3?`<button class="gnd-btn" onclick="gIste(${o.id},${esc(JSON.stringify(String(o.siparis_no)))},${esc(JSON.stringify(o.musteri_adi||''))})">📦</button>`:'';const notVal=(o.notlar||'').replace(/</g,'&lt;').replace(/>/g,'&gt;');const atananOpts=`<option value="">—</option>${kullanicilar.filter(u=>u.aktif).map(u=>`<option value="${u.id}" ${o.atanan_kullanici_id==u.id?'selected':''}>${esc(u.ad_soyad||u.kullanici_adi)}</option>`).join('')}`;const uyariSafe=(o.uyari_notu||'').replace(/</g,'&lt;').replace(/>/g,'&gt;');const detayKutusu=det.diger?`<div style="background:var(--s2);border:1px solid var(--b1);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--t2);line-height:1.5;white-space:pre-line;flex:1;min-width:160px">${(det.diger||'').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>`:'';return `<tr class="${rCls}" data-sipid="${o.id}">
 
   <td class="tsv-cb-td" onclick="event.stopPropagation()">
     <input type="checkbox" class="tsv-row-cb" data-id="${o.id}" onchange="tsvCbDegisti()">
@@ -4250,14 +4250,14 @@ function renderTbl(){const tbody=document.getElementById('tbody');if(!tbody)retu
 
   <!-- MÜŞTERİ / DETAY -->
   <td class="td-musteri">
-    ${det.ciftIsim?`<div class="c-isim-buyuk">${det.ciftIsim}</div>`:''}
-    ${det.tarih?`<div class="c-tarih">${det.tarih}</div>`:''}
+    ${det.ciftIsim?`<div class="c-isim-buyuk">${esc(det.ciftIsim)}</div>`:''}
+    ${det.tarih?`<div class="c-tarih">${esc(det.tarih)}</div>`:''}
     ${detayKutusu}
   </td>
 
   <!-- ÜRÜN / SVG / KESİM -->
   <td class="td-urun">
-    <span class="c-urun">${o.urun_tipi}</span>
+    <span class="c-urun">${esc(o.urun_tipi)}</span>
   </td>
 
   <!-- ÖNCELİK / DURUM / GÖNDERİ -->
@@ -4456,7 +4456,7 @@ function waMesajCoz(){
   const d = waParse(el.value);
   const pv = document.getElementById('wa-quick-preview');
   if(pv){
-    pv.innerHTML = `👥 Çift: <b>${d.cift || '-'}</b><br>📅 Tarih: <b>${d.tarih || '-'}</b><br>👤 Alıcı: <b>${d.alici || '-'}</b><br>📞 Telefon: <b>${d.phone || '⚠️ yok'}</b><br>📍 Adres: <b>${d.address || '⚠️ yok'}</b>`;
+    pv.innerHTML = `👥 Çift: <b>${esc(d.cift || '-')}</b><br>📅 Tarih: <b>${esc(d.tarih || '-')}</b><br>👤 Alıcı: <b>${esc(d.alici || '-')}</b><br>📞 Telefon: <b>${esc(d.phone || '⚠️ yok')}</b><br>📍 Adres: <b>${esc(d.address || '⚠️ yok')}</b>`;
   }
   return d;
 }
@@ -4571,7 +4571,7 @@ function ikiWaAyir(){
   const t=ikiTeslimatParse(document.getElementById('iki-wa-teslimat')?.value||'');
   const pv=document.getElementById('iki-wa-preview');
   if(pv){
-    pv.innerHTML=`👥 Çift: <b>${c.cift||'-'}</b><br>📅 Tarih: <b>${c.tarih||'-'}</b><br>👤 Alıcı: <b>${t.alici||'-'}</b><br>📞 Telefon: <b>${t.telefon||'⚠️ yok'}</b><br>📍 Adres: <b>${t.adres||'⚠️ yok'}</b>`;
+    pv.innerHTML=`👥 Çift: <b>${esc(c.cift||'-')}</b><br>📅 Tarih: <b>${esc(c.tarih||'-')}</b><br>👤 Alıcı: <b>${esc(t.alici||'-')}</b><br>📞 Telefon: <b>${esc(t.telefon||'⚠️ yok')}</b><br>📍 Adres: <b>${esc(t.adres||'⚠️ yok')}</b>`;
   }
   return {...c,...t,raw:(c.raw||'')+'\\n--- TESLİMAT ---\\n'+(t.raw||'')};
 }
@@ -5131,7 +5131,7 @@ function kulKapat(){document.getElementById('kul-modal').style.display='none'}
 async function kulKaydet(){const id=document.getElementById('km-id').value,kullanici_adi=document.getElementById('km-kadi').value.trim(),sifre=document.getElementById('km-sifre').value,ad_soyad=document.getElementById('km-ad').value.trim(),rol=document.getElementById('km-rol').value;if(!kullanici_adi||!ad_soyad)return bil('Kullanıcı adı ve ad soyad zorunlu','hata');if(!id&&!sifre)return bil('Yeni kullanıcı için şifre zorunlu','hata');const yetkiler=rol==='personel'?[...document.querySelectorAll('#km-yetkiler input:checked')].map(i=>i.value):['tam_yetki'];const payload={kullanici_adi,ad_soyad,rol,yetkiler};if(sifre)payload.sifre=sifre;let r;if(id){payload.id=parseInt(id);r=await apiFetch('PUT','api/kullanicilar.php',payload)}else r=await apiFetch('POST','api/kullanicilar.php',payload);if(r.hata)return bil(r.hata,'hata');resetCache();kullanicilar=await apiFetch('GET','api/kullanicilar.php');kulKapat();renderKullanicilar();bil('Kaydedildi ✓')}
 async function kulSil(id){if(!confirm('Kullanıcıyı sil?'))return;await apiFetch('DELETE','api/kullanicilar.php?id='+id);kullanicilar=await apiFetch('GET','api/kullanicilar.php');renderKullanicilar()}
 async function kulAktif(id,aktif){await apiFetch('PUT','api/kullanicilar.php',{id,aktif});kullanicilar=await apiFetch('GET','api/kullanicilar.php');renderKullanicilar()}
-function renderKullanicilar(){const el=document.getElementById('kul-panel');if(!el)return;el.innerHTML=(kullanicilar||[]).map(k=>`<div class="pkart" style="display:flex;align-items:center;justify-content:space-between"><div><div style="font-weight:700;color:var(--t1)">${k.ad_soyad} <span style="font-size:11px;color:var(--t3)">(@${k.kullanici_adi})</span></div><div style="font-size:11px;color:var(--t3)">${k.rol} • ${k.aktif?'Aktif':'Pasif'}</div></div><div style="display:flex;gap:6px;align-items:center"><button class="btn" onclick='kulModalAc(${JSON.stringify(k)})'>✏️ Düzenle</button><button class="btn" onclick="kulAktif(${k.id},${k.aktif?0:1})">${k.aktif?'Pasif Yap':'Aktif Yap'}</button><button class="del-btn" onclick="kulSil(${k.id})">×</button></div></div>`).join('')}
+function renderKullanicilar(){const el=document.getElementById('kul-panel');if(!el)return;el.innerHTML=(kullanicilar||[]).map(k=>`<div class="pkart" style="display:flex;align-items:center;justify-content:space-between"><div><div style="font-weight:700;color:var(--t1)">${esc(k.ad_soyad)} <span style="font-size:11px;color:var(--t3)">(@${esc(k.kullanici_adi)})</span></div><div style="font-size:11px;color:var(--t3)">${k.rol} • ${k.aktif?'Aktif':'Pasif'}</div></div><div style="display:flex;gap:6px;align-items:center"><button class="btn" onclick="kulModalAc(${esc(JSON.stringify(k))})">✏️ Düzenle</button><button class="btn" onclick="kulAktif(${k.id},${k.aktif?0:1})">${k.aktif?'Pasif Yap':'Aktif Yap'}</button><button class="del-btn" onclick="kulSil(${k.id})">×</button></div></div>`).join('')}
 async function arsivdanGeriAl(id, siparisNo){
   if(!confirm(`${siparisNo} numaralı sipariş aktif listeye geri alınsın mı?`)) return;
 
@@ -5162,14 +5162,14 @@ async function arsivYukle(){
     <div class="pkart">
       <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start">
         <div>
-          <div class="pkart-bas" style="margin-bottom:6px">${o.siparis_no}</div>
-          <div style="font-size:15px;font-weight:800;color:var(--t1)">${o.musteri_adi || ''}</div>
-          <div style="font-size:12px;color:var(--t2);margin-top:4px">${o.urun_tipi || ''}</div>
+          <div class="pkart-bas" style="margin-bottom:6px">${esc(o.siparis_no)}</div>
+          <div style="font-size:15px;font-weight:800;color:var(--t1)">${esc(o.musteri_adi || '')}</div>
+          <div style="font-size:12px;color:var(--t2);margin-top:4px">${esc(o.urun_tipi || '')}</div>
         </div>
 
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
-          <div style="font-size:12px;color:var(--t3)">Gönderim: ${o.gonderim_tarihi || ''}</div>
-          <button class="btn" onclick="arsivdanGeriAl(${o.id}, '${String(o.siparis_no).replace(/'/g, "\\'")}')">↩ Geri Al</button>
+          <div style="font-size:12px;color:var(--t3)">Gönderim: ${esc(o.gonderim_tarihi || '')}</div>
+          <button class="btn" onclick="arsivdanGeriAl(${o.id}, ${esc(JSON.stringify(String(o.siparis_no)))})">↩ Geri Al</button>
         </div>
       </div>
     </div>
@@ -5244,7 +5244,7 @@ async function gunlukRapor(gun, btn) {
       }).join('')+`</tbody></table>`;
   } catch(e){ document.getElementById('gl-tablo').innerHTML='<div class="yukluyor">Veri alınamadı</div>'; }
 }
-async function gecmisYukle(){const bas=document.getElementById('gc-bas').value,bit=document.getElementById('gc-bit').value;let url='api/siparis_gecmis.php';const qs=[];if(bas)qs.push('bas='+encodeURIComponent(bas));if(bit)qs.push('bit='+encodeURIComponent(bit));if(qs.length)url+='?'+qs.join('&');const d=await apiFetch('GET',url);document.getElementById('gecmis-panel').innerHTML=(Array.isArray(d)&&d.length)?d.map(g=>`<div class="pkart"><div class="log-row" style="border:none;padding:0"><div class="log-kim">${g.kullanici||'-'}</div><div class="log-txt">${g.islem||''}</div><div class="log-tarih">${g.tarih||''}</div></div></div>`).join(''):'<div class="pkart">Kayıt bulunamadı</div>'}
+async function gecmisYukle(){const bas=document.getElementById('gc-bas').value,bit=document.getElementById('gc-bit').value;let url='api/siparis_gecmis.php';const qs=[];if(bas)qs.push('bas='+encodeURIComponent(bas));if(bit)qs.push('bit='+encodeURIComponent(bit));if(qs.length)url+='?'+qs.join('&');const d=await apiFetch('GET',url);document.getElementById('gecmis-panel').innerHTML=(Array.isArray(d)&&d.length)?d.map(g=>`<div class="pkart"><div class="log-row" style="border:none;padding:0"><div class="log-kim">${esc(g.kullanici||'-')}</div><div class="log-txt">${esc(g.islem||'')}</div><div class="log-tarih">${esc(g.tarih||'')}</div></div></div>`).join(''):'<div class="pkart">Kayıt bulunamadı</div>'}
 
 function seciliUrunTipleriAl(){
   return [...document.querySelectorAll('.fp-urun-cb:checked')].map(cb=>cb.value);
@@ -5565,7 +5565,7 @@ async function malzemeNotlariYukle(){
   box.innerHTML=d.map(n=>`<div class="malzeme-item">
     <div>
       <div class="malzeme-text">${String(n.not_metni||'').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
-      <div class="malzeme-meta">${n.ekleyen_kullanici||'-'} · ${n.olusturma_tarihi||''}</div>
+      <div class="malzeme-meta">${esc(n.ekleyen_kullanici||'-')} · ${esc(n.olusturma_tarihi||'')}</div>
     </div>
     <button class="malzeme-del" onclick="malzemeNotSil(${n.id})" title="Sil">×</button>
   </div>`).join('');
@@ -5842,7 +5842,7 @@ function ikiWaAyir(){
   const t=ikiTeslimatParse(document.getElementById('iki-wa-teslimat')?.value||'');
   const pv=document.getElementById('iki-wa-preview');
   if(pv){
-    pv.innerHTML=`👥 Çift: <b>${c.cift||'-'}</b><br>📅 Tarih: <b>${c.tarih||'-'}</b><br>👤 Alıcı: <b>${t.alici||'-'}</b><br>📞 Telefon: <b>${t.telefon||'⚠️ yok'}</b><br>📍 Adres: <b>${t.adres||'⚠️ yok'}</b>`;
+    pv.innerHTML=`👥 Çift: <b>${esc(c.cift||'-')}</b><br>📅 Tarih: <b>${esc(c.tarih||'-')}</b><br>👤 Alıcı: <b>${esc(t.alici||'-')}</b><br>📞 Telefon: <b>${esc(t.telefon||'⚠️ yok')}</b><br>📍 Adres: <b>${esc(t.adres||'⚠️ yok')}</b>`;
   }
   return {...c,...t,raw:(c.raw||'')+'\n--- TESLİMAT ---\n'+(t.raw||'')};
 }
@@ -5946,7 +5946,7 @@ function ikiWaAyir(){
   const t=ikiTeslimatParse(document.getElementById('iki-wa-teslimat')?.value||'');
   const pv=document.getElementById('iki-wa-preview');
   if(pv){
-    pv.innerHTML=`👥 Çift: <b>${c.cift||'-'}</b><br>📅 Tarih: <b>${c.tarih||'-'}</b><br>👤 Alıcı: <b>${t.alici||'-'}</b><br>📞 Telefon: <b>${t.telefon||'⚠️ yok'}</b><br>📍 Adres: <b>${t.adres||'⚠️ yok'}</b>`;
+    pv.innerHTML=`👥 Çift: <b>${esc(c.cift||'-')}</b><br>📅 Tarih: <b>${esc(c.tarih||'-')}</b><br>👤 Alıcı: <b>${esc(t.alici||'-')}</b><br>📞 Telefon: <b>${esc(t.telefon||'⚠️ yok')}</b><br>📍 Adres: <b>${esc(t.adres||'⚠️ yok')}</b>`;
   }
   return {...c,...t,raw:(c.raw||'')+'\n--- TESLİMAT ---\n'+(t.raw||'')};
 }
@@ -6160,10 +6160,10 @@ function tsvModalIcerikOlustur(secili){
         return `<span class="tsv-sb tsv-sb-ok">${s.icon||'🔷'} ${s.name}</span>`;
       }).join('');
     return `<div class="tsv-sip-row">
-      <span class="tsv-sip-no">${o.siparis_no||'#'+o.id}</span>
+      <span class="tsv-sip-no">${esc(o.siparis_no||'#'+o.id)}</span>
       <div style="flex:1;min-width:0">
-        <div class="tsv-sip-isim">${det.ciftIsim||o.musteri_adi||'—'}</div>
-        ${det.tarih?`<div class="tsv-sip-tarih">📅 ${det.tarih}</div>`:''}
+        <div class="tsv-sip-isim">${esc(det.ciftIsim||o.musteri_adi||'—')}</div>
+        ${det.tarih?`<div class="tsv-sip-tarih">📅 ${esc(det.tarih)}</div>`:''}
         <div class="tsv-sb-list">${sbHtml}</div>
       </div>
     </div>`;

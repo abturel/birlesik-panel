@@ -1,10 +1,30 @@
 Options -Indexes
 DirectoryIndex index.php
-<Files "config.php">
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-Frame-Options "SAMEORIGIN"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# Gizli/iç dosyalar (Apache 2.4; 2.2 için yedek sözdizimi)
+<FilesMatch "^config(\.canli\.bak)?\.php$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
     Order allow,deny
     Deny from all
-</Files>
-<Files "*.sql">
+  </IfModule>
+</FilesMatch>
+# Döküm, yedek, günlük, doküman ve json (monitor.php'nin okuduğu data/motivasyon.json hariç)
+<FilesMatch "^(?!motivasyon\.json$).*\.(zip|gz|tar|sql|log|bak|md|txt|json)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
     Order allow,deny
     Deny from all
-</Files>
+  </IfModule>
+</FilesMatch>
+RedirectMatch 403 (?i)(^|/)(storage|migrations)(/|$)
+RedirectMatch 403 (?i)(^|/)uploads/.*\.(php[0-9]?|phtml|phar|pht|phps)$

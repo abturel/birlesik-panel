@@ -7,6 +7,33 @@ AddDefaultCharset UTF-8
   Header set X-Content-Type-Options "nosniff"
   Header set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>
-<FilesMatch "^(config\.php|db\.php|auth\.php)$">
-  Require all denied
+
+# Gizli/iç dosyalar (Apache 2.4; 2.2 için yedek sözdizimi)
+<FilesMatch "^(config(\.canli\.bak)?\.php|db\.php|auth\.php)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
 </FilesMatch>
+# Yedek, döküm, günlük ve dokümanlar (robots.txt hariç)
+<FilesMatch "^(?!robots\.txt$).*\.(zip|gz|tar|sql|log|bak|md|txt|json)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+# storage/ migrations/ dizinlerine ve yükleme klasörlerinde PHP'ye web erişimi yok
+RedirectMatch 403 (?i)(^|/)(storage|migrations)(/|$)
+RedirectMatch 403 (?i)(^|/)(uploads|module_uploads)/.*\.(php[0-9]?|phtml|phar|pht|phps)$
+
+# Statik HTML modülleri oturum kapısından geçer (mod_rewrite yoksa devre dışı kalır)
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^modules/(.+\.html?)$ modules/_gate.php?f=$1 [L,QSA]
+</IfModule>

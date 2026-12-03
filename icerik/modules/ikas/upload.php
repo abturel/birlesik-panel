@@ -1,7 +1,10 @@
 <?php
 // KY Home İkas ürün görsel yükleme endpoint'i
 // Bu dosyayı HTML dosyasının yanına koyun. Resimler /uploads/ikas-products/ klasörüne kaydedilir.
+require __DIR__ . '/../../app/auth.php';
 header('Content-Type: application/json; charset=utf-8');
+if (!is_logged_in()) { http_response_code(401); echo json_encode(['error' => 'Oturum gerekli.']); exit; }
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(405); echo json_encode(['error' => 'Yalnız POST.']); exit; }
 
 $uploadDir = __DIR__ . '/uploads/ikas-products/';
 $publicDir = 'uploads/ikas-products/';
@@ -42,6 +45,8 @@ for ($i = 0; $i < $count; $i++) {
   $tmp = $files['tmp_name'][$i];
   $mime = $finfo->file($tmp);
   if (!isset($allowed[$mime])) continue;
+  if (@getimagesize($tmp) === false) continue;
+  if ($i >= 20) break;
 
   $ext = $allowed[$mime];
   $name = 'kyhome-' . date('Ymd-His') . '-' . bin2hex(random_bytes(4)) . '.' . $ext;

@@ -22,5 +22,9 @@ define('APP_SECRET', 'UZUN_RASTGELE_DEGER_32+');
 define('IKAS_STORE', '');
 define('IKAS_CLIENT_ID', '');
 define('IKAS_CLIENT_SECRET', '');
+// Istege bagli: CA sertifika paketi (cacert.pem) yolu. Yerel bilgisayarda antivirus HTTPS taramasi yuzunden
+// "unable to get local issuer certificate" hatasi alinirsa kullanin; yalniz CURLOPT_CAINFO olur, SSL dogrulamasi kapanmaz.
+// Canli sunucuda tanimlamayin / bos birakin.
+// define('IKAS_CA_FILE', 'C:/laragon/etc/ssl/cacert.pem');
 
 ?>

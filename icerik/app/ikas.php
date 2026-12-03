@@ -14,10 +14,16 @@
  *              city{code id name} district phone ...} orderLineItems{id quantity status variant{id productId name sku}
  *              options{name productOptionId type values{name price value}}}
  *  DOGRULANDI  izin kapsami: read_orders (private app olusturulurken secilir)
- *  DOGRULANMADI  PaginationInput alanlari (page, limit varsayildi), yanitta count/hasNext, DateFilterInput alani (gte varsayildi,
- *              zaman damgasi milisaniye varsayildi), OrderStatusEnum degerleri (iptal icin cancelledAt ve CANCEL/REFUND
- *              iceren durumlar kabul edilir), district'in nesne mi metin mi oldugu (ikisi de karsilanir), hiz siniri.
- *              Filtre reddedilirse filtresiz cekilip istemcide suzulur.
+ *  DOGRULANDI  (gercek ikas, ilk cekim 03.12.2026) updatedAt: {gte: <ms>} filtresi ve pagination {page, limit} sayfalama calisir.
+ *              Satir alanlari: id, status, options, variant, quantity. Satir durumlari: UNFULFILLED, FULFILLED, DELIVERED,
+ *              CANCELLED, REFUNDED; siparis durumlari: CREATED, CANCELLED, REFUNDED, PARTIALLY_REFUNDED.
+ *  DOGRULANMADI  yanitta count/hasNext (yoksa sayfa doluluguna bakilir), district'in nesne mi metin mi oldugu (ikisi de
+ *              karsilanir), hiz siniri. Filtre reddedilirse filtresiz cekilip istemcide suzulur.
+ *
+ * Uretim kurali: yalniz satir durumu UNFULFILLED olan (siparis iptal/iade degil) satirlardan siparis acilir. FULFILLED/DELIVERED
+ * satirlar acmaz; daha once acilmis satir ikas'ta gonderilirse sistemdeki siparis Arsiv'e alinir. Ayar 'baslangic_tarihi'
+ * (YYYY-MM-DD): bu tarihten once verilen (orderedAt) siparisler hic ice alinmaz.
+ * Istege bagli config sabiti IKAS_CA_FILE: yalniz CURLOPT_CAINFO olarak kullanilir (SSL dogrulamasi asla kapatilmaz).
  */
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/siparis_kural.php';
@@ -53,6 +59,7 @@ function ikas_ayar_yaz(string $k, ?string $v): void {
 function ikas_http(string $url, array $basliklar, string $govde, int $zamanAsimi = 30): array {
   $ch = curl_init($url);
   $yb = [];
+  if (defined('IKAS_CA_FILE') && IKAS_CA_FILE !== '' && is_file((string)IKAS_CA_FILE)) curl_setopt($ch, CURLOPT_CAINFO, (string)IKAS_CA_FILE);
   curl_setopt_array($ch, [
     CURLOPT_POST => true, CURLOPT_POSTFIELDS => $govde, CURLOPT_HTTPHEADER => $basliklar,
     CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => $zamanAsimi,
@@ -142,6 +149,26 @@ function ikas_siparisleri_cek(int $sonMs): array {
     return array_values(array_filter($tum, static fn($o) => ikas_zaman_ms($o['updatedAt'] ?? ($o['orderedAt'] ?? null)) >= $sonMs));
   }
 }
+
+/** Baglanti hatasi iletisine anlasilir Turkce ipucu (bos donerse ipucu yok). */
+function ikas_hata_ipucu(string $mesaj): string {
+  if (stripos($mesaj, 'local issuer certificate') !== false || stripos($mesaj, 'SSL certificate problem') !== false)
+    return 'İpucu: bu bilgisayarda HTTPS sertifikası doğrulanamıyor (genellikle antivirüsün HTTPS taraması yüzünden). Sertifika paketini app/config.php içinde IKAS_CA_FILE ile gösterin (bkz. config.example.php). SSL doğrulaması kapatılmaz; canlı sunucuda bu ayar gerekmez.';
+  return '';
+}
+
+/** Baslangic tarihi ayari (YYYY-MM-DD) -> ms (yerel gun basi) ya da null (sinir yok). */
+function ikas_baslangic_ms(): ?int {
+  $t = trim((string)ikas_ayar('baslangic_tarihi', ''));
+  if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $t)) return null;
+  $x = strtotime($t . ' 00:00:00');
+  return $x ? $x * 1000 : null;
+}
+function ikas_sayac_bos(): array {
+  return ['yeni' => 0, 'guncel' => 0, 'ayni' => 0, 'uretimsiz' => 0, 'eslesmedi' => 0, 'iptal' => 0, 'gonderilmis' => 0, 'arsive_gonderildi' => 0, 'tarih_oncesi' => 0, 'diger' => 0];
+}
+/** Satir ikas'ta gonderildi mi (FULFILLED/DELIVERED)? */
+function ikas_gonderildi_mi(array $satir): bool { return in_array(strtoupper((string)($satir['status'] ?? '')), ['FULFILLED', 'DELIVERED'], true); }
 
 /** ikas zaman damgasi (ms/sn/ISO) -> ms. */
 function ikas_zaman_ms($v): int {
@@ -315,10 +342,11 @@ function ikas_siparis_no(PDO $pdo, string $no, int $satirSira, int $satirSayisi)
 /**
  * Tek ikas siparisini isler. @return array sayac degisimleri ['yeni'=>n,'guncel'=>n,'ayni'=>n,'uretimsiz'=>n,'eslesmedi'=>n,'iptal'=>n]
  */
-function ikas_siparis_isle(PDO $pdo, array $o, array $esleme, array $etiketSablon, array $durum): array {
-  $say = ['yeni' => 0, 'guncel' => 0, 'ayni' => 0, 'uretimsiz' => 0, 'eslesmedi' => 0, 'iptal' => 0];
+function ikas_siparis_isle(PDO $pdo, array $o, array $esleme, array $etiketSablon, array $durum, ?int $baslangicMs = null): array {
+  $say = ikas_sayac_bos();
   $oid = (string)($o['id'] ?? '');
   if ($oid === '') return $say;
+  if ($baslangicMs !== null) { $ob = ikas_zaman_ms($o['orderedAt'] ?? null); if ($ob > 0 && $ob < $baslangicMs) { $say['tarih_oncesi'] += count((array)($o['orderLineItems'] ?? [])); return $say; } }
   $pdo->prepare('REPLACE INTO ikas_siparis_ham (ikas_order_id, json, cekildi) VALUES (?,?,NOW())')->execute([$oid, json_encode($o, JSON_UNESCAPED_UNICODE)]);
   $satirlar = array_values((array)($o['orderLineItems'] ?? []));
   $no = (string)($o['orderNumber'] ?? $oid);
@@ -354,6 +382,8 @@ function ikas_siparis_isle(PDO $pdo, array $o, array $esleme, array $etiketSablo
         $pdo->prepare('INSERT INTO ikas_siparis_satir (ikas_order_id, ikas_line_id, siparis_no_ikas, urun_id, urun_sku, urun_ad, eslesti, uretim_gerekir, iptal, ikas_guncelleme) VALUES (?,?,?,?,?,?,?,1,1,?)')->execute([$oid, $lid, $no, $urunId, $sku, mb_substr($urunAd, 0, 255), $eslesti ? 1 : 0, $ikasGunc]);
         $say['iptal']++; continue;
       }
+      if (ikas_gonderildi_mi($l)) { $say['gonderilmis']++; continue; } // zaten gonderilmis: uretime dusmez
+      if (strtoupper((string)($l['status'] ?? '')) !== 'UNFULFILLED') { $say['diger']++; continue; }
       $sn = ikas_siparis_no($pdo, $no, $sira, count($satirlar));
       $cols = array_merge(['siparis_no'], IKAS_ALAN_LISTESI, ['oncelik', 'durum_id', 'adimlar', 'adim_kullanici', 'adim_tarih']);
       $vals = array_merge([$sn], array_values($yeni), ['normal', $durum['hazirlaniyor'], $eslesti ? ikas_adimlar_baslat($pdo, $yeni['urun_tipi']) : '{}', '{}', '{}']);
@@ -372,6 +402,8 @@ function ikas_siparis_isle(PDO $pdo, array $o, array $esleme, array $etiketSablo
     if ($sid <= 0) {
       if ((int)$kayit['uretim_gerekir'] === 1) { continue; } // siparis sonradan silinmis: yeniden acma
       if ($iptal) { $pdo->prepare('UPDATE ikas_siparis_satir SET iptal=1, son_cekim=NOW() WHERE id=?')->execute([$kayit['id']]); continue; }
+      if (ikas_gonderildi_mi($l)) { $say['gonderilmis']++; continue; }
+      if (strtoupper((string)($l['status'] ?? '')) !== 'UNFULFILLED') { $say['diger']++; continue; }
       // onceden uretimsiz sayilan satir artik uretim gerektiriyor: siparis ac
       $sn = ikas_siparis_no($pdo, $no, $sira, count($satirlar));
       $cols = array_merge(['siparis_no'], IKAS_ALAN_LISTESI, ['oncelik', 'durum_id', 'adimlar', 'adim_kullanici', 'adim_tarih']);
@@ -403,6 +435,17 @@ function ikas_siparis_isle(PDO $pdo, array $o, array $esleme, array $etiketSablo
         }
         $pdo->prepare('UPDATE ikas_siparis_satir SET iptal=1, son_degerler=?, son_cekim=NOW(), ikas_guncelleme=? WHERE id=?')->execute([json_encode($yazilan, JSON_UNESCAPED_UNICODE), $ikasGunc, $kayit['id']]);
       }
+      continue;
+    }
+
+    if (ikas_gonderildi_mi($l)) { // acilmis satir ikas'ta gonderildi: bir kez Arsiv'e al (elle geri alinirsa tekrar etme)
+      if (empty($son['_gonderildi'])) {
+        if ((int)$s['durum_id'] !== $durum['arsiv']) $pdo->prepare('UPDATE siparisler SET durum_id = ? WHERE id = ?')->execute([$durum['arsiv'], $sid]);
+        ikas_gecmis($pdo, $sid, "ikas'ta gönderildi, arşive alındı");
+        $yazilan['_gonderildi'] = 1;
+        $pdo->prepare('UPDATE ikas_siparis_satir SET son_degerler=?, son_cekim=NOW(), ikas_guncelleme=? WHERE id=?')->execute([json_encode($yazilan, JSON_UNESCAPED_UNICODE), $ikasGunc, $kayit['id']]);
+        $say['arsive_gonderildi']++;
+      } else $say['ayni']++;
       continue;
     }
 
@@ -441,11 +484,11 @@ function ikas_esitle(PDO $pdo, array $siparisler, bool $kuru = false): array {
   $esleme = ikas_alan_esleme_yukle($pdo); $etiket = ikas_etiket_sablonlari($pdo);
   $durum = ['hazirlaniyor' => ikas_durum_id($pdo, 'haz'), 'arsiv' => ikas_durum_id($pdo, 'arsiv')];
   if (!$durum['hazirlaniyor'] || !$durum['arsiv']) throw new IkasHata('Hazırlanıyor / Arşiv durumu bulunamadı.');
-  $top = ['yeni' => 0, 'guncel' => 0, 'ayni' => 0, 'uretimsiz' => 0, 'eslesmedi' => 0, 'iptal' => 0]; $hata = 0; $ilk = '';
+  $top = ikas_sayac_bos(); $hata = 0; $ilk = ''; $bas = ikas_baslangic_ms();
   foreach ($siparisler as $o) {
     $pdo->beginTransaction();
     try {
-      foreach (ikas_siparis_isle($pdo, (array)$o, $esleme, $etiket, $durum) as $k => $n) $top[$k] += $n;
+      foreach (ikas_siparis_isle($pdo, (array)$o, $esleme, $etiket, $durum, $bas) as $k => $n) $top[$k] += $n;
       $kuru ? $pdo->rollBack() : $pdo->commit();
     } catch (Throwable $e) {
       if ($pdo->inTransaction()) $pdo->rollBack();
@@ -487,7 +530,8 @@ function ikas_calistir(array $o = []): array {
     $r = ikas_esitle($pdo, $liste, $kuru);
     $silinen = $kuru ? 0 : ikas_ham_temizle($pdo);
     $ok = $r['hata'] === 0;
-    $mesaj = $r['siparis'] . ' sipariş okundu: ' . $r['sayac']['yeni'] . ' yeni, ' . $r['sayac']['guncel'] . ' güncellendi, ' . $r['sayac']['ayni'] . ' aynı, ' . $r['sayac']['uretimsiz'] . ' üretimsiz satır, ' . $r['sayac']['iptal'] . ' iptal, ' . $r['sayac']['eslesmedi'] . ' eşleşmeyen'
+    $c = $r['sayac'];
+    $mesaj = $r['siparis'] . ' sipariş okundu: ' . $c['yeni'] . ' satır ' . ($kuru ? 'açılacak' : 'açıldı') . ', ' . $c['guncel'] . ' güncellendi, ' . $c['ayni'] . ' aynı, ' . $c['gonderilmis'] . ' gönderilmiş (atlandı), ' . $c['arsive_gonderildi'] . " ikas'ta gönderildi (arşive alındı), " . $c['tarih_oncesi'] . ' başlangıç tarihinden önce (atlandı), ' . $c['iptal'] . ' iptal/iade, ' . $c['uretimsiz'] . ' üretimsiz satır, ' . $c['diger'] . ' diğer durum (atlandı), ' . $c['eslesmedi'] . ' eşleşmeyen'
            . ($r['hata'] ? ' — ' . $r['hata'] . ' siparişte HATA: ' . mb_substr($r['ilk_hata'], 0, 200) : '') . ($kuru ? ' [kuru çalıştırma, kaydedilmedi]' : '');
     if (!$kuru) {
       if (empty($o['dosya']) && $ok) ikas_ayar_yaz('son_basarili_ms', (string)$baslangic);

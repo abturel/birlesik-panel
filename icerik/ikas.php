@@ -32,6 +32,19 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     if ($e === 'cek') {
       $r = ikas_calistir(['gun' => ((int)($_POST['gun'] ?? 0)) > 0 ? min(90, (int)$_POST['gun']) : null]);
       $m = ($r['ok'] ? 'Çekme tamam. ' : 'Çekme başarısız: ') . $r['mesaj'];
+      if (!$r['ok'] && ($ip = ikas_hata_ipucu($r['mesaj'])) !== '') $m .= ' ' . $ip;
+    } elseif ($e === 'onizle') {
+      $r = ikas_calistir(['kuru' => true, 'gun' => ((int)($_POST['gun'] ?? 0)) > 0 ? min(90, (int)$_POST['gun']) : null]);
+      $m = ($r['ok'] ? 'Önizleme (hiçbir şey kaydedilmedi): ' : 'Önizleme başarısız: ') . $r['mesaj'];
+      if (!$r['ok'] && ($ip = ikas_hata_ipucu($r['mesaj'])) !== '') $m .= ' ' . $ip;
+    } elseif ($e === 'baslangic') {
+      $t = trim((string)($_POST['baslangic_tarihi'] ?? ''));
+      if ($t !== '') {
+        $d = DateTime::createFromFormat('!Y-m-d', $t);
+        if (!$d || $d->format('Y-m-d') !== $t) throw new RuntimeException('Tarih geçersiz (YYYY-AA-GG).');
+      }
+      ikas_ayar_yaz('baslangic_tarihi', $t !== '' ? $t : null);
+      $m = $t !== '' ? 'Başlangıç tarihi kaydedildi: ' . $t . '.' : 'Başlangıç tarihi temizlendi (sınır yok).';
     } elseif ($e === 'urun_esle') {
       $tip = in_array($_POST['tip'] ?? '', ['urun_id', 'sku', 'ad'], true) ? $_POST['tip'] : 'ad';
       $desen = trim(mb_substr((string)($_POST['desen'] ?? ''), 0, 200));
@@ -66,6 +79,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
 $son = json_decode((string)ikas_ayar('son_sonuc', ''), true);
 $sonMs = (int)ikas_ayar('son_basarili_ms', '0');
+$baslangic = (string)ikas_ayar('baslangic_tarihi', '');
 $tokenBitis = (int)ikas_ayar('token_bitis', '0');
 $tanimli = ikas_yapilandirildi();
 $eslesmeyen = $pdo->query("SELECT urun_id, urun_sku, urun_ad, COUNT(*) adet, MAX(ikas_guncelleme) son FROM ikas_siparis_satir WHERE eslesti = 0 AND iptal = 0 GROUP BY urun_id, urun_sku, urun_ad ORDER BY son DESC LIMIT 50")->fetchAll();
@@ -108,13 +122,23 @@ ky_ui_baslat('ikas siparişleri', 'urun', ['alt_aktif' => 'ikas-siparis']);
       Durum: <b><?= $tanimli ? 'Yapılandırıldı (' . ky_e(IKAS_STORE) . '.myikas.com)' : 'Yapılandırılmadı' ?></b><?php if (!$tanimli): ?> — <code>app/config.php</code> içinde IKAS_STORE, IKAS_CLIENT_ID, IKAS_CLIENT_SECRET tanımlanmalı.<?php endif; ?><br>
       Erişim anahtarı: <?= $tokenBitis > time() ? 'geçerli (' . ky_e(date('d.m.Y H:i', $tokenBitis)) . ' tarihine kadar)' : 'yok / süresi dolmuş (çekmede otomatik yenilenir)' ?><br>
       Son başarılı çekme: <?= $sonMs ? ky_e(date('d.m.Y H:i', intdiv($sonMs, 1000))) : 'henüz yok' ?><br>
-      Son sonuç: <?php if (is_array($son)): ?><b><?= !empty($son['ok']) ? 'Tamam' : 'Hata' ?></b> (<?= ky_e($son['zaman'] ?? '') ?>) — <?= ky_e($son['mesaj'] ?? '') ?><?php else: ?>henüz çalışmadı<?php endif; ?>
+      Son sonuç: <?php if (is_array($son)): ?><b><?= !empty($son['ok']) ? 'Tamam' : 'Hata' ?></b> (<?= ky_e($son['zaman'] ?? '') ?>) — <?= ky_e(trim(($son['mesaj'] ?? '') . ' ' . ikas_hata_ipucu((string)($son['mesaj'] ?? '')))) ?><?php else: ?>henüz çalışmadı<?php endif; ?>
     </p>
     <form method="post" class="ik-izgara" style="align-items:end">
       <?= csrf_field() ?><input type="hidden" name="eylem" value="cek">
       <div><label for="gun">Son kaç gün (boş = son eşitlemeden beri)</label><input id="gun" type="number" name="gun" min="1" max="90" placeholder="örn. 7"></div>
-      <div><button class="dg dg--ana" type="submit"<?= $tanimli ? '' : ' disabled' ?>>Şimdi çek</button></div>
+      <div style="display:flex;gap:var(--b2);flex-wrap:wrap">
+        <button class="dg dg--ana" type="submit" name="eylem" value="cek"<?= $tanimli ? '' : ' disabled' ?>>Şimdi çek</button>
+        <button class="dg dg--yumusak" type="submit" name="eylem" value="onizle"<?= $tanimli ? '' : ' disabled' ?>>Önizle (kaydetmeden)</button>
+      </div>
     </form>
+    <p class="ik-not" style="margin-top:var(--b3)">Yalnız ikas'ta "gönderilmemiş" (UNFULFILLED) satırlar sipariş olur; gönderilmiş, iptal/iade edilmiş ve başlangıç tarihinden eski satırlar atlanır. "Önizle" ikas'tan okur ama hiçbir şey kaydetmez; kaç satırın açılacağını/atlanacağını gösterir.</p>
+    <form method="post" class="ik-izgara" style="align-items:end">
+      <?= csrf_field() ?><input type="hidden" name="eylem" value="baslangic">
+      <div><label for="bt">Başlangıç tarihi (boş = sınır yok)</label><input id="bt" type="date" name="baslangic_tarihi" value="<?= ky_e($baslangic) ?>" style="width:100%;min-height:44px;border:1px solid var(--cizgi-2);border-radius:var(--k-sm);padding:0 12px;font:inherit"></div>
+      <div><button class="dg dg--yumusak" type="submit">Kaydet</button></div>
+    </form>
+    <p class="ik-not">Bu tarihten önceki ikas siparişleri sisteme alınmaz. İlk çekimden önce ayarlayın.</p>
     <p class="ik-not" style="margin-top:var(--b3)">Otomatik: sunucuda 5 dakikada bir <code>php bin/ikas-cek.php</code> (cron). Ham ikas verisi 180 gün sonra silinir.</p>
   </section>
 

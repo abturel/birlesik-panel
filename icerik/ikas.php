@@ -11,7 +11,7 @@ require __DIR__ . '/app/ikas.php';
 $pdo = db();
 $mesaj = (string)($_SESSION['ikas_mesaj'] ?? ''); unset($_SESSION['ikas_mesaj']);
 $ALANLAR = ['metal_renk' => 'Folyo/metal rengi', 'gelin' => 'Gelin ismi', 'damat' => 'Damat ismi', 'tarih' => 'Etkinlik tarihi', 'etiket_var' => 'Etiket isteniyor mu (Evet/Hayır)',
-            'etiket_kodu' => 'Etiket kodu (numara eşleşir)', 'detay' => 'Sipariş notlarına satır', 'uyari' => 'Uyarı notu', 'yok' => 'Yoksay'];
+            'etiket_kodu' => 'Etiket kodu (numara eşleşir)', 'detay' => 'Sipariş notlarına satır', 'cikolata_ekstra' => 'Ekstra çikolata (sayı etiket sayfasına eklenir)', 'uyari' => 'Uyarı notu', 'yok' => 'Yoksay'];
 
 /** Belirtilen ikas siparislerini kayitli ham JSON'dan yeniden isler (ikas'a istek yok). */
 function ikas_ham_yeniden(PDO $pdo, array $orderIds): void {
@@ -138,7 +138,7 @@ ky_ui_baslat('ikas siparişleri', 'urun', ['alt_aktif' => 'ikas-siparis']);
     .ik-onay { display: flex; align-items: center; gap: 8px; font-weight: 600; margin: var(--b2) 0; }
     .ik-onay input { width: 20px; height: 20px; }
   </style>
-  <header class="ust"><div><h1>ikas siparişleri</h1><p>ikas'taki siparişler otomatik sipariş listesine düşer (yalnız okuma; ikas'a yazılmaz). Her sipariş satırı ayrı bir sipariş olur.</p></div></header>
+  <header class="ust"><div><h1>ikas siparişleri</h1><p>ikas'taki siparişler otomatik sipariş listesine düşer (yalnız okuma; ikas'a yazılmaz). Her sipariş satırı ayrı bir sipariş olur.</p></div><span class="bosluk"></span><a class="dg dg--ana" href="<?= $app('ikas-urunler.php') ?>">Ürün eşleme</a></header>
 
 <?php if ($mesaj !== ''): ?><div class="ik-msj" role="status"><?= ky_e($mesaj) ?></div><?php endif; ?>
 <?php if ($eslesmeyen): ?><div class="ik-uyari">Eşleşmeyen ürün var (<?= count($eslesmeyen) ?>): bu siparişler listeye düştü ama ürün şablonu/aşamaları yok. Aşağıdan eşleyin.</div><?php endif; ?>

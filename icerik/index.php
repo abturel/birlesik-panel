@@ -133,7 +133,7 @@ ky_ui_baslat('Ana sayfa', 'ana');
         <div class="ks">
           <label class="kutu-sec"><input type="checkbox" data-id="<?= (int)$o['id'] ?>" data-satir="<?= ky_e($satir) ?>" aria-label="<?= ky_e($o['cift']) ?> seç"><span><?= ky_ui_ikon('tik') ?></span></label>
           <div class="et-on et--<?= 1 + $o['id'] % 4 ?>"><?= $onizle($o) ?></div>
-          <div class="ad"><?= ky_e($o['cift']) ?><small><?= ky_e($o['no']) ?> · <?= ky_e($o['urun']) ?></small></div>
+          <div class="ad"><?= ky_e($o['cift']) ?><small><?= ky_e($o['no']) ?> · <?= ky_e($o['urun']) ?><?= $o['etiket_sayfa'] !== null ? ' · ' . (int)$o['etiket_sayfa'] . ' sayfa' : '' ?></small></div>
           <div class="kodsut"><?php if ($o['sablon_kod'] !== ''): ?><span class="kod"><?= ky_e($o['sablon_kod']) ?></span><?php endif; ?><?php if ($o['renk'] !== ''): ?><?= $o['sablon_kod'] !== '' ? ' · ' : '' ?><span class="folyo <?= $folyoSinif($o['renk']) ?>"><?= ky_e($o['renk']) ?></span><?php endif; ?></div>
           <span class="cip <?= ky_e($cs) ?>"><?= ky_e($ct) ?></span>
           <button type="button" class="dg dg--sade dg--ikon" data-id="<?= (int)$o['id'] ?>" data-tek="<?= ky_e($satir) ?>" aria-label="<?= ky_e($o['cift']) ?> için etiket çıkar"><?= ky_ui_ikon('indir') ?></button>

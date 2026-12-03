@@ -86,7 +86,9 @@ function ky_ana_veri(): array {
   }
 
   $sql = "SELECT s.id, s.siparis_no, s.musteri_adi, s.urun_tipi, s.detaylar, s.uyari_notu, s.durum_id, s.adimlar,
-                 s.atanan_kullanici_id, s.adim_kullanici, s.adim_tarih, s.oncelik, s.etkinlik_tarihi, s.manuel_sira, s.olusturma, s.metal_renk, s.beklemede, s.web_siparis_no, s.whatsapp_raw, s.etiket_kodu, s.parca_sirasi,
+                 s.atanan_kullanici_id, s.adim_kullanici, s.adim_tarih, s.oncelik, s.etkinlik_tarihi, s.manuel_sira, s.olusturma, s.metal_renk, s.beklemede, s.web_siparis_no, s.whatsapp_raw, s.etiket_kodu, s.parca_sirasi, s.etiket_sayfa, s.etiket_sayfa_elle, s.cikolata_adedi,
+                 (SELECT COUNT(*) FROM siparis_folyo f WHERE f.siparis_id = s.id) AS folyo_say,
+                 (SELECT COUNT(*) FROM siparis_folyo f JOIN folyo_jobs j ON j.id = f.job_id AND j.status = 'cut' WHERE f.siparis_id = s.id) AS folyo_kesildi,
                  CASE WHEN EXISTS(SELECT 1 FROM ikas_siparis_satir x WHERE x.siparis_id = s.id) THEN s.notlar ELSE NULL END AS ikas_notlar,
                  d.ad AS durum_ad, u.ad_soyad AS atanan, es.kod AS sablon_kod,
                  EXISTS(SELECT 1 FROM siparis_isaretleri i WHERE i.siparis_id = s.id AND i.anahtar = 'folyo_basildi' AND i.deger = '1') AS folyo,
@@ -138,6 +140,8 @@ function ky_ana_veri(): array {
       'kaynak' => trim((string)$r['whatsapp_raw']) !== '' ? 'WhatsApp' : (trim((string)$r['web_siparis_no']) !== '' ? 'Web' : ''),
       'not' => ky_ikas_not_satirlari((string)$r['ikas_notlar']),
       'sablon_kod' => $kod, 'renk' => ky_renk_etiketi($r['metal_renk']),
+      'etiket_sayfa' => $r['etiket_sayfa'] === null ? null : (int)$r['etiket_sayfa'], 'etiket_sayfa_elle' => (bool)$r['etiket_sayfa_elle'], 'cikolata' => $r['cikolata_adedi'] === null ? null : (int)$r['cikolata_adedi'],
+      'folyo_say' => (int)$r['folyo_say'], 'folyo_kesildi' => (int)$r['folyo_kesildi'],
     ];
   }
 

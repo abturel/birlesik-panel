@@ -1,0 +1,102 @@
+<?php
+/** Folyo kalemi turleri (Kurdele yazisi, Buket yazisi...) + her turun folyo sablonu + etiket sayfa kapasitesi. Yalniz admin. */
+require __DIR__ . '/app/auth.php';
+require_login();
+require __DIR__ . '/app/ui.php';
+require __DIR__ . '/app/ikas.php';
+
+$pdo = db();
+$mesaj = (string)($_SESSION['ft_mesaj'] ?? ''); unset($_SESSION['ft_mesaj']);
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+  if (!csrf_valid()) { http_response_code(403); exit('Oturum süresi doldu, sayfayı yenileyin.'); }
+  $e = (string)($_POST['eylem'] ?? ''); $m = '';
+  $sablonVar = static function (int $id) use ($pdo): ?int {
+    if ($id <= 0) return null;
+    $s = $pdo->prepare('SELECT 1 FROM folyo_templates WHERE id = ?'); $s->execute([$id]);
+    return $s->fetchColumn() ? $id : null;
+  };
+  try {
+    if ($e === 'kaydet' || $e === 'ekle') {
+      $ad = trim(mb_substr((string)($_POST['ad'] ?? ''), 0, 80));
+      if ($ad === '') throw new RuntimeException('Tür adı boş olamaz.');
+      $sa = $sablonVar((int)($_POST['sablon_id'] ?? 0)); $st = $sablonVar((int)($_POST['sablon_tarihsiz_id'] ?? 0));
+      $sira = max(0, min(999, (int)($_POST['sira'] ?? 10)));
+      if ($e === 'ekle') {
+        $pdo->prepare('INSERT INTO folyo_tur (ad, sablon_id, sablon_tarihsiz_id, sira) VALUES (?,?,?,?)')->execute([$ad, $sa, $st, $sira]);
+        $m = 'Tür eklendi.';
+      } else {
+        $id = (int)($_POST['id'] ?? 0);
+        $pdo->prepare('UPDATE folyo_tur SET ad = ?, sablon_id = ?, sablon_tarihsiz_id = ?, sira = ?, aktif = ? WHERE id = ?')->execute([$ad, $sa, $st, $sira, !empty($_POST['aktif']) ? 1 : 0, $id]);
+        // sablon degistiyse kuyruktaki isler yeni sablonla guncellensin
+        $k = $pdo->prepare('SELECT DISTINCT siparis_id FROM siparis_folyo WHERE tur_id = ?'); $k->execute([$id]);
+        foreach ($k->fetchAll(PDO::FETCH_COLUMN) as $sid) folyo_siparis_senkron($pdo, (int)$sid);
+        $m = 'Tür kaydedildi (kuyruktaki işler güncellendi; kesilenlere dokunulmadı).';
+      }
+    } elseif ($e === 'sil') {
+      $id = (int)($_POST['id'] ?? 0);
+      $k = $pdo->prepare('SELECT (SELECT COUNT(*) FROM siparis_folyo WHERE tur_id = ?) + (SELECT COUNT(*) FROM ikas_urun_folyo WHERE tur_id = ?)'); $k->execute([$id, $id]);
+      if ((int)$k->fetchColumn() > 0) throw new RuntimeException('Bu tür kullanılıyor; silmek yerine "Kullanımda" işaretini kaldırın.');
+      $pdo->prepare('DELETE FROM folyo_tur WHERE id = ?')->execute([$id]);
+      $m = 'Tür silindi.';
+    } elseif ($e === 'kapasite') {
+      $n = (int)($_POST['kapasite'] ?? 0);
+      if ($n < 1 || $n > 500) throw new RuntimeException('Kapasite 1–500 olmalı.');
+      ikas_ayar_yaz('etiket_sayfa_kapasite', (string)$n);
+      $m = 'Etiket sayfa kapasitesi kaydedildi (yeni hesaplamalarda geçerli).';
+    }
+  } catch (Throwable $x) { $m = $x instanceof PDOException && str_contains($x->getMessage(), 'Duplicate') ? 'Hata: bu adda bir tür var.' : 'Hata: ' . $x->getMessage(); }
+  $_SESSION['ft_mesaj'] = $m;
+  header('Location: ' . ky_app_url('folyo-turler.php')); exit;
+}
+
+$turler = folyo_turler($pdo, false);
+$sablonlar = $pdo->query('SELECT id, title FROM folyo_templates ORDER BY title')->fetchAll();
+$kap = ikas_etiket_kapasite();
+$app = static fn(string $p) => ky_e(ky_app_url($p));
+$secenek = static function (array $sablonlar, ?int $sec, string $bos) {
+  $h = '<option value="0">' . ky_e($bos) . '</option>';
+  foreach ($sablonlar as $s) $h .= '<option value="' . (int)$s['id'] . '"' . ((int)$sec === (int)$s['id'] ? ' selected' : '') . '>' . ky_e($s['title']) . '</option>';
+  return $h;
+};
+ky_ui_baslat('Folyo türleri', 'urun', ['alt_aktif' => 'ikas-urun']);
+?>
+  <link rel="stylesheet" href="<?= $app('assets/ui/ikas-urunler.css') . '?v=' . (int)@filemtime(__DIR__ . '/assets/ui/ikas-urunler.css') ?>">
+  <header class="ust"><div><h1>Folyo türleri</h1><p>Ürün eşlemede seçilen folyo kalemleri ve hangi folyo şablonuyla kesileceği.</p></div><span class="bosluk"></span><a class="dg" href="<?= $app('ikas-urunler.php') ?>">Ürün eşleme</a></header>
+<?php if ($mesaj !== ''): ?><div class="iku-msj" role="status"><?= ky_e($mesaj) ?></div><?php endif; ?>
+
+  <section class="iku-kutu">
+    <h2>Türler</h2>
+    <p class="iku-not">Şablonlar Folyo Kesim modülündeki şablonlardır. “Tarihsiz” şablon seçilmezse tarihsiz istendiğinde aynı şablon tarih boş yazılır.</p>
+<?php foreach ($turler as $t): $tid = (int)$t['id']; ?>
+    <form method="post" class="iku-tur">
+      <?= csrf_field() ?><input type="hidden" name="eylem" value="kaydet"><input type="hidden" name="id" value="<?= $tid ?>">
+      <div><label for="a<?= $tid ?>">Tür adı</label><input id="a<?= $tid ?>" type="text" name="ad" required maxlength="80" value="<?= ky_e($t['ad']) ?>"></div>
+      <div><label for="s<?= $tid ?>">Folyo şablonu (isim + tarih)</label><select id="s<?= $tid ?>" name="sablon_id"><?= $secenek($sablonlar, $t['sablon_id'] ? (int)$t['sablon_id'] : null, '— seçilmedi —') ?></select></div>
+      <div><label for="t<?= $tid ?>">Tarihsiz şablon (isteğe bağlı)</label><select id="t<?= $tid ?>" name="sablon_tarihsiz_id"><?= $secenek($sablonlar, $t['sablon_tarihsiz_id'] ? (int)$t['sablon_tarihsiz_id'] : null, '— aynı şablon —') ?></select></div>
+      <div><label for="r<?= $tid ?>">Sıra</label><input id="r<?= $tid ?>" type="number" name="sira" min="0" max="999" value="<?= (int)$t['sira'] ?>"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <label class="iku-yok" style="margin:0"><input type="checkbox" name="aktif" value="1"<?= (int)$t['aktif'] ? ' checked' : '' ?>> Kullanımda</label>
+        <button class="dg dg--yumusak dg--kucuk" type="submit">Kaydet</button>
+        <button class="dg dg--sade dg--kucuk" type="submit" name="eylem" value="sil" formnovalidate onclick="return confirm('Bu tür silinsin mi?')">Sil</button>
+      </div>
+    </form>
+<?php endforeach; ?>
+    <form method="post" class="iku-tur">
+      <?= csrf_field() ?><input type="hidden" name="eylem" value="ekle">
+      <div><label for="na">Yeni tür</label><input id="na" type="text" name="ad" required maxlength="80" placeholder="örn. Ayna yazısı"></div>
+      <div><label for="ns">Folyo şablonu</label><select id="ns" name="sablon_id"><?= $secenek($sablonlar, null, '— seçilmedi —') ?></select></div>
+      <div><label for="nt">Tarihsiz şablon</label><select id="nt" name="sablon_tarihsiz_id"><?= $secenek($sablonlar, null, '— aynı şablon —') ?></select></div>
+      <div><label for="nr">Sıra</label><input id="nr" type="number" name="sira" min="0" max="999" value="40"></div>
+      <div><button class="dg dg--ana dg--kucuk" type="submit">Ekle</button></div>
+    </form>
+  </section>
+
+  <section class="iku-kutu">
+    <h2>Etiket sayfası</h2>
+    <form method="post" class="iku-tur">
+      <?= csrf_field() ?><input type="hidden" name="eylem" value="kapasite">
+      <div><label for="kp">Bir etiket sayfasındaki çikolata etiketi sayısı</label><input id="kp" type="number" name="kapasite" min="1" max="500" value="<?= $kap ?>"></div>
+      <div><button class="dg dg--yumusak dg--kucuk" type="submit">Kaydet</button></div>
+    </form>
+  </section>
+<?php ky_ui_bitir('urun'); ?>

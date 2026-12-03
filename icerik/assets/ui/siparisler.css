@@ -100,3 +100,34 @@
   .sp-tarih-btn { min-height: 44px; }
   .sp-tarih-in { min-height: 44px; }
 }
+
+/* ---- Folyo & etiket penceresi ---- */
+.sp-mini { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: var(--hap); background: var(--marka-50); color: var(--marka-koyu); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.sp-mini--tamam { background: var(--tamam-50); color: var(--tamam); }
+.fy { border: 0; border-radius: var(--k-lg); padding: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); background: #fff; color: var(--yazi); }
+.fy::backdrop { background: rgba(29, 24, 26, .45); }
+.fy-ic { padding: var(--b4); display: flex; flex-direction: column; gap: var(--b4); overflow: auto; max-height: calc(100dvh - 24px); }
+.fy-ust { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--b3); }
+.fy-ust h2 { font-size: var(--fs-lg); overflow-wrap: anywhere; }
+.fy-ust small { color: var(--soluk); }
+.fy-ust .dg--ikon { font-size: 26px; line-height: 1; flex: 0 0 44px; }
+.fy-msj { background: var(--yarin-50); color: var(--yarin); border-radius: var(--k-sm); padding: 8px 12px; font-size: var(--fs-sm); font-weight: 600; }
+.fy-bolum h3 { font-size: var(--fs-md); margin-bottom: var(--b2); }
+.fy-not { color: var(--soluk); font-size: var(--fs-sm); margin-bottom: var(--b2); }
+.fy-satir { display: flex; flex-wrap: wrap; gap: var(--b2); align-items: end; }
+.fy-satir label span, .fy-adet span { display: block; font-size: var(--fs-xs); font-weight: 700; color: var(--yazi-2); margin-bottom: 2px; }
+.fy input[type=number], .fy input[type=text], .fy select { min-height: 44px; border: 1px solid var(--cizgi-2); border-radius: var(--k-sm); padding: 0 12px; font: inherit; background: #fff; max-width: 100%; }
+.fy input[type=number] { width: 88px; }
+.fy-liste { list-style: none; margin: 0 0 var(--b3); padding: 0; display: flex; flex-direction: column; gap: var(--b2); }
+.fy-kalem { border: 1px solid var(--cizgi); border-radius: var(--k-sm); padding: var(--b3); }
+.fy-kalem-ust { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fy-metin { margin: 6px 0 var(--b2); font-weight: 600; overflow-wrap: anywhere; }
+.fy-ayar { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.fy-sec { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: var(--fs-sm); font-weight: 600; }
+.fy-sec input { width: 20px; height: 20px; }
+.fy-adet { display: inline-flex; align-items: center; gap: 8px; }
+.fy-adet span { margin: 0; }
+.fy-farkli { display: flex; gap: var(--b2); flex-wrap: wrap; margin-top: var(--b2); }
+.fy-farkli input[type=text] { flex: 1 1 200px; }
+.fy-ekle { display: flex; flex-wrap: wrap; gap: var(--b2); }
+.fy-ekle input[type=text] { flex: 1 1 160px; }

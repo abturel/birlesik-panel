@@ -27,6 +27,7 @@
  */
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/siparis_kural.php';
+require_once __DIR__ . '/folyo.php';
 
 defined('IKAS_STORE') || define('IKAS_STORE', '');
 defined('IKAS_CLIENT_ID') || define('IKAS_CLIENT_ID', '');
@@ -121,7 +122,7 @@ function ikas_graphql(string $sorgu, array $degiskenler = []): array {
 const IKAS_ALANLAR = 'id orderNumber note orderedAt updatedAt cancelledAt cancelReason status
   customer { firstName lastName fullName phone }
   shippingAddress { firstName lastName addressLine1 addressLine2 city { name } district { name } postalCode phone }
-  orderLineItems { id quantity status variant { id productId name sku } options { name productOptionId type values { name value } } }';
+  orderLineItems { id quantity status variant { id productId name sku mainImageId } options { name productOptionId type values { name value } } }';
 
 /**
  * updatedAt >= $sonMs olan siparisleri sayfalayarak ceker. Filtre DOGRULANMADI: reddedilirse filtresiz cekip suzer.
@@ -194,7 +195,7 @@ function ikas_alan_esleme_yukle(PDO $pdo): array {
   // bos tablo (ornegin schema.sql ile kurulum): varsayilan secenek eslemelerini yaz
   if (!(int)$pdo->query('SELECT COUNT(*) FROM ikas_alan_esleme')->fetchColumn()) {
     $ins = $pdo->prepare('INSERT IGNORE INTO ikas_alan_esleme (secenek_adi, alan, etiket) VALUES (?,?,?)');
-    foreach ([['Konsept Rengi', 'metal_renk', null], ['Gelin İsmi', 'gelin', null], ['Damat İsmi', 'damat', null], ['Tarih', 'tarih', null], ['Çikolata Etiketi Seç', 'etiket_var', null], ['Çikolata Etiketi', 'etiket_kodu', null], ['Çikolata Sunumluğu Seçimi', 'detay', 'Sunumluk'], ['Sunumluk Modeli', 'detay', 'Sunumluk modeli'], ['Ekstra Çikolata', 'detay', 'Ekstra çikolata'], ['Sipariş Hakkında Detaylar', 'uyari', null]] as $r) $ins->execute($r);
+    foreach ([['Konsept Rengi', 'metal_renk', null], ['Konsept Regi', 'metal_renk', null], ['Gelin İsmi', 'gelin', null], ['Damat İsmi', 'damat', null], ['Tarih', 'tarih', null], ['Çikolata Etiketi Seç', 'etiket_var', null], ['Çikolata Etiketi', 'etiket_kodu', null], ['Çikolata Sunumluğu Seçimi', 'detay', 'Sunumluk'], ['Sunumluk Modeli', 'detay', 'Sunumluk modeli'], ['Ekstra Çikolata', 'cikolata_ekstra', 'Ekstra çikolata'], ['Sipariş Hakkında Detaylar', 'uyari', null]] as $r) $ins->execute($r);
   }
   foreach ($pdo->query('SELECT secenek_adi, alan, etiket FROM ikas_alan_esleme') as $r) $m[ikas_norm((string)$r['secenek_adi'])] = ['alan' => (string)$r['alan'], 'etiket' => (string)($r['etiket'] ?? ''), 'ad' => (string)$r['secenek_adi']];
   return $m;
@@ -288,6 +289,109 @@ function ikas_parca_ilerleme_var(PDO $pdo, int $sid, $adimlarJson): bool {
   return (bool)$st->fetchColumn();
 }
 
+/* ---------- Urun katalogu (ikas_urun) ---------- */
+/** CDN adresi (DOGRULANDI 03.12.2026, 200 image/webp): https://cdn.myikas.com/images/{merchantId}/{imageId}/image_{360|540|...}.webp. Dokumanda yazmaz; merchantId getMerchant{id}. */
+function ikas_gorsel_url(string $merchantId, ?string $imageId, int $boyut = 360): ?string {
+  if ($merchantId === '' || $imageId === null || $imageId === '' || !preg_match('/^[0-9a-f-]{36}$/i', $merchantId) || !preg_match('/^[0-9a-f-]{36}$/i', $imageId)) return null;
+  return 'https://cdn.myikas.com/images/' . strtolower($merchantId) . '/' . strtolower($imageId) . '/image_' . $boyut . '.webp';
+}
+function ikas_merchant_id(bool $api = false): string {
+  $m = (string)ikas_ayar('merchant_id', '');
+  if ($m === '' && $api) {
+    $d = ikas_graphql('query { getMerchant { id } }');
+    $m = (string)($d['getMerchant']['id'] ?? '');
+    if ($m !== '') ikas_ayar_yaz('merchant_id', $m);
+  }
+  return $m;
+}
+function ikas_urun_kaydet(PDO $pdo, string $id, string $ad, ?string $sku, ?string $gorsel, string $kaynak, bool $aktif = true): void {
+  $pdo->prepare('INSERT INTO ikas_urun (id, ad, sku, gorsel_url, aktif, kaynak) VALUES (?,?,?,?,?,?)
+    ON DUPLICATE KEY UPDATE ad = VALUES(ad), sku = COALESCE(NULLIF(VALUES(sku), ""), sku), gorsel_url = COALESCE(VALUES(gorsel_url), gorsel_url),
+      aktif = VALUES(aktif), son_cekim = NOW(), kaynak = IF(VALUES(kaynak) = "api", "api", kaynak)')
+      ->execute([mb_substr($id, 0, 64), mb_substr($ad !== '' ? $ad : 'ikas ürünü', 0, 255), $sku !== null ? mb_substr($sku, 0, 80) : null, $gorsel, $aktif ? 1 : 0, $kaynak]);
+}
+/** Siparis satirindan urun satirini bulur/acar (ad+gorsel guncellenir). @return ?array ikas_urun satiri */
+function ikas_urun_gor(PDO $pdo, string $id, string $ad, string $sku, string $imageId): ?array {
+  try {
+    ikas_urun_kaydet($pdo, $id, $ad, $sku, ikas_gorsel_url(ikas_merchant_id(), $imageId), 'siparis');
+    $st = $pdo->prepare('SELECT * FROM ikas_urun WHERE id = ?'); $st->execute([$id]);
+    return $st->fetch() ?: null;
+  } catch (Throwable $e) { error_log('ikas_urun_gor: ' . $e->getMessage()); return null; }
+}
+function ikas_folyo_uygula(PDO $pdo, int $sid, string $urunId, string $oid, string $lid): void {
+  $st = $pdo->prepare('SELECT id FROM ikas_siparis_satir WHERE ikas_order_id = ? AND ikas_line_id = ?'); $st->execute([$oid, $lid]);
+  $kid = (int)$st->fetchColumn();
+  if ($kid > 0 && $urunId !== '') folyo_urun_uygula($pdo, $sid, $urunId, $kid);
+}
+
+/**
+ * Urunleri ceker (YALNIZ OKUMA). 1) listProduct (izin read_products gerekir). 2) izin yoksa: son 90 gunun siparislerindeki urunler
+ * (variant.mainImageId ile gorsel). @return array{ok:bool,mesaj:string,adet:int,kaynak:string}
+ */
+function ikas_urunleri_cek(): array {
+  $pdo = db();
+  if (!(int)$pdo->query("SELECT GET_LOCK('ikas_urun_cek', 0)")->fetchColumn()) return ['ok' => false, 'mesaj' => 'Başka bir ürün çekme çalışıyor.', 'adet' => 0, 'kaynak' => ''];
+  try {
+    $mid = ikas_merchant_id(true);
+    $adet = 0; $kaynak = 'api'; $uyari = '';
+    try {
+      for ($sayfa = 1; $sayfa <= IKAS_MAX_SAYFA; $sayfa++) {
+        $d = ikas_graphql('query { listProduct(pagination: { page: ' . $sayfa . ', limit: ' . IKAS_SAYFA . ' }) { data { id name variants { sku isActive images { imageId isMain order isVideo } } } count hasNext } }');
+        $blok = (array)($d['listProduct'] ?? []); $sat = (array)($blok['data'] ?? []);
+        foreach ($sat as $p) {
+          $pid = (string)($p['id'] ?? ''); if ($pid === '') continue;
+          $sku = ''; $img = null; $aktif = false; $en = PHP_INT_MAX;
+          foreach ((array)($p['variants'] ?? []) as $v) {
+            if ($sku === '' && trim((string)($v['sku'] ?? '')) !== '') $sku = trim((string)$v['sku']);
+            if (!empty($v['isActive'])) $aktif = true;
+            foreach ((array)($v['images'] ?? []) as $im) {
+              if (!empty($im['isVideo']) || empty($im['imageId'])) continue;
+              $sira = !empty($im['isMain']) ? -1 : (float)($im['order'] ?? 999);
+              if ($sira < $en) { $en = $sira; $img = (string)$im['imageId']; }
+            }
+          }
+          ikas_urun_kaydet($pdo, $pid, (string)($p['name'] ?? ''), $sku, ikas_gorsel_url($mid, $img), 'api', $aktif || empty($p['variants']));
+          $adet++;
+        }
+        $devam = array_key_exists('hasNext', $blok) ? (bool)$blok['hasNext'] : count($sat) >= IKAS_SAYFA;
+        if (!$sat || !$devam) break;
+      }
+    } catch (IkasHata $e) {
+      if (stripos($e->getMessage(), 'UNAUTHORIZED') === false || $adet > 0) throw $e;
+      $kaynak = 'siparis'; // read_products izni yok
+      $uyari = ' ikas anahtarında "ürünleri oku" (read_products) izni yok: yalnız son 90 günün siparişlerinde geçen ürünler eklendi. Tüm katalog için ikas → Uygulamalar → özel uygulamaya read_products izni verin.';
+      $gorulen = [];
+      foreach (ikas_siparisleri_cek((time() - 90 * 86400) * 1000) as $o) foreach ((array)($o['orderLineItems'] ?? []) as $l) {
+        $v = (array)($l['variant'] ?? []); $pid = (string)($v['productId'] ?? ''); if ($pid === '') continue;
+        $gorulen[$pid] = [(string)($v['name'] ?? ''), (string)($v['sku'] ?? ''), (string)($v['mainImageId'] ?? '')];
+      }
+      foreach ($gorulen as $pid => [$ad, $sku, $im]) { ikas_urun_kaydet($pdo, (string)$pid, $ad, $sku, ikas_gorsel_url($mid, $im), 'siparis'); $adet++; }
+    }
+    ikas_ayar_yaz('urun_son_cekim', date('Y-m-d H:i:s') . '|' . $adet . '|' . $kaynak);
+    return ['ok' => true, 'mesaj' => $adet . ' ürün çekildi.' . $uyari, 'adet' => $adet, 'kaynak' => $kaynak];
+  } catch (Throwable $e) {
+    return ['ok' => false, 'mesaj' => ($e instanceof IkasHata ? $e->getMessage() : 'Beklenmeyen hata: ' . $e->getMessage()) . ' ' . ikas_hata_ipucu($e->getMessage()), 'adet' => 0, 'kaynak' => ''];
+  } finally { $pdo->query("SELECT RELEASE_LOCK('ikas_urun_cek')")->fetchColumn(); }
+}
+
+/* ---------- Cikolata etiketi sayfasi ---------- */
+function ikas_etiket_kapasite(): int { return max(1, min(500, (int)ikas_ayar('etiket_sayfa_kapasite', '80'))); }
+/** Urun adindan cikolata adedi ONERISI ("80 Çikolata", "70 Çikolatalı", "Sunumluk 80", "2'li sunumluk" = 2 x kapasite). Emin degilse null; Ahmet elle duzeltir. */
+function ikas_cikolata_oneri(string $ad): ?int {
+  $n = ikas_norm($ad);
+  if (preg_match('/(?<!\d)(\d{1,3})\s*(?:li\s*)?(?:(?:cam kutu|sunumluk|ayakli sunumluk)\s*)?cikolata/', $n, $m) && (int)$m[1] >= 2) return (int)$m[1];
+  if (preg_match('/sunumluk\s*(\d{2,3})(?!\d)/', $n, $m)) return (int)$m[1];
+  if (preg_match('/(?<!\d)([2-9])\s*li\s*sunumluk/', $n, $m)) return (int)$m[1] * ikas_etiket_kapasite();
+  return null;
+}
+/** @return array{0:?int,1:?int} [toplam cikolata, etiket sayfasi]. Etiket istenmiyorsa (Hayir) sayfa yok. */
+function ikas_etiket_hesapla(?int $urunAdedi, int $satirAdet, int $ekstra, ?bool $etiketVar): array {
+  $toplam = (int)$urunAdedi * max(1, $satirAdet) + max(0, $ekstra);
+  if ($toplam <= 0) return [null, null];
+  if ($etiketVar === false) return [$toplam, null];
+  return [$toplam, (int)ceil($toplam / ikas_etiket_kapasite())];
+}
+
 /* ---------- Siparis satirini alanlara cevirme (saf; veritabani yok) ---------- */
 function ikas_metal_renk(string $v): ?string {
   $n = ikas_norm($v);
@@ -309,7 +413,7 @@ function ikas_adres_metni(array $a): string {
  * @return array alanlar: musteri_adi, detaylar, notlar, uyari_notu, metal_renk, etiket_kodu, etkinlik_tarihi, alici_*, web_siparis_no, etiket_no(?int), bilinmeyen(secenek adlari)
  */
 function ikas_satir_alanlari(array $siparis, array $satir, array $esleme): array {
-  $gelin = $damat = $tarih = $renk = $uyari = ''; $etiketVar = null; $etiketNo = null; $detay = [];
+  $gelin = $damat = $tarih = $renk = $uyari = ''; $etiketVar = null; $etiketNo = null; $detay = []; $ekstraCik = 0;
   foreach ((array)($satir['options'] ?? []) as $o) {
     $ad = trim((string)($o['name'] ?? ''));
     $degerler = [];
@@ -332,6 +436,11 @@ function ikas_satir_alanlari(array $siparis, array $satir, array $esleme): array
       case 'etiket_kodu': if (preg_match('/(\d{1,3})\s*$/', $deger, $m)) $etiketNo = (int)$m[1]; break;
       case 'uyari': $uyari = $deger; break;
       case 'yok': break;
+      case 'cikolata_ekstra': // "+80 Çikolata", "+100 Çikolata": ilk sayi etiket sayfasina eklenir; satir yine notlarda gorunur
+        if (preg_match('/(\d{1,4})/', $deger, $cm)) $ekstraCik += (int)$cm[1];
+        $etkc = ($e['etiket'] ?? '') !== '' ? $e['etiket'] : $ad;
+        if (ikas_norm($deger) !== 'false') $detay[] = $etkc . ': ' . $deger;
+        break;
       default:
         $etk = ($e['etiket'] ?? '') !== '' ? $e['etiket'] : $ad;
         $dn = ikas_norm($deger);
@@ -362,6 +471,7 @@ function ikas_satir_alanlari(array $siparis, array $satir, array $esleme): array
     'musteri_adi' => mb_substr($ad, 0, 100), 'detaylar' => $detaylar, 'notlar' => implode("\n", $notlar), 'uyari_notu' => $uyari,
     'metal_renk' => $renk !== '' ? ikas_metal_renk($renk) : null,
     'etiket_kodu' => $etiketNo !== null ? sprintf('ET-%02d', $etiketNo) : null, 'etiket_no' => $etiketNo,
+    'etiket_var' => $etiketVar, 'cikolata_ekstra' => $ekstraCik,
     'etkinlik_tarihi' => $ymd,
     'alici_adi' => $aliciAd !== '' ? ky_ad_title_case($aliciAd) : null,
     'alici_telefon' => trim((string)($alici['phone'] ?? '')) ?: (trim((string)($musteri['phone'] ?? '')) ?: null),
@@ -378,7 +488,7 @@ function ikas_iptal_mi(array $siparis, array $satir): bool {
 }
 
 /* ---------- Eslestirme + yazma ---------- */
-const IKAS_ALAN_LISTESI = ['musteri_adi', 'urun_tipi', 'detaylar', 'notlar', 'uyari_notu', 'metal_renk', 'etiket_sablon_id', 'etiket_kodu', 'etkinlik_tarihi', 'alici_adi', 'alici_telefon', 'alici_adres', 'web_siparis_no'];
+const IKAS_ALAN_LISTESI = ['musteri_adi', 'urun_tipi', 'detaylar', 'notlar', 'uyari_notu', 'metal_renk', 'etiket_sablon_id', 'etiket_kodu', 'etkinlik_tarihi', 'alici_adi', 'alici_telefon', 'alici_adres', 'web_siparis_no', 'cikolata_adedi', 'etiket_sayfa'];
 
 function ikas_durum_id(PDO $pdo, string $tur): int {
   $st = $tur === 'arsiv'
@@ -423,9 +533,16 @@ function ikas_siparis_isle(PDO $pdo, array $o, array $esleme, array $etiketSablo
     $lid = (string)($l['id'] ?? ('s' . $sira));
     $v = (array)($l['variant'] ?? []);
     $urunId = (string)($v['productId'] ?? ''); $sku = (string)($v['sku'] ?? ''); $urunAd = (string)($v['name'] ?? '');
-    [$sablonId, $uretim, $eslesti] = ikas_urun_esle($pdo, $urunId, $sku, $urunAd);
-    $parcalar = null; // acik esleme yoksa urun adindan kural
-    if ($uretim && !$eslesti && ($parcalar = ikas_parca_cikar($pdo, $urunAd)) !== null) $eslesti = true;
+    $ur = $urunId !== '' ? ikas_urun_gor($pdo, $urunId, $urunAd, $sku, (string)($v['mainImageId'] ?? '')) : null; // katalog satiri (yoksa acilir)
+    $urunAcik = $ur && $ur['esleme_tarihi'] !== null; // Ahmet bu urunu "Urun esleme" ekraninda eslemis
+    $parcalar = null;
+    if ($urunAcik && (int)$ur['uretim_gerekmez']) { $sablonId = null; $uretim = false; $eslesti = true; }
+    else {
+      [$sablonId, $uretim, $eslesti] = ikas_urun_esle($pdo, $urunId, $sku, $urunAd);
+      $acikParca = $urunAcik ? json_decode((string)$ur['parcalar'], true) : null;
+      if ($urunAcik && is_array($acikParca) && $acikParca) { $parcalar = array_values(array_map('strval', $acikParca)); $sablonId = null; $uretim = true; $eslesti = true; } // ekrandaki acik eslemenin onceligi var
+      elseif ($uretim && !$eslesti && ($parcalar = ikas_parca_cikar($pdo, $urunAd)) !== null) $eslesti = true; // acik esleme yoksa urun adindan kural
+    }
     $iptal = ikas_iptal_mi($o, $l);
     $bul->execute([$oid, $lid]);
     $kayit = $bul->fetch();
@@ -442,6 +559,7 @@ function ikas_siparis_isle(PDO $pdo, array $o, array $esleme, array $etiketSablo
     $a = ikas_satir_alanlari($o, $l, $esleme);
     $a['urun_tipi'] = $parcalar !== null ? ikas_parca_tipi($pdo, $parcalar) : ($eslesti ? (string)$pdo->query('SELECT urun_tipi FROM urun_sablonlari WHERE id = ' . (int)$sablonId)->fetchColumn() : mb_substr($urunAd !== '' ? $urunAd : 'ikas ürünü', 0, 50));
     if ($eslesti && $a['urun_tipi'] === '') { $eslesti = false; $a['urun_tipi'] = mb_substr($urunAd !== '' ? $urunAd : 'ikas ürünü', 0, 50); }
+    [$a['cikolata_adedi'], $a['etiket_sayfa']] = ikas_etiket_hesapla($urunAcik && $ur['cikolata_adedi'] !== null ? (int)$ur['cikolata_adedi'] : null, (int)($l['quantity'] ?? 1), (int)$a['cikolata_ekstra'], $a['etiket_var']);
     $a['etiket_sablon_id'] = $a['etiket_no'] !== null ? ($etiketSablon[$a['etiket_no']] ?? null) : null;
     $yeni = []; foreach (IKAS_ALAN_LISTESI as $f) $yeni[$f] = $a[$f] ?? null;
     if (!$eslesti) $yeni['uyari_notu'] = trim('ikas ürünü eşleşmedi: ' . $urunAd . ($yeni['uyari_notu'] ? "\n" . $yeni['uyari_notu'] : ''));
@@ -462,6 +580,7 @@ function ikas_siparis_isle(PDO $pdo, array $o, array $esleme, array $etiketSablo
       $pdo->prepare('INSERT INTO ikas_siparis_satir (ikas_order_id, ikas_line_id, siparis_id, siparis_no_ikas, urun_id, urun_sku, urun_ad, eslesti, uretim_gerekir, iptal, son_degerler, ikas_guncelleme) VALUES (?,?,?,?,?,?,?,?,1,0,?,?)')
           ->execute([$oid, $lid, $sid, $no, $urunId, $sku, mb_substr($urunAd, 0, 255), $eslesti ? 1 : 0, json_encode($yeni, JSON_UNESCAPED_UNICODE), $ikasGunc]);
       ikas_gecmis($pdo, $sid, 'ikas siparişinden oluşturuldu (' . $no . ')');
+      ikas_folyo_uygula($pdo, $sid, $urunId, $oid, $lid);
       if (!$eslesti) { $say['eslesmedi']++; ikas_bildir($pdo, 'ikas siparişi ' . $no . ': ürün eşleşmedi (' . $urunAd . '). Admin → ikas siparişleri', $sid, $sn); }
       $say['yeni']++;
       continue;
@@ -483,6 +602,7 @@ function ikas_siparis_isle(PDO $pdo, array $o, array $esleme, array $etiketSablo
       if ($eslesti && $parcalar !== null) $pdo->prepare('UPDATE siparisler SET parca_sirasi = ? WHERE id = ?')->execute([json_encode($parcalar, JSON_UNESCAPED_UNICODE), $sid]);
       $pdo->prepare('UPDATE ikas_siparis_satir SET siparis_id=?, eslesti=?, uretim_gerekir=1, son_degerler=?, son_cekim=NOW(), ikas_guncelleme=? WHERE id=?')->execute([$sid, $eslesti ? 1 : 0, json_encode($yeni, JSON_UNESCAPED_UNICODE), $ikasGunc, $kayit['id']]);
       ikas_gecmis($pdo, $sid, 'ikas siparişinden oluşturuldu (' . $no . ')');
+      ikas_folyo_uygula($pdo, $sid, $urunId, $oid, $lid);
       $say['yeni']++; continue;
     }
     $sq = $pdo->prepare('SELECT * FROM siparisler WHERE id = ?'); $sq->execute([$sid]); $s = $sq->fetch();
@@ -521,6 +641,7 @@ function ikas_siparis_isle(PDO $pdo, array $o, array $esleme, array $etiketSablo
     }
 
     foreach (IKAS_ALAN_LISTESI as $f) {
+      if ($f === 'etiket_sayfa' && (int)$s['etiket_sayfa_elle']) continue; // elle girilen etiket sayfasi ezilmez
       $simdi = $s[$f]; $yenisi = $yeni[$f];
       if ((string)$simdi === (string)$yenisi) { $yazilan[$f] = $yenisi; continue; }
       $eskiIkas = array_key_exists($f, $son) ? $son[$f] : null;
@@ -547,6 +668,7 @@ function ikas_siparis_isle(PDO $pdo, array $o, array $esleme, array $etiketSablo
     if (!$eslesti) $say['eslesmedi']++;
     $pdo->prepare('UPDATE ikas_siparis_satir SET eslesti=?, son_degerler=?, urun_id=?, urun_sku=?, urun_ad=?, son_cekim=NOW(), ikas_guncelleme=? WHERE id=?')
         ->execute([$eslesti ? 1 : 0, json_encode($yazilan, JSON_UNESCAPED_UNICODE), $urunId, $sku, mb_substr($urunAd, 0, 255), $ikasGunc, $kayit['id']]);
+    ikas_folyo_uygula($pdo, $sid, $urunId, $oid, $lid); // urun folyo kalemleri (bir kez) + degisen isim/tarih/renk is kuyruguna
   }
   return $say;
 }

@@ -5,6 +5,25 @@ require __DIR__ . '/app/auth.php';
 require_login();
 require __DIR__ . '/app/ui.php';
 require __DIR__ . '/app/parca.php';
+require __DIR__ . '/app/folyo.php';
+require_once __DIR__ . '/app/ikas.php';
+
+/** Folyo + etiket sayfasi penceresi icin siparis durumu. */
+function sp_folyo_yanit(PDO $pdo, int $sid, array $uyari = []): array {
+  $st = $pdo->prepare('SELECT musteri_adi, etkinlik_tarihi, metal_renk, cikolata_adedi, etiket_sayfa, etiket_sayfa_elle FROM siparisler WHERE id = ?');
+  $st->execute([$sid]); $s = $st->fetch();
+  [$n1, $n2] = folyo_isimler((string)$s['musteri_adi']);
+  $cift = trim($n1 . ($n2 !== '' ? ' & ' . $n2 : ''));
+  $tarih = $s['etkinlik_tarihi'] ? date('d.m.Y', strtotime((string)$s['etkinlik_tarihi'])) : '';
+  $kalem = [];
+  foreach (folyo_siparis_kalemleri($pdo, $sid) as $k) {
+    $metin = $k['metin_mod'] === 'ozel' ? (string)$k['ozel_metin'] : trim($cift . ($k['metin_mod'] === 'isim_tarih' && $tarih !== '' ? ' ' . $tarih : ''));
+    $kalem[] = ['id' => (int)$k['id'], 'tur' => $k['tur'], 'mod' => $k['metin_mod'], 'ozel' => (string)$k['ozel_metin'], 'adet' => (int)$k['adet'], 'durum' => $k['durum'], 'kaynak' => $k['kaynak'], 'metin' => $metin];
+  }
+  $tur = array_map(static fn($t) => ['id' => (int)$t['id'], 'ad' => $t['ad']], folyo_turler($pdo));
+  return ['ok' => true, 'cift' => $cift, 'renk' => ky_renk_etiketi($s['metal_renk']), 'tarih' => $tarih, 'kalemler' => $kalem, 'turler' => $tur, 'uyari' => array_values($uyari),
+          'etiket' => ['cikolata' => $s['cikolata_adedi'] === null ? null : (int)$s['cikolata_adedi'], 'sayfa' => $s['etiket_sayfa'] === null ? null : (int)$s['etiket_sayfa'], 'elle' => (bool)$s['etiket_sayfa_elle'], 'kapasite' => ikas_etiket_kapasite()]];
+}
 
 /* ---------- Yazma islemleri: yalniz POST + CSRF, parametreli sorgu ---------- */
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
@@ -64,13 +83,51 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       $pdo->prepare('UPDATE siparisler SET etkinlik_tarihi = ?, detaylar = ? WHERE id = ?')
           ->execute([$t, ky_detay_tarih_guncelle((string)$eski['detaylar'], $t), $id]);
       $gecmis($id, 'etkinlik_tarihi', $eski['etkinlik_tarihi'], $t);
+      folyo_siparis_senkron($pdo, $id); // kuyruktaki folyo islerinin tarihi de degissin
       $cik(['ok' => true]);
+    }
+    if (in_array($eylem, ['folyo', 'folyo_ekle', 'folyo_guncelle', 'folyo_sil', 'etiket_sayfa'], true)) {
+      $uyari = [];
+      if ($eylem !== 'folyo') {
+        $pdo->beginTransaction();
+        if ($eylem === 'folyo_ekle') {
+          folyo_kalem_ekle($pdo, $id, (int)($_POST['tur_id'] ?? 0), (string)($_POST['mod'] ?? 'isim_tarih'), (string)($_POST['ozel'] ?? ''), (int)($_POST['adet'] ?? 1), 'elle');
+        } elseif ($eylem === 'etiket_sayfa') {
+          $ham = trim((string)($_POST['sayfa'] ?? ''));
+          if ($ham === '') { // otomatige don: ikas'tan hesaplanan son deger
+            $o = $pdo->prepare('SELECT son_degerler FROM ikas_siparis_satir WHERE siparis_id = ? ORDER BY id LIMIT 1'); $o->execute([$id]);
+            $sd = json_decode((string)$o->fetchColumn(), true);
+            $pdo->prepare('UPDATE siparisler SET etiket_sayfa = ?, etiket_sayfa_elle = 0 WHERE id = ?')->execute([is_array($sd) && isset($sd['etiket_sayfa']) ? (int)$sd['etiket_sayfa'] : null, $id]);
+            $gecmis($id, 'etiket_sayfa', $eski['etiket_sayfa'] ?? '', 'otomatik');
+          } else {
+            $n = (int)$ham; if ($n < 0 || $n > 200) throw new RuntimeException('Sayfa sayısı 0–200 olmalı.');
+            $pdo->prepare('UPDATE siparisler SET etiket_sayfa = ?, etiket_sayfa_elle = 1 WHERE id = ?')->execute([$n, $id]);
+            $gecmis($id, 'etiket_sayfa', '', (string)$n);
+          }
+        } else {
+          $kid = (int)($_POST['kid'] ?? 0);
+          $k = $pdo->prepare('SELECT id FROM siparis_folyo WHERE id = ? AND siparis_id = ?'); $k->execute([$kid, $id]);
+          if (!$k->fetchColumn()) throw new RuntimeException('Folyo kalemi bulunamadı.');
+          if ($eylem === 'folyo_sil') { $u = folyo_kalem_sil($pdo, $kid); if ($u !== '') $uyari[] = $u; }
+          else {
+            $mod = (string)($_POST['mod'] ?? 'isim_tarih'); $ozel = trim(mb_substr((string)($_POST['ozel'] ?? ''), 0, 200));
+            if (!isset(FOLYO_MODLAR[$mod])) throw new RuntimeException('Geçersiz yazı türü.');
+            if ($mod === 'ozel' && $ozel === '') throw new RuntimeException('Farklı yazı boş olamaz.');
+            $pdo->prepare('UPDATE siparis_folyo SET metin_mod = ?, ozel_metin = ?, adet = ? WHERE id = ?')->execute([$mod, $mod === 'ozel' ? $ozel : null, max(1, min(100, (int)($_POST['adet'] ?? 1))), $kid]);
+            $r = folyo_kalem_senkron($pdo, $kid); if ($r['uyari'] !== '') $uyari[] = $r['uyari'];
+            $gecmis($id, 'folyo', '', 'Folyo kalemi değişti (' . ($mod === 'ozel' ? 'farklı yazı' : ($mod === 'isim' ? 'tarihsiz' : 'isim + tarih')) . ')');
+          }
+        }
+        if ($eylem === 'etiket_sayfa') folyo_siparis_senkron($pdo, $id); // folyo isi etiket sayfasini tasir
+        $pdo->commit();
+      }
+      $cik(sp_folyo_yanit($pdo, $id, $uyari));
     }
     $cik(['ok' => false, 'hata' => 'Bilinmeyen işlem.'], 400);
   } catch (Throwable $e) {
     if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
     error_log('siparisler.php: ' . $e->getMessage());
-    $cik(['ok' => false, 'hata' => 'Kaydedilemedi.'], 500);
+    $cik(['ok' => false, 'hata' => $e instanceof RuntimeException ? $e->getMessage() : 'Kaydedilemedi.'], $e instanceof RuntimeException ? 422 : 500);
   }
 }
 
@@ -112,7 +169,9 @@ $satir = static function (array $o) use ($app, $rozet): void {
           <button type="button" class="sp-tut" data-tut aria-label="Sürükleyerek sırala: <?= ky_e($ad) ?>" title="Sürükleyerek sırala"><span></span><span></span><span></span></button>
           <div class="sp-ad">
             <b><?= ky_e($ad) ?></b><?php if ($sabit): ?> <span class="cip cip--marka">Sabit</span><?php endif; ?>
-            <small><?= ky_e($o['urun']) ?> · <?= ky_e($o['no']) ?><?php if ($o['uyari'] !== ''): ?> · <em class="sp-uyari"><?= ky_e(mb_strimwidth($o['uyari'], 0, 60, '…', 'UTF-8')) ?></em><?php endif; ?></small>
+            <small><?= ky_e($o['urun']) ?> · <?= ky_e($o['no']) ?><?php if ($o['uyari'] !== ''): ?> · <em class="sp-uyari"><?= ky_e(mb_strimwidth($o['uyari'], 0, 60, '…', 'UTF-8')) ?></em><?php endif; ?>
+            <?php if ($o['etiket_sayfa'] !== null): ?><span class="sp-mini" title="Çikolata etiketi: <?= (int)$o['cikolata'] ?> adet">Etiket <?= (int)$o['etiket_sayfa'] ?> sayfa<?= $o['etiket_sayfa_elle'] ? ' (elle)' : '' ?></span><?php endif; ?>
+            <?php if ($o['folyo_say'] > 0): ?><span class="sp-mini<?= $o['folyo_kesildi'] >= $o['folyo_say'] ? ' sp-mini--tamam' : '' ?>">Folyo <?= (int)$o['folyo_kesildi'] ?>/<?= (int)$o['folyo_say'] ?></span><?php endif; ?></small>
           </div>
           <div class="sp-tarih">
             <span class="rz <?= $rs ?>"><?= ky_e($ry) ?></span>
@@ -142,6 +201,7 @@ $satir = static function (array $o) use ($app, $rozet): void {
             <button type="button" class="dg dg--kucuk sp-yon" data-yon="-1" aria-label="Yukarı taşı">Yukarı</button>
             <button type="button" class="dg dg--kucuk sp-yon" data-yon="1" aria-label="Aşağı taşı">Aşağı</button>
             <button type="button" class="dg dg--kucuk <?= $sabit ? '' : 'dg--yumusak' ?>" data-sabit-btn><?= $sabit ? 'Sabiti kaldır' : 'En üste sabitle' ?></button>
+            <button type="button" class="dg dg--kucuk dg--yumusak" data-folyo data-ad="<?= ky_e($ad) ?>">Folyo &amp; etiket</button>
             <a class="dg dg--kucuk" href="<?= $app('ac.php?m=siparisler&duzenle=' . (int)$o['id']) ?>">Düzenle</a>
           </div>
         </li>
@@ -178,4 +238,6 @@ ky_ui_baslat('Siparişler', 'siparisler');
   <p class="bos-not" id="sp-bos" hidden>Bu grupta sipariş yok.</p>
   <p class="sp-alt-link"><a href="<?= $app('ac.php?m=siparisler') ?>">Klasik görünüm</a></p>
   <script src="<?= $app('assets/ui/siparisler.js') . $v('siparisler.js') ?>"></script>
+  <dialog class="fy" id="fy-dlg" aria-labelledby="fy-baslik"><div class="fy-ic" id="fy-ic"></div></dialog>
+  <script src="<?= $app('assets/ui/siparis-folyo.js') . $v('siparis-folyo.js') ?>"></script>
 <?php ky_ui_bitir('siparisler');

@@ -270,8 +270,11 @@ CREATE TABLE IF NOT EXISTS `folyo_jobs` (
   `status` varchar(12) NOT NULL DEFAULT 'pending',
   `cut_at` datetime DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `siparis_id` int DEFAULT NULL,
+  `siparis_folyo_id` int DEFAULT NULL,
   PRIMARY KEY (`id`),
-  KEY `status_cut` (`status`,`cut_at`)
+  KEY `status_cut` (`status`,`cut_at`),
+  KEY `idx_folyo_jobs_siparis` (`siparis_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE IF NOT EXISTS `folyo_settings` (
@@ -288,6 +291,17 @@ CREATE TABLE IF NOT EXISTS `folyo_templates` (
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `folyo_tur` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `ad` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `sablon_id` int DEFAULT NULL,
+  `sablon_tarihsiz_id` int DEFAULT NULL,
+  `sira` int NOT NULL DEFAULT '10',
+  `aktif` tinyint(1) NOT NULL DEFAULT '1',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_folyo_tur_ad` (`ad`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
 
 CREATE TABLE IF NOT EXISTS `giris_denemeleri` (
   `id` bigint NOT NULL AUTO_INCREMENT,
@@ -375,11 +389,28 @@ CREATE TABLE IF NOT EXISTS `ikas_siparis_satir` (
   `ikas_guncelleme` datetime DEFAULT NULL,
   `ilk_cekim` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `son_cekim` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `folyo_uygulandi` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uniq_ikas_satir` (`ikas_order_id`,`ikas_line_id`),
   KEY `idx_ikas_satir_siparis` (`siparis_id`),
   KEY `idx_ikas_satir_eslesti` (`eslesti`),
   CONSTRAINT `fk_ikas_satir_siparis` FOREIGN KEY (`siparis_id`) REFERENCES `siparisler` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `ikas_urun` (
+  `id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `ad` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `sku` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `gorsel_url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `aktif` tinyint(1) NOT NULL DEFAULT '1',
+  `kaynak` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL DEFAULT 'api',
+  `son_cekim` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `parcalar` json DEFAULT NULL,
+  `uretim_gerekmez` tinyint(1) NOT NULL DEFAULT '0',
+  `cikolata_adedi` int DEFAULT NULL,
+  `esleme_tarihi` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_ikas_urun_esleme_tarihi` (`esleme_tarihi`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
 
 CREATE TABLE IF NOT EXISTS `ikas_urun_esleme` (
@@ -391,6 +422,13 @@ CREATE TABLE IF NOT EXISTS `ikas_urun_esleme` (
   `sira` int NOT NULL DEFAULT '10',
   PRIMARY KEY (`id`),
   KEY `idx_ikas_urun_esleme_sira` (`sira`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `ikas_urun_folyo` (
+  `urun_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `tur_id` int NOT NULL,
+  `adet` smallint NOT NULL DEFAULT '1',
+  PRIMARY KEY (`urun_id`,`tur_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
 
 CREATE TABLE IF NOT EXISTS `knowledge_chunks` (
@@ -657,6 +695,24 @@ CREATE TABLE IF NOT EXISTS `ses_komutlari` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
 
+CREATE TABLE IF NOT EXISTS `siparis_folyo` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `siparis_id` int NOT NULL,
+  `tur_id` int DEFAULT NULL,
+  `tur` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `metin_mod` enum('isim_tarih','isim','ozel') CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL DEFAULT 'isim_tarih',
+  `ozel_metin` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `renk` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `adet` smallint NOT NULL DEFAULT '1',
+  `kaynak` varchar(6) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL DEFAULT 'urun',
+  `durum` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL DEFAULT 'bekliyor',
+  `job_id` int unsigned DEFAULT NULL,
+  `olusturma` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_siparis_folyo_siparis` (`siparis_id`),
+  CONSTRAINT `fk_siparis_folyo_siparis` FOREIGN KEY (`siparis_id`) REFERENCES `siparisler` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
 CREATE TABLE IF NOT EXISTS `siparis_gecmis` (
   `id` int NOT NULL AUTO_INCREMENT,
   `siparis_id` int NOT NULL,
@@ -783,6 +839,9 @@ CREATE TABLE IF NOT EXISTS `siparisler` (
   `manuel_sira` int DEFAULT NULL,
   `etiket_kodu` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
   `parca_sirasi` json DEFAULT NULL,
+  `cikolata_adedi` int DEFAULT NULL,
+  `etiket_sayfa` int DEFAULT NULL,
+  `etiket_sayfa_elle` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `siparis_no` (`siparis_no`),
   KEY `durum_id` (`durum_id`),

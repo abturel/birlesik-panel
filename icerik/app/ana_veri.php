@@ -74,6 +74,7 @@ function ky_ana_veri(): array {
   if ($cache !== null) return $cache;
 
   $pdo = db();
+  ky_isaret_tablo($pdo);
   // asama etiketleri: urun tipi -> [adim_id => etiket]
   $asama = [];
   foreach ($pdo->query('SELECT urun_tipi, asamalar FROM urun_sablonlari') as $r) {
@@ -85,7 +86,9 @@ function ky_ana_veri(): array {
   $sql = "SELECT s.id, s.siparis_no, s.musteri_adi, s.urun_tipi, s.detaylar, s.uyari_notu, s.durum_id, s.adimlar,
                  s.atanan_kullanici_id, s.metal_renk, s.beklemede, s.web_siparis_no, s.whatsapp_raw,
                  d.ad AS durum_ad, u.ad_soyad AS atanan, es.kod AS sablon_kod,
-                 EXISTS(SELECT 1 FROM siparis_isaretleri i WHERE i.siparis_id = s.id AND i.anahtar = 'folyo_basildi' AND i.deger = '1') AS folyo
+                 EXISTS(SELECT 1 FROM siparis_isaretleri i WHERE i.siparis_id = s.id AND i.anahtar = 'folyo_basildi' AND i.deger = '1') AS folyo,
+                 EXISTS(SELECT 1 FROM siparis_isaretleri i WHERE i.siparis_id = s.id AND i.anahtar = 'etiket_basildi' AND i.deger = '1') AS etiket,
+                 (SELECT i.guncelleme FROM siparis_isaretleri i WHERE i.siparis_id = s.id AND i.anahtar = 'etiket_basildi' AND i.deger = '1') AS etiket_ts
           FROM siparisler s
           LEFT JOIN durumlar d ON d.id = s.durum_id
           LEFT JOIN kullanicilar u ON u.id = s.atanan_kullanici_id
@@ -116,6 +119,8 @@ function ky_ana_veri(): array {
       'id' => (int)$r['id'], 'no' => (string)$r['siparis_no'], 'cift' => $ay['cift'], 'musteri' => (string)$r['musteri_adi'],
       'urun' => (string)$r['urun_tipi'], 'uyari' => trim((string)$r['uyari_notu']), 'tarih' => $ay['tarih'], 'fark' => $fark,
       'toplam' => $toplam, 'biten' => $biten, 'asama' => $asamaAd, 'hazir' => $hazir, 'bekle' => $bekle, 'folyo' => (bool)$r['folyo'],
+      'etiket' => (bool)$r['etiket'], 'etiket_ts' => (string)$r['etiket_ts'],
+      'geciken' => !$hazir && $fark !== null && $fark < 0,
       'atanan' => (string)$r['atanan'], 'atanan_id' => (int)$r['atanan_kullanici_id'],
       'kaynak' => trim((string)$r['whatsapp_raw']) !== '' ? 'WhatsApp' : (trim((string)$r['web_siparis_no']) !== '' ? 'Web' : ''),
       'sablon_kod' => $kod, 'renk' => ky_renk_etiketi($r['metal_renk']),
@@ -137,7 +142,7 @@ function ky_ana_veri(): array {
            'sirada' => 0, 'uretimde' => 0, 'folyo_bekleyen' => 0, 'beklemede' => 0, 'hazir' => 0, 'etiket_bekleyen' => 0, 'etiket_eksik' => 0];
   foreach ($sip as $o) {
     if ($o['fark'] === null) $ozet['tarihsiz']++;
-    elseif ($o['fark'] < 0) $ozet['geciken']++;
+    elseif ($o['geciken']) $ozet['geciken']++;
     elseif ($o['fark'] === 0) $ozet['bugun']++;
     elseif ($o['fark'] === 1) $ozet['yarin']++;
     if ($o['hazir']) $ozet['hazir']++;
@@ -152,11 +157,65 @@ function ky_ana_veri(): array {
 
 /** Etiket bekleyenler: aktif, beklemede degil, folyosu/etiketi basilmamis (isaret yoksa), cift adi var. */
 function ky_etiket_bekleyenler(array $sip): array {
-  return array_values(array_filter($sip, static fn($o) => !$o['bekle'] && !$o['folyo'] && $o['cift'] !== ''));
+  return array_values(array_filter($sip, static fn($o) => !$o['bekle'] && !$o['etiket'] && $o['cift'] !== ''));
 }
 
-function ky_gecikme_cip(?int $fark, ?string $tarih): array {
+/** Etiket araci icin gonderilmis (etiket_basildi) siparisler, en son gonderilen once. */
+function ky_etiket_gonderilenler(array $sip): array {
+  $l = array_values(array_filter($sip, static fn($o) => $o['etiket']));
+  usort($l, static fn($a, $b) => strcmp($b['etiket_ts'], $a['etiket_ts']));
+  return $l;
+}
+
+function ky_isaret_tablo(PDO $pdo): void {
+  static $ok = false;
+  if ($ok) return;
+  $pdo->exec("CREATE TABLE IF NOT EXISTS siparis_isaretleri (
+    id INT NOT NULL AUTO_INCREMENT, siparis_id INT NOT NULL, anahtar VARCHAR(120) NOT NULL, deger TEXT NULL,
+    olusturan VARCHAR(100) NULL, olusturma DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    guncelleme DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id), UNIQUE KEY uniq_sip_anahtar (siparis_id, anahtar), KEY idx_siparis_id (siparis_id), KEY idx_anahtar (anahtar)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci");
+  $ok = true;
+}
+
+/** etiket_basildi isareti yaz / geri al. Yalniz var olan siparis id'leri. */
+function ky_etiket_isaretle(array $ids, bool $deger, string $kadi): int {
+  $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn($x) => $x > 0)));
+  $ids = array_slice($ids, 0, 200);
+  if (!$ids) return 0;
+  $pdo = db(); ky_isaret_tablo($pdo);
+  $n = 0;
+  $var = $pdo->prepare('SELECT 1 FROM siparisler WHERE id = ?');
+  $yaz = $pdo->prepare("INSERT INTO siparis_isaretleri (siparis_id, anahtar, deger, olusturan) VALUES (?, 'etiket_basildi', ?, ?)
+                        ON DUPLICATE KEY UPDATE deger = VALUES(deger), olusturan = VALUES(olusturan), guncelleme = CURRENT_TIMESTAMP");
+  foreach ($ids as $id) {
+    $var->execute([$id]);
+    if (!$var->fetchColumn()) continue;
+    $yaz->execute([$id, $deger ? '1' : '0', mb_substr($kadi, 0, 100)]);
+    $n++;
+  }
+  return $n;
+}
+
+/** Etiket aracinin cari listesi (sunucu: etiket_store kyhome_cariler_v1) -> [{id,name,price}] */
+function ky_cariler(): array {
+  try {
+    $st = db()->prepare("SELECT v FROM etiket_store WHERE k = 'kyhome_cariler_v1'");
+    $st->execute();
+    $j = json_decode((string)$st->fetchColumn(), true);
+  } catch (Throwable $e) { return []; }
+  if (!is_array($j)) return [];
+  $o = [];
+  foreach ($j as $c) if (is_array($c) && !empty($c['id']) && isset($c['name'])) $o[] = ['id' => (string)$c['id'], 'name' => (string)$c['name'], 'price' => (float)($c['price'] ?? 0)];
+  usort($o, static fn($a, $b) => strcasecmp($a['name'], $b['name']));
+  return $o;
+}
+
+
+function ky_gecikme_cip(?int $fark, ?string $tarih, bool $hazir = false): array {
   if ($fark === null) return ['', 'Tarih yok'];
+  if ($hazir && $fark < 0) return ['cip--tamam', 'Kargoya hazır'];
   if ($fark < 0) return ['cip--gec', ($fark < -99 ? '99+' : (string)-$fark) . ' gün gecikti'];
   if ($fark === 0) return ['cip--bugun', 'Bugün'];
   if ($fark === 1) return ['cip--yarin', 'Yarın'];

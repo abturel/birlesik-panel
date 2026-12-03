@@ -821,5 +821,62 @@ document.fonts.ready.then(()=>{drawSingle();openEditor();genBulk();renderFontMgr
   if(pf){document.querySelector('.sub2[data-sub="toplu"]').click();document.getElementById('bulkText').value=pf;genBulk();}
 });
 setTimeout(()=>{drawSingle();},700);
+/* ---------- ana sayfa köprüsü (yalnız aynı kökenli üst pencere; kendi ekran akışını etkilemez) ----------
+   Üst sayfa gizli iframe'de bu aracı açar, {ky:'ozel-baski', files, adet, cariId|yeniCari} gönderir.
+   Burada AYNI mevcut işlevler çalışır: addCustomFiles → (cContinue ile aynı sipariş listesi) → openPdfModal → mSave
+   (cari seçimi/kaydı, tutar, ordersToPDFBytes). Tek fark: PDF indirilmek yerine üst sayfaya bayt olarak döner. */
+(function(){
+  if(window.parent===window)return;
+  const ORG=location.origin;let busy=false;
+  const say=(o,tr)=>window.parent.postMessage(Object.assign({ky:'ozel-baski-yanit'},o),ORG,tr||[]);
+  async function sunucuyaYazildi(){
+    const want=KV.getItem(CCKEY)||'';
+    for(let i=0;i<40;i++){
+      try{const r=await fetch(window.__ETIKET_BOOT.api+'?action=get_all',{credentials:'same-origin'});const j=await r.json();
+        const it=j&&j.items&&j.items[CCKEY];if(it&&it.v===want)return true;}catch(e){}
+      await new Promise(r=>setTimeout(r,500));
+    }
+    return false;
+  }
+  window.addEventListener('message',async e=>{
+    if(e.origin!==ORG||e.source!==window.parent)return;
+    const d=e.data;if(!d||d.ky!=='ozel-baski'||busy)return;
+    busy=true;const orig=downloadPDF;let yakala=null;
+    try{
+      say({tip:'durum',m:'Görseller hazırlanıyor'});
+      pendingCustom=[];await addCustomFiles(d.files||[]);
+      if(!pendingCustom.length)throw new Error('Geçerli görsel bulunamadı');
+      const q=Math.max(1,parseInt(d.adet)||1),ords=[];
+      for(const p of pendingCustom){const cv=await imgToCanvas(p.url);ords.push({_full:cv,qty:q,_custom:true,_img:cv.toDataURL('image/jpeg',0.92),name:p.name});}
+      openPdfModal(ords);
+      const sel=document.getElementById('mCari');
+      if(d.yeniCari&&String(d.yeniCari.name||'').trim()){
+        document.getElementById('mNewCariBox').style.display='';
+        document.getElementById('mcName').value=String(d.yeniCari.name).trim();
+        document.getElementById('mcPhone').value=String(d.yeniCari.phone||'').trim();
+        document.getElementById('mcPrice').value=parseFloat(d.yeniCari.price)||0;
+      }else{
+        if(!CARILER.some(c=>c.id===d.cariId))throw new Error('Cari bulunamadı');
+        sel.value=d.cariId;sel.dispatchEvent(new Event('change'));
+      }
+      downloadPDF=async(o,fname,label)=>{
+        say({tip:'durum',m:'PDF çiziliyor ('+pendingCustom.length+' tasarım × '+q+' sayfa)'});
+        const res=await ordersToPDFBytes(o,label);if(!res)return 0;
+        yakala={bytes:res.bytes,sheets:res.sheets,fname:fname};return res.sheets;
+      };
+      await document.getElementById('mSave').onclick();
+      if(!yakala)throw new Error('PDF üretilemedi (cari seçilmedi ya da çizilecek etiket yok)');
+      say({tip:'durum',m:'Cari kaydı sunucuya yazılıyor'});
+      const kayit=await sunucuyaYazildi();
+      const cari=CARILER.find(c=>c.id===(d.yeniCari?(CARILER[CARILER.length-1]||{}).id:d.cariId))||{};
+      const buf=yakala.bytes.buffer.slice(yakala.bytes.byteOffset,yakala.bytes.byteOffset+yakala.bytes.byteLength);
+      say({tip:'bitti',bytes:buf,sheets:yakala.sheets,fname:yakala.fname,kayit:kayit,
+           cari:{id:cari.id,name:cari.name,price:cari.price||0},
+           cariler:CARILER.map(c=>({id:c.id,name:c.name,price:c.price||0}))},[buf]);
+    }catch(err){say({tip:'hata',m:String(err&&err.message||err)});}
+    finally{downloadPDF=orig;busy=false;}
+  });
+  say({tip:'hazir'});
+})();
 </script>
 </body></html>

@@ -16,10 +16,20 @@ if (!isset($hedefler[$m]) || !is_file(__DIR__ . '/' . $hedefler[$m][1])) {
 
 // Anasayfadan etiket listesi: sunucu oturumunda tek seferlik tutulur (tarayici belleginde degil).
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+  // Etiket bekleyenler: "geri al" (etiket_basildi isaretini kaldirir) -> ana sayfaya don
+  if ($m === 'etiket' && csrf_valid() && ($_POST['eylem'] ?? '') === 'geri_al') {
+    ky_etiket_isaretle(array_filter(explode(',', (string)($_POST['ids'] ?? '')), 'ctype_digit'), false, (string)($_SESSION['kadi'] ?? ''));
+    header('Location: ' . ky_app_url('index.php'), true, 303);
+    exit;
+  }
   if ($m === 'etiket' && csrf_valid() && is_string($_POST['liste'] ?? null)) {
     $l = preg_replace('/[^\P{C}\n]+/u', '', str_replace(["\r\n", "\r"], "\n", $_POST['liste']));
     $l = trim(mb_substr((string)$l, 0, 20000));
-    if ($l !== '') $_SESSION['etiket_prefill'] = $l;
+    if ($l !== '') {
+      $_SESSION['etiket_prefill'] = $l;
+      // Ana sayfadan gonderilen siparisler: etiket_basildi isareti
+      if (is_string($_POST['ids'] ?? null)) ky_etiket_isaretle(array_filter(explode(',', $_POST['ids']), 'ctype_digit'), true, (string)($_SESSION['kadi'] ?? ''));
+    }
   }
   header('Location: ' . ky_app_url('ac.php?m=' . rawurlencode($m)), true, 303);
   exit;

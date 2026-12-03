@@ -1,0 +1,3 @@
+Bu klasordeki yazi tipleri (Playfair Display, Cormorant Garamond, Dancing Script, Great Vibes,
+Parisienne, Allura, Jost) SIL Open Font License 1.1 ile lisanslidir (OFL.txt: Jost metni, diger
+ailelerin metni de ayni lisanstir; telif sahipleri Google Fonts'ta listelidir). Google Fonts'tan indirildi.

@@ -1,10 +1,112 @@
+<?php
+// Etiket aracı: yalnız admin. Kalıcı veri sunucuda (etiket_store); açılışta sayfaya gömülür.
+require __DIR__ . '/../../app/auth.php';
+require_login();
+header('Content-Type: text/html; charset=utf-8');
+header('Cache-Control: no-store');
+header('X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex');
+$boot = ['csrf' => csrf_token(), 'api' => 'api.php', 'items' => new stdClass(), 'err' => false];
+try {
+  $it = [];
+  foreach (db()->query('SELECT k, v, updated_at FROM etiket_store') as $r) $it[$r['k']] = ['v' => $r['v'], 'updated_at' => $r['updated_at']];
+  if ($it) $boot['items'] = $it;
+} catch (Throwable $e) { error_log('etiket boot: ' . $e->getMessage()); $boot['err'] = true; }
+$bootJson = json_encode($boot, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+?>
 <!doctype html><html lang="tr"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="fonts/fonts.css">
+<script src="vendor/jszip.min.js"></script>
+<script src="vendor/pdf-lib.min.js"></script>
+<style>
+#srvBand{position:sticky;top:0;z-index:9999;background:#fff4d6;border-bottom:2px solid #B8902F;color:#2A2420;font:500 14px/1.45 "Jost",sans-serif;padding:10px 16px;display:none;gap:10px;align-items:center;flex-wrap:wrap}
+#srvBand.show{display:flex}
+#srvBand b{font-weight:600}
+#srvBand button{font:inherit;border:1px solid #B8902F;background:#B8902F;color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}
+#srvBand button.alt{background:transparent;color:#2A2420}
+#srvWarn{position:fixed;left:12px;right:12px;bottom:12px;z-index:10000;background:#8a1c1c;color:#fff;font:500 14px/1.4 "Jost",sans-serif;padding:10px 14px;border-radius:10px;display:none}
+#srvWarn.show{display:block}
+#srvStat{position:fixed;left:12px;bottom:12px;z-index:9998;background:#2A2420;color:#fff;font:500 12px "Jost",sans-serif;padding:5px 10px;border-radius:999px;opacity:0;transition:opacity .3s;pointer-events:none}
+#srvStat.show{opacity:.9}
+</style>
+<script>
+window.__ETIKET_BOOT=<?= $bootJson ?>;
+/* Kalici depo: kaynak sunucu (etiket_store). localStorage cagrilari bu sarmalayiciya yonlendirilir;
+   getItem/setItem/removeItem ayni (esenkron olmayan) arayuzu korur, yazma debounce ile sunucuya gider. */
+const KV=(function(){
+  const B=window.__ETIKET_BOOT, LS=window.localStorage;
+  const KEYS=["kyhome_lib_v6","kyhome_sheet_v1","kyhome_kalip_v1","kyhome_cariler_v1","kyhome_fonts_v1"];
+  const S={}; Object.keys(B.items||{}).forEach(k=>{S[k]=B.items[k].v;});
+  const dirty=new Set(); let timer=null, retry=null, saving=false, hold=!!B.err, warnMsg='';
+  const $=id=>document.getElementById(id);
+  function el(id){let e=$(id);if(!e&&document.body){e=document.createElement('div');e.id=id;document.body.appendChild(e);}return e;}
+  function warn(m){warnMsg=m;const e=el('srvWarn');if(!e)return;e.textContent=m;e.classList.toggle('show',!!m);}
+  function stat(m){const e=el('srvStat');if(!e)return;e.textContent=m;e.classList.add('show');clearTimeout(stat.t);stat.t=setTimeout(()=>e.classList.remove('show'),1600);}
+  async function post(key,value){
+    const r=await fetch(B.api+'?action=set',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':B.csrf},body:JSON.stringify({key:key,value:value})});
+    let j=null;try{j=await r.json();}catch(e){}
+    if(!r.ok||!j||!j.ok)throw new Error((j&&j.error)||('HTTP '+r.status));
+    return j;
+  }
+  async function flush(){
+    if(hold||saving||!dirty.size)return; saving=true;
+    const keys=[...dirty]; dirty.clear(); let fail=null;
+    for(const k of keys){
+      try{await post(k,k in S?S[k]:null);}
+      catch(e){dirty.add(k);fail=e;}
+    }
+    saving=false;
+    if(fail){warn('Sunucuya KAYDEDİLEMEDİ ('+fail.message+'). Değişiklikler bu sayfada duruyor; sayfayı kapatma. Tekrar deniyorum…');clearTimeout(retry);retry=setTimeout(flush,8000);}
+    else{warn('');stat('Sunucuya kaydedildi');}
+    if(!fail&&dirty.size)schedule();
+  }
+  function schedule(){clearTimeout(timer);timer=setTimeout(flush,900);}
+  const api={
+    getItem(k){return Object.prototype.hasOwnProperty.call(S,k)?S[k]:null;},
+    setItem(k,v){v=String(v);if(S[k]===v)return;S[k]=v;dirty.add(k);schedule();},
+    removeItem(k){if(!(k in S))return;delete S[k];dirty.add(k);schedule();},
+    setHold(b){hold=!!b;if(!hold&&dirty.size)schedule();}
+  };
+  window.addEventListener('beforeunload',e=>{if(dirty.size||saving||warnMsg){e.preventDefault();e.returnValue='';}});
+  /* ---- tarayicidaki eski kayitlari iceri aktar ---- */
+  function legacy(){const o={};KEYS.forEach(k=>{try{const v=LS.getItem(k);if(v!==null&&v!=='')o[k]=v;}catch(e){}});return o;}
+  function flag(k,ses){try{return (ses?sessionStorage:LS).getItem(k)==='1';}catch(e){return false;}}
+  function setFlag(k,ses){try{(ses?sessionStorage:LS).setItem(k,'1');}catch(e){}}
+  function band(){
+    if(B.err){warn('Sunucudan veri okunamadı; kayıt kapalı. Sayfayı yenile.');return;}
+    const lg=legacy(), n=Object.keys(lg).length;
+    if(!n||flag('etiket_import_done')||flag('etiket_import_nomore')||flag('etiket_import_skip',true))return;
+    const empty=!Object.keys(B.items||{}).length;
+    if(empty)hold=true; // import karari verilene kadar bos/varsayilan veri sunucuya yazilmasin
+    const b=el('srvBand'); if(!b)return;
+    b.innerHTML='';
+    const t=document.createElement('span');
+    t.innerHTML=empty
+      ?'<b>Bu tarayıcıda kayıtlı etiket verisi var ('+n+' kayıt).</b> Sunucuda henüz veri yok; aktarırsan her cihazdan aynı veriyi görürsün.'
+      :'<b>Bu tarayıcıda eski kayıtlar var ('+n+').</b> Sunucuda zaten veri var; aktarırsan sunucudaki aynı kayıtların üzerine yazılır.';
+    b.appendChild(t);
+    const mk=(txt,cls,fn)=>{const x=document.createElement('button');x.type='button';x.textContent=txt;if(cls)x.className=cls;x.onclick=fn;b.appendChild(x);return x;};
+    mk('Tarayıcıdaki kayıtları içe aktar','',async function(){
+      if(!empty&&!confirm('Sunucudaki mevcut etiket verisinin üzerine yazılsın mı?'))return;
+      this.disabled=true;let ok=0,errs=[];
+      for(const k of Object.keys(lg)){try{await post(k,lg[k]);ok++;}catch(e){errs.push(k+': '+e.message);}}
+      if(errs.length){this.disabled=false;t.textContent='Aktarım tamamlanamadı: '+errs.join(' | ');return;}
+      setFlag('etiket_import_done');
+      t.innerHTML='<b>'+ok+' kayıt sunucuya aktarıldı.</b> Tarayıcıdaki kopya silinmedi (yedek). Sayfa yenileniyor…';
+      b.querySelectorAll('button').forEach(x=>x.remove());
+      setTimeout(()=>location.reload(),1400);
+    });
+    mk('Şimdilik değil','alt',()=>{setFlag('etiket_import_skip',true);b.classList.remove('show');api.setHold(false);});
+    mk('Bir daha gösterme','alt',()=>{setFlag('etiket_import_nomore');b.classList.remove('show');api.setHold(false);});
+    b.classList.add('show');
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',band);else band();
+  return api;
+})();
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KY Home — Etiket Sistemi</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,600&family=Cormorant+Garamond:wght@600;700&family=Dancing+Script:wght@500;600;700&family=Great+Vibes&family=Parisienne&family=Allura&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <style>
 :root{--bg:#F4EFE6;--panel:#FBF8F2;--ink:#2A2420;--muted:#8c8275;--gold:#B8902F;--line:#e6ddcd;--sh:rgba(60,45,20,.10)}
 *{box-sizing:border-box}
@@ -277,14 +379,14 @@ let CUSTOM_FONTS=[];
 
 /* ---------- persistence ---------- */
 function loadLib(){
-  let saved=null; try{saved=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
+  let saved=null; try{saved=JSON.parse(KV.getItem(KEY)||"null")}catch(e){}
   if(saved&&saved.length){LIB=saved;}
   else{LIB=DEFAULTS.map(d=>Object.assign(JSON.parse(JSON.stringify(d)),{bg:null}));}
   // ensure thumb available
   LIB.forEach(t=>{ if(t.n&&THUMBS[t.n]) t.ref=THUMBS[t.n]; });
 }
 function saveLib(){
-  try{ localStorage.setItem(KEY, JSON.stringify(LIB)); }
+  try{ KV.setItem(KEY, JSON.stringify(LIB)); }
   catch(e){ toast("Kayıt sınırı doldu — .json yedek al"); }
 }
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800);}
@@ -436,16 +538,16 @@ document.getElementById('zip').onclick=async()=>{if(!bulkOrders.length)genBulk()
 const SHKEY="kyhome_sheet_v1";
 const SHDEF={pw:329,ph:483,cell:37,cols:8,rows:11,mx:17,my:20,gap:0,cut:false,marks:true,mode:"fill"};
 const KKEY="kyhome_kalip_v1";let KALIP=null;
-function loadKalip(){try{KALIP=localStorage.getItem(KKEY)||null;}catch(e){KALIP=null;}updateKalipUI();}
-function saveKalip(){try{if(KALIP)localStorage.setItem(KKEY,KALIP);else localStorage.removeItem(KKEY);}catch(e){toast('Kalıp çok büyük — sunucu sürümünü kullan');}}
+function loadKalip(){try{KALIP=KV.getItem(KKEY)||null;}catch(e){KALIP=null;}updateKalipUI();}
+function saveKalip(){try{if(KALIP)KV.setItem(KKEY,KALIP);else KV.removeItem(KKEY);}catch(e){toast('Kalıp çok büyük — sunucu sürümünü kullan');}}
 function updateKalipUI(){const st=document.getElementById('kalipStat'),del=document.getElementById('kalipDel');if(!st)return;if(KALIP){st.textContent='Kalıp yüklü ✓ — baskı bunun üstüne dizilecek';del.style.display='';}else{st.textContent='Kalıp yok — düz beyaz sayfa + işaretler';del.style.display='none';}}
-function loadSheet(){let s=SHDEF;try{s=Object.assign({},SHDEF,JSON.parse(localStorage.getItem(SHKEY)||"{}"));}catch(e){}
+function loadSheet(){let s=SHDEF;try{s=Object.assign({},SHDEF,JSON.parse(KV.getItem(SHKEY)||"{}"));}catch(e){}
   const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v;};
   set('shPW',s.pw);set('shPH',s.ph);set('shCell',s.cell);set('shCols',s.cols);set('shRows',s.rows);set('shMX',s.mx);set('shMY',s.my);set('shGap',s.gap);set('shMode',s.mode||'fill');
   const c=document.getElementById('shCut');if(c)c.checked=!!s.cut;const mk=document.getElementById('shMarks');if(mk)mk.checked=s.marks!==false;}
 function readSheet(){const num=(id,d)=>{const v=parseFloat(document.getElementById(id).value);return isNaN(v)?d:v;};
   const s={pw:num('shPW',329),ph:num('shPH',483),cell:num('shCell',37),cols:Math.max(1,Math.round(num('shCols',8))),rows:Math.max(1,Math.round(num('shRows',11))),mx:num('shMX',16.5),my:num('shMY',20),gap:num('shGap',0),cut:document.getElementById('shCut').checked,marks:document.getElementById('shMarks').checked,mode:document.getElementById('shMode').value};
-  try{localStorage.setItem(SHKEY,JSON.stringify(s));}catch(e){}return s;}
+  try{KV.setItem(SHKEY,JSON.stringify(s));}catch(e){}return s;}
 document.getElementById('kalipBtn').onclick=()=>document.getElementById('fileKalip').click();
 document.getElementById('fileKalip').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{KALIP=rd.result;saveKalip();updateKalipUI();toast('Kalıp yüklendi ✓');};rd.readAsDataURL(f);e.target.value='';};
 document.getElementById('kalipDel').onclick=()=>{KALIP=null;saveKalip();updateKalipUI();toast('Kalıp kaldırıldı');};
@@ -495,8 +597,8 @@ function adetOf(orders){const S=readSheet();const per=S.cols*S.rows;if(S.mode===
 
 /* ---------- cariler ---------- */
 const CCKEY="kyhome_cariler_v1";let CARILER=[];
-function loadCariler(){try{CARILER=JSON.parse(localStorage.getItem(CCKEY)||"[]");}catch(e){CARILER=[];}}
-function saveCariler(){try{localStorage.setItem(CCKEY,JSON.stringify(CARILER));}catch(e){toast('Cari kaydı sığmadı — sunucu sürümünü kullan');}}
+function loadCariler(){try{CARILER=JSON.parse(KV.getItem(CCKEY)||"[]");}catch(e){CARILER=[];}}
+function saveCariler(){try{KV.setItem(CCKEY,JSON.stringify(CARILER));}catch(e){toast('Cari kaydı sığmadı — sunucu sürümünü kullan');}}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
 function cariUnpaid(c){let sayfa=0,tl=0;(c.entries||[]).forEach(e=>{if(!e.paid){tl+=e.tutar||0;if(e.kind!=='manual')sayfa+=e.adet||0;}});return{sayfa,tl};}
 function fmtTs(ts){const d=new Date(ts);const p=n=>String(n).padStart(2,'0');return `${p(d.getDate())}.${p(d.getMonth()+1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;}
@@ -685,12 +787,12 @@ document.getElementById('delTpl').onclick=()=>{if(LIB.length<=1)return;if(!confi
 document.getElementById('expLib').onclick=()=>{const blob=new Blob([JSON.stringify(LIB)],{type:'application/json'});const a=document.createElement('a');a.download='ky-home-sablonlar.json';a.href=URL.createObjectURL(blob);a.click();};
 document.getElementById('impLib').onclick=()=>document.getElementById('fileImp').click();
 document.getElementById('fileImp').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{LIB=JSON.parse(rd.result);saveLib();edIdx=0;renderTplGrid();openEditor();fillSel();drawSingle();toast('Yedek yüklendi ✓');}catch(x){toast('Geçersiz dosya');}};rd.readAsText(f);e.target.value='';};
-document.getElementById('resetLib').onclick=()=>{if(!confirm('Tüm şablonlar fabrika ayarına dönsün mü? (Yüklediğin arka planlar silinir)'))return;localStorage.removeItem(KEY);loadLib();edIdx=0;renderTplGrid();openEditor();fillSel();drawSingle();toast('Sıfırlandı');};
+document.getElementById('resetLib').onclick=()=>{if(!confirm('Tüm şablonlar fabrika ayarına dönsün mü? (Yüklediğin arka planlar silinir)'))return;KV.removeItem(KEY);loadLib();edIdx=0;renderTplGrid();openEditor();fillSel();drawSingle();toast('Sıfırlandı');};
 
 /* ---------- fonts ---------- */
 const FKEY="kyhome_fonts_v1";
-function loadFonts(){try{CUSTOM_FONTS=JSON.parse(localStorage.getItem(FKEY)||"[]");}catch(e){CUSTOM_FONTS=[];}}
-function saveFonts(){try{localStorage.setItem(FKEY,JSON.stringify(CUSTOM_FONTS));}catch(e){toast('Font kayıt sınırı doldu — sunucu sürümünü kullan');}}
+function loadFonts(){try{CUSTOM_FONTS=JSON.parse(KV.getItem(FKEY)||"[]");}catch(e){CUSTOM_FONTS=[];}}
+function saveFonts(){try{KV.setItem(FKEY,JSON.stringify(CUSTOM_FONTS));}catch(e){toast('Font kayıt sınırı doldu — sunucu sürümünü kullan');}}
 async function uploadFont(filename,dataURL){return dataURL;}
 function allFonts(){return FONTS.concat(CUSTOM_FONTS.map(f=>f.name));}
 function registerFont(f){if(!f||!f.url)return;try{const ff=new FontFace(f.name,'url("'+f.url+'")');ff.load().then(face=>{document.fonts.add(face);drawSingle();drawEditor();}).catch(()=>{});}catch(e){}}

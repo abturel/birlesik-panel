@@ -242,6 +242,14 @@ CREATE TABLE IF NOT EXISTS `etiket_sablonlari` (
   UNIQUE KEY `kod` (`kod`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
 
+CREATE TABLE IF NOT EXISTS `etiket_store` (
+  `k` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `v` mediumtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  PRIMARY KEY (`k`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `folyo_fonts` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(120) NOT NULL,

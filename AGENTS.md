@@ -8,6 +8,7 @@ Güncel durum, migration listesi ve canlı geçiş sırası: **docs/durum.md** (
 - Depoya GİRMEYENLER: `icerik/app/config.php`, veritabanı dökümleri (`sql/`, `yedek/`, *.zip — müşteri verisi, KVKK), yüklemeler (`uploads/`, `storage/`), `tasarim/ekran/gercek/` (gerçek veri içeren ekran görüntüleri).
 - Şema değişikliği yalnız `db/migrations/NNN_*.sql` ile; sonra `php bin/sema-dok.php` (db/schema.sql'i günceller).
 - Canlıya (burakturel.com) yükleme, canlı veritabanı değişikliği, veri silme ve ikas'a yazma: Ahmet'in açık onayı. ikas yalnız OKUNUR.
+- Canli sunucuya yukleme ve GitHub push yalnizca Ahmet'in acik onayiyla; canlida dosya silen hicbir komut kullanilmaz; once yedek alinir.
 - Her değişiklikten sonra: değişen PHP'lerde `php -l`, ilgili sayfalar 200, telefon (390 px) ve masaüstünde görsel kontrol.
 - Tasarım dili `icerik/assets/ui/` + **docs/tasarim-sistemi.md** (taş grisi zemin, tek vurgu mürdüm #6b2d4c, hap düğmeler; kırmızı YALNIZ gecikmiş işte ve küçük — satır/kart boyanmaz; Ahmet "her şey kırmızı/uyarı gibi" dedi). Eski modül sayfaları `assets/ui/eski-uyum.css` ile aynı görünüme getirilir. Monitör: koyu, liste (sütun değil).
 - Personel ekranında fiyat, müşteri telefonu/adresi gösterilmez. Tüm kalıcı veri sunucuda (tarayıcı localStorage'a kalıcı veri yazılmaz).

@@ -14,7 +14,7 @@
 label{font-size:12px;font-weight:800;color:#4a5668;display:block;margin:9px 0 5px}input,select,textarea{width:100%;border:1px solid #cfd6e4;border-radius:9px;padding:10px;background:#fff;color:var(--txt)}textarea{min-height:68px;resize:vertical}.row{display:grid;grid-template-columns:90px 1fr 130px 68px 42px;gap:8px;margin-bottom:8px;align-items:center}.mot{display:grid;grid-template-columns:1fr 42px;gap:8px;margin-bottom:8px}.btn{border:1px solid #cfd6e4;background:#fff;border-radius:9px;padding:9px 12px;font-weight:800;cursor:pointer;color:#4a5668}.btn.prime{background:var(--mor);border-color:var(--mor);color:#fff}.btn.ok{background:#f2fff7;border-color:#b8f0ce;color:var(--green)}.btn.red{background:#fff3f3;border-color:#ffd0d0;color:var(--red)}.btn.warn{background:#fff7ed;border-color:#fed7aa;color:var(--orange)}.btns{display:flex;gap:8px;flex-wrap:wrap}.status{font-size:12px;margin-top:10px;color:var(--muted)}.sek{display:none}.sek.ak{display:block}.testBtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.testBtns button{font-size:12px;padding:7px 9px}.mini{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.35}
 @media(max-width:1000px){.grid{grid-template-columns:1fr}.row{grid-template-columns:1fr}.wrap{padding:10px}}
 </style>
-</head>
+<link rel="stylesheet" href="../../assets/ui/eski-uyum.css?v=3"></head>
 <body>
 <div class="wrap">
   <div class="head">

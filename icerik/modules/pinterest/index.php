@@ -38,7 +38,7 @@ input,select,textarea{width:100%;border:1px solid var(--line2);border-radius:10p
 .log{background:#1d1d1d;color:#c9f7c9;font-family:Consolas,monospace;font-size:12px;padding:12px;border-radius:10px;max-height:260px;overflow:auto;white-space:pre-wrap}
 .checkline{display:flex;align-items:center;gap:8px}
 .checkline input{width:auto}
-</style></head><body><div class="wrap">
+</style><link rel="stylesheet" href="../../assets/ui/eski-uyum.css?v=3"></head><body><div class="wrap">
 <header><div><h1>📌 Pinterest Otomasyonu</h1><p class="sub">Sitemap'ten ürün çeker, AI ile pin metni üretir; sen onaylarsın, sistem zamanı gelince yayınlar.</p></div></header>
 <div class="tabs">
   <div class="tab on" data-tab="ayarlar">Ayarlar</div>

@@ -75,7 +75,7 @@ html body :is(input, select, textarea)::placeholder { color: #8f8a84; }
 
 /* Düğmeler: hap köşe, yazı ailesi; renkler sayfanın değişkenlerinden gelir (mor/pembe → mürdüm) */
 html body :is(button, .btn, a.btn):not(:where(.editor-dialog *, .canvas-toolbar *, .editor-tools *, .roll-preview *, .template-thumb *, svg *)) {
-  font-family: inherit; border-radius: 999px;
+  font-family: inherit; border-radius: 18px; /* 18px: 36 px altı düğmede tam hap; sarıp uzayan düğmede oval yerine yuvarlak dikdörtgen */
 }
 html body :is(button, .btn):focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(107, 45, 76, .25); }
 
@@ -101,3 +101,27 @@ html body .card::before { width: 3px; }
 html body .badge.hazir { background: #f5eef1; color: #6b2d4c; border-color: #eadde3; }
 html body .badge.paketleme, html body .btn.warn { border-color: #f0d6a8; }
 html body .stage-btn.done { border-color: #bfdccb; }
+
+/* atolye/kargo.php: sayfa 4 sütunu !important ile sabitliyor (≥230 px) → telefonda yatay taşma. Dar ekranda 2 / 1 sütun. */
+@media (max-width: 1100px) { html body .akis-cols { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+@media (max-width: 720px)  { html body .akis-cols { grid-template-columns: minmax(0, 1fr) !important; } }
+
+/* atolye/odemeler.php: 5 özet kartı telefonda taşıyor → sığdır */
+@media (max-width: 720px) { html body .ozet { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); padding-left: 12px; padding-right: 12px; } }
+
+/* etiket-studyo: şablon kartı düğmesi (küçük resim kartı) hap olmasın */
+html body .template-card > button { border-radius: 8px; }
+html body .template-card > .archive { border-radius: 50%; }
+
+/* atolye/ses_yonetimi.php (sabit renkli, değişkensiz sayfa): marka rengi, düzgün giriş alanları */
+html body:has(#sounds) .logo { color: #6b2d4c; }
+html body:has(#sounds) .prime { background: #6b2d4c; border-color: #6b2d4c; color: #fff; }
+html body:has(#sounds) .row input:not([type=checkbox]) { padding: 9px 10px; min-height: 0; border: 1px solid #d4d0cb; border-radius: 10px; }
+html body:has(#sounds) .mot .btn { border-radius: 10px; }
+html body:has(#sounds) .red { color: #b42318; border-color: #f6c9c4; background: #fef3f2; }
+html body:has(#sounds) .ok { color: #1e6b45; border-color: #bfdccb; background: #ebf5ef; }
+
+/* atolye/index.php: sağ alttaki Motivasyon Sesleri paneli (JS ile eklenen sabit mor stil) → marka */
+html body #kyhMotivasyonHead { background: #f5eef1; color: #55233c; border-bottom-color: #eadde3; }
+html body #kyhMotivasyonHead button, html body #kyhMotivasyonBody .kyh-mot-btn { background: #6b2d4c; box-shadow: none; }
+html body #kyhMotivasyonFoot a, html body #kyhMotivasyonFoot button { background: #f5eef1; color: #55233c; border-color: #eadde3; }

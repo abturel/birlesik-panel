@@ -1,5 +1,5 @@
 <?php require_once __DIR__.'/lib.php'; folyo_login(); ?>
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Folyo Kesim • KY Home</title><link rel="stylesheet" href="style.css?v=1.4.0"></head><body>
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Folyo Kesim • KY Home</title><link rel="stylesheet" href="style.css?v=1.4.0"><link rel="stylesheet" href="../../assets/ui/eski-uyum.css?v=3"></head><body>
 <header><div><span class="eyebrow">KY HOME / ÜRETİM</span><h1>Folyo Kesim <span class="tag">1.4.0</span></h1><p>İsimleri ekle, şablonları seç, tek dosyada kes.</p></div><div class="header-actions"><button id="newTemplate" class="primary">＋ Şablon oluştur</button><button id="openSettings">⚙ Ayarlar</button></div></header>
 <div id="notice" role="status" aria-live="polite"></div>
 <nav class="tabs"><button data-tab="queue" class="active">Kesim listesi <span id="queueCount">0</span></button><button data-tab="templates">Şablonlar</button><button data-tab="archive">Kesilenler / Arşiv <span id="archiveCount">0</span></button><button data-tab="fonts">Fontlar</button></nav>

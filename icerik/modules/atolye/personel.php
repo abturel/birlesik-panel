@@ -636,7 +636,7 @@ body{background:var(--bg);color:var(--t1);font-family:'Inter',sans-serif;min-hei
 
 </style>
 
-</head>
+<link rel="stylesheet" href="../../assets/ui/eski-uyum.css?v=3"></head>
 <body>
 <div style="display:none" aria-hidden="true">
   <input type="text" name="prevent_autofill_u" autocomplete="username" tabindex="-1">

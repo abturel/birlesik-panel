@@ -124,7 +124,7 @@ body{background:var(--bg);color:var(--t1);font-family:'Inter',sans-serif;font-si
 
 .yukluyor{text-align:center;padding:40px;color:var(--t3);font-family:'IBM Plex Mono',monospace;font-size:12px}
 </style>
-</head>
+<link rel="stylesheet" href="../../assets/ui/eski-uyum.css?v=3"></head>
 <body>
 <div class="hdr">
   <div class="hdr-logo">⟡ ATÖLYE / <b>ÖDEME PLANLARI</b></div>

@@ -53,7 +53,7 @@ textarea.fi{resize:vertical;min-height:100px;line-height:1.6}
 .btn-kaydet{font-family:'IBM Plex Mono',monospace;font-size:12px;padding:9px 20px;background:var(--acc);border:none;color:#fff;font-weight:700;cursor:pointer;border-radius:7px}
 .yukluyor{text-align:center;padding:40px;color:var(--t3);font-family:'IBM Plex Mono',monospace}
 </style>
-</head>
+<link rel="stylesheet" href="../../assets/ui/eski-uyum.css?v=3"></head>
 <body>
 <div class="hdr">
   <div class="hdr-logo">⟡ ATÖLYE / <b>DUYURU PANOSU</b></div>

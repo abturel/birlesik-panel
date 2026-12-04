@@ -235,7 +235,7 @@ body.embed-mode .btn,
 }
 
 </style>
-</head>
+<link rel="stylesheet" href="../../assets/ui/eski-uyum.css?v=3"></head>
 <body class="<?= $embed ? 'embed-mode' : '' ?>">
 <div class="hdr">
   <div class="logo">📦 <b>KARGO / MAĞAZA TESLİM</b></div>

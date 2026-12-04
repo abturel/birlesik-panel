@@ -173,7 +173,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;heigh
 .contour-custom-row{display:grid;grid-template-columns:1fr auto;gap:.5rem;align-items:end;margin-top:.4rem}
 .contour-modal-actions{display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem}
 </style>
-</head>
+<link rel="stylesheet" href="../../../assets/ui/eski-uyum.css?v=3"></head>
 <body>
 <div class="wrap">
 

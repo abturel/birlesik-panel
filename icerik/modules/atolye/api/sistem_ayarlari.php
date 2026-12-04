@@ -52,7 +52,8 @@ if ($m === 'GET') {
             echo json_encode($out, JSON_UNESCAPED_UNICODE);
         }
     } catch (Exception $e) {
-        echo json_encode(['deger' => null, 'hata_detay' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+        error_log('sistem_ayarlari: ' . $e->getMessage());
+        echo json_encode(['deger' => null, 'hata_detay' => 'Ayar okunamadı.'], JSON_UNESCAPED_UNICODE);
     }
     exit;
 }
@@ -83,7 +84,8 @@ if ($m === 'POST' || $m === 'PUT') {
         echo json_encode(['basarili' => true], JSON_UNESCAPED_UNICODE);
     } catch (Exception $e) {
         http_response_code(500);
-        echo json_encode(['hata' => 'DB hatası: ' . $e->getMessage()], JSON_UNESCAPED_UNICODE);
+        error_log('sistem_ayarlari: ' . $e->getMessage());
+        echo json_encode(['hata' => 'Veritabanı hatası.'], JSON_UNESCAPED_UNICODE);
     }
     exit;
 }

@@ -32,6 +32,7 @@ if($tip==='personel'){
   $urunler=$pdo->query("SELECT urun_tipi, COUNT(*) as sayi FROM siparisler GROUP BY urun_tipi ORDER BY sayi DESC")->fetchAll();
   jsonCevap(['aktif'=>$aktif,'acil'=>$acil,'oncelikli'=>$oncelikli,'arsiv'=>$arsiv,'uyarili'=>$uyarili,'durumlar'=>$durumlar,'urunler'=>$urunler]);
 } elseif($tip==='gecmis'){
+  if(($_SESSION['rol']??'')!=='admin') jsonCevap(['hata'=>'Yetki yok'],403);
   $rows=$pdo->prepare("SELECT sg.*, s.siparis_no, s.musteri_adi FROM siparis_gecmis sg LEFT JOIN siparisler s ON sg.siparis_id=s.id WHERE DATE(sg.tarih) BETWEEN ? AND ? ORDER BY sg.tarih DESC LIMIT 500");
   $rows->execute([$bas,$bit]);
   jsonCevap($rows->fetchAll());

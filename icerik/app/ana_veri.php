@@ -50,7 +50,9 @@ function ky_ikas_not_satirlari(string $n): array {
   $o = [];
   foreach (preg_split('/\R/u', $n) ?: [] as $l) {
     $l = trim($l);
-    if ($l === '' || preg_match('/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|^Müşteri notu:/iu', $l)) continue;
+    // "Müşteri notu:" her zaman son eklenir; çok satırlı notun devamı da dahil bundan sonrası gösterilmez.
+    if (preg_match('/^Müşteri notu:/iu', $l)) break;
+    if ($l === '' || preg_match('/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i', $l)) continue;
     $o[] = $l;
   }
   return $o;

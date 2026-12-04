@@ -160,6 +160,12 @@ function sipFetch($pdo, $where, $params = []) {
         $r['adimlar'] = json_decode($r['adimlar'], true) ?? [];
         $r['adim_kullanici'] = json_decode($r['adim_kullanici'], true) ?? [];
         $r['adim_tarih'] = json_decode($r['adim_tarih'], true) ?? [];
+        // Personel (rol != admin): musteri iletisim bilgisi sunucudan hic cikmaz.
+        if ($GLOBALS['rol'] !== 'admin') {
+            foreach (array_keys($r) as $k) {
+                if ($k === 'telefon' || $k === 'adres' || $k === 'whatsapp_raw' || $k === 'web_siparis_no' || strpos($k, 'alici_') === 0) $r[$k] = null;
+            }
+        }
     }
     return $rows;
 }
@@ -281,7 +287,7 @@ switch ($m) {
         if (!empty($i['gonder_onayli'])) {
             $teslimTipi = $i['teslim_tipi'] ?? 'kargo';
             $teslimMesaji = ($teslimTipi === 'magaza_teslim') ? 'mağazadan teslim alındı' : 'kargoya verildi';
-            if (!yetkiVar('gonderi_onayla') && $rol !== 'admin') jsonCevap(['hata' => 'Yetki yok'], 403);
+            if ($rol !== 'admin') jsonCevap(['hata' => 'Yetki yok'], 403); // yalniz admin
 
             $s = $pdo->prepare("SELECT * FROM siparisler WHERE id=?");
             $s->execute([$id]);
@@ -348,7 +354,7 @@ switch ($m) {
 
         // Düzenleme ekranından aşama listesi güncelleme
         if (isset($i['adimlar_duzenle'])) {
-            if ($rol !== 'admin' && !yetkiVar('siparis_duzenle')) jsonCevap(['hata' => 'Yetki yok'], 403);
+            if ($rol !== 'admin') jsonCevap(['hata' => 'Yetki yok'], 403);
 
             $cur = $pdo->prepare("SELECT adimlar,adim_kullanici,adim_tarih,siparis_no FROM siparisler WHERE id=?");
             $cur->execute([$id]);
@@ -489,7 +495,8 @@ switch ($m) {
             jsonCevap(['basarili' => true, 'durum_id' => $durum_id_yeni, 'durum_ad' => ($dRow['ad'] ?? ''), 'tum_tamam' => $tumTamam]);
         }
 
-        // Diğer alanlar + geçmiş
+        // Diğer alanlar + geçmiş (genel güncelleme: yalnız admin)
+        if ($rol !== 'admin') jsonCevap(['hata' => 'Yetki yok'], 403);
         $eskiRow = $pdo->prepare("SELECT * FROM siparisler WHERE id=?");
         $eskiRow->execute([$id]);
         $eski = $eskiRow->fetch();

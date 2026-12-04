@@ -889,6 +889,7 @@ function bilgiDeger(v){
   return v ? v : '—';
 }
 function siparisBilgiEksikMi(o){
+  if(SESS.rol!=='admin') return false; // personel iletisim bilgisini sunucudan almaz
   return !(String(o.telefon||'').trim()) || !(String(o.adres||'').trim());
 }
 function waAramaMetniPersonel(o){

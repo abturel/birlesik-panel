@@ -1,6 +1,6 @@
 <?php
 require_once '../config.php';
-if (empty($_SESSION['uid'])) { http_response_code(403); echo json_encode(['hata'=>'Oturum yok']); exit; }
+if (empty($_SESSION['uid']) || ($_SESSION['rol'] ?? '') !== 'admin') { http_response_code(403); echo json_encode(['hata'=>'Yetki yok']); exit; }
 header('Content-Type: application/json; charset=utf-8');
 $i = json_decode(file_get_contents('php://input'), true) ?: [];
 try { $pdo->exec("ALTER TABLE siparisler ADD COLUMN alici_adi VARCHAR(255) NULL DEFAULT NULL"); } catch(Exception $e) {}
@@ -24,4 +24,4 @@ try {
   $stmt=$pdo->prepare("INSERT INTO siparisler (siparis_no,musteri_adi,urun_tipi,detaylar,notlar,uyari_notu,oncelik,durum_id,atanan_kullanici_id,adimlar,adim_kullanici,adim_tarih,alici_adi,telefon,adres,whatsapp_raw,web_siparis_no) VALUES (?,?,?,?,?,?,?,?,?,?,'{}','{}',?,?,?,?,?)");
   $stmt->execute([$sn,$ma,$ut,$detay,$i['notlar']??'',$i['uyari_notu']??'',$i['oncelik']??'normal',$durumId,($i['atanan_kullanici_id']??null),$adimlar,$i['alici_adi']??null,$i['telefon']??null,$i['adres']??null,$i['whatsapp_raw']??null,$i['web_siparis_no']??null]);
   echo json_encode(['basarili'=>true,'id'=>$pdo->lastInsertId(),'siparis_no'=>$sn], JSON_UNESCAPED_UNICODE);
-} catch(Exception $e) { http_response_code(500); echo json_encode(['hata'=>$e->getMessage()], JSON_UNESCAPED_UNICODE); }
+} catch(Exception $e) { error_log('tek_tus_siparis: '.$e->getMessage()); http_response_code(500); echo json_encode(['hata'=>'Sipariş kaydedilemedi.'], JSON_UNESCAPED_UNICODE); }

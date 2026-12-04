@@ -1,6 +1,7 @@
 <?php
 require_once '../config.php';
 girisKontrol();
+if ($_SESSION['rol'] !== 'admin') jsonCevap(['hata' => 'Yetki yok'], 403);
 
 $id = intval($_GET['id'] ?? 0);
 if (!$id) jsonCevap([]);

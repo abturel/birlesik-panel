@@ -38,6 +38,14 @@ const IKAS_MAX_SAYFA = 40;
 
 class IkasHata extends RuntimeException {}
 
+/** Cron/elle cekme ile ayni kilit (ikas_cek) altinda ikas_esitle; kilit alinamazsa (aktarim suruyor) null doner. */
+function ikas_esitle_kilitli(PDO $pdo, array $siparisler): ?array {
+  if (!(int)$pdo->query("SELECT GET_LOCK('ikas_cek', 0)")->fetchColumn()) return null;
+  try { return ikas_esitle($pdo, $siparisler); }
+  finally { $pdo->query("SELECT RELEASE_LOCK('ikas_cek')")->fetchColumn(); }
+}
+const IKAS_KILIT_MESAJ = 'Aktarım sürüyor, biraz sonra deneyin.';
+
 function ikas_yapilandirildi(): bool {
   return preg_match('/^[a-z0-9-]{1,60}$/i', (string)IKAS_STORE) === 1 && IKAS_CLIENT_ID !== '' && IKAS_CLIENT_SECRET !== '';
 }
@@ -493,7 +501,7 @@ function ikas_satir_alanlari(array $siparis, array $satir, array $esleme): array
   $notlar = $detay;
   $adet = (int)($satir['quantity'] ?? 1);
   if ($adet > 1) array_unshift($notlar, 'Adet: ' . $adet);
-  if (trim((string)($siparis['note'] ?? '')) !== '') $notlar[] = 'Müşteri notu: ' . trim((string)$siparis['note']);
+  if (trim((string)($siparis['note'] ?? '')) !== '') $notlar[] = 'Müşteri notu: ' . trim(preg_replace('/\s*[\r\n]+\s*/u', ' ', (string)$siparis['note']));
 
   return [
     'musteri_adi' => mb_substr($ad, 0, 100), 'detaylar' => $detaylar, 'notlar' => implode("\n", $notlar), 'uyari_notu' => $uyari,

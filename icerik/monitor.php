@@ -13,7 +13,7 @@ header('Referrer-Policy: no-referrer'); // anahtar URL'de; baska sitelere sizmas
 header('Cache-Control: no-store');
 $json = isset($_GET['json']);
 $k = (string)($_GET['k'] ?? '');
-$izin = ky_is_admin() || ($k !== '' && !ky_throttle_blocked(20, 900) && ky_monitor_anahtar_gecerli($k));
+$izin = ky_is_admin() || ($k !== '' && !ky_throttle_blocked(20, 900, 'monitor-anahtar') && ky_monitor_anahtar_gecerli($k));
 if (!$izin) {
   if ($k !== '') ky_throttle_fail('monitor-anahtar');
   http_response_code(403);

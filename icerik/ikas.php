@@ -14,14 +14,14 @@ $ALANLAR = ['metal_renk' => 'Folyo/metal rengi', 'gelin' => 'Gelin ismi', 'damat
             'etiket_kodu' => 'Etiket kodu (numara eşleşir)', 'detay' => 'Sipariş notlarına satır', 'cikolata_ekstra' => 'Ekstra çikolata (sayı etiket sayfasına eklenir)', 'uyari' => 'Uyarı notu', 'yok' => 'Yoksay'];
 
 /** Belirtilen ikas siparislerini kayitli ham JSON'dan yeniden isler (ikas'a istek yok). */
-function ikas_ham_yeniden(PDO $pdo, array $orderIds): void {
-  if (!$orderIds) return;
+function ikas_ham_yeniden(PDO $pdo, array $orderIds): bool {
+  if (!$orderIds) return true;
   $in = implode(',', array_fill(0, count($orderIds), '?'));
   $st = $pdo->prepare("SELECT json FROM ikas_siparis_ham WHERE ikas_order_id IN ($in)");
   $st->execute(array_values($orderIds));
   $liste = [];
   foreach ($st->fetchAll() as $r) { $j = json_decode((string)$r['json'], true); if (is_array($j)) $liste[] = $j; }
-  if ($liste) ikas_esitle($pdo, $liste);
+  return !$liste || ikas_esitle_kilitli($pdo, $liste) !== null;
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
@@ -56,8 +56,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       $pdo->prepare('INSERT INTO ikas_urun_esleme (tip, desen, urun_sablon_id, uretim_gerekir, sira) VALUES (?,?,?,?,10)')->execute([$tip, $desen, $uretim ? $sablon : null, $uretim]);
       // bu eslemeden etkilenen, daha once eslesmemis satirlari kayitli ham veriden yeniden isle
       $ids = $pdo->query('SELECT DISTINCT ikas_order_id FROM ikas_siparis_satir WHERE eslesti = 0')->fetchAll(PDO::FETCH_COLUMN);
-      ikas_ham_yeniden($pdo, $ids);
-      $m = 'Eşleme kaydedildi, eşleşmeyen siparişler yeniden uygulandı.';
+      $m = ikas_ham_yeniden($pdo, $ids) ? 'Eşleme kaydedildi, eşleşmeyen siparişler yeniden uygulandı.' : 'Eşleme kaydedildi. ' . IKAS_KILIT_MESAJ . '';
     } elseif ($e === 'urun_sil') {
       $pdo->prepare('DELETE FROM ikas_urun_esleme WHERE id = ?')->execute([(int)($_POST['id'] ?? 0)]);
       $m = 'Eşleme silindi.';
@@ -83,7 +82,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       $st->execute(array_values($ids));
       $liste = [];
       foreach ($st->fetchAll() as $r) { $j = json_decode((string)$r['json'], true); if (is_array($j)) $liste[] = $j; }
-      $r = $liste ? ikas_esitle($pdo, $liste) : ['sayac' => ikas_sayac_bos(), 'hata' => 0, 'siparis' => 0, 'ilk_hata' => ''];
+      $r = $liste ? ikas_esitle_kilitli($pdo, $liste) : ['sayac' => ikas_sayac_bos(), 'hata' => 0, 'siparis' => 0, 'ilk_hata' => ''];
+      if ($r === null) throw new RuntimeException(IKAS_KILIT_MESAJ);
       $m = 'Kurallar uygulandı: ' . $r['siparis'] . ' ham sipariş tarandı, ' . $r['sayac']['guncel'] . ' sipariş güncellendi, ' . $r['sayac']['ayni'] . ' değişmedi, ' . $r['sayac']['eslesmedi'] . ' eşleşmeyen kaldı'
          . (count($ids) > $r['siparis'] ? ' (' . (count($ids) - $r['siparis']) . ' siparişin ham verisi yok, atlandı)' : '') . ($r['hata'] ? ' — ' . $r['hata'] . ' HATA: ' . $r['ilk_hata'] : '') . '.';
     } elseif ($e === 'alan_kaydet') {

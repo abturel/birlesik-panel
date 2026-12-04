@@ -1,0 +1,3 @@
+# Depo koku web'den kapali (sql/, yedek/, docs/, .git/, tasarim/ ...). Acik olanlar: icerik/ ve siparisler/ kendi .htaccess dosyalarinda Require all granted ile acilir.
+Options -Indexes
+Require all denied

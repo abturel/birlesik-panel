@@ -522,8 +522,8 @@ function parseBulk(){
 }
 let bulkOrders=[];
 function genBulk(){const grid=document.getElementById('bulkGrid');grid.innerHTML='';const{orders,errors,notes}=parseBulk();
-  let wh='';if(errors.length)wh+=`<div style="background:#fbe9e7;border:1px solid #e0a59c;color:#a3322a;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;line-height:1.6"><b>Hata:</b><br>${errors.map(e=>'• '+e).join('<br>')}</div>`;
-  if(notes.length)wh+=`<div style="background:#fff4d6;border:1px solid #e6c766;color:#7a5a12;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;line-height:1.6"><b>\u26a0 Çizimden önce kontrol et:</b><br>${notes.map(n=>'• '+n).join('<br>')}</div>`;
+  let wh='';if(errors.length)wh+=`<div style="background:#fbe9e7;border:1px solid #e0a59c;color:#a3322a;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;line-height:1.6"><b>Hata:</b><br>${errors.map(e=>'• '+esc(e)).join('<br>')}</div>`;
+  if(notes.length)wh+=`<div style="background:#fff4d6;border:1px solid #e6c766;color:#7a5a12;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;line-height:1.6"><b>\u26a0 Çizimden önce kontrol et:</b><br>${notes.map(n=>'• '+esc(n)).join('<br>')}</div>`;
   document.getElementById('bulkErr').innerHTML=wh;const totalPages=orders.reduce((s,o)=>s+(o.qty||1),0);document.getElementById('bulkCount').textContent=orders.length?`(${orders.length} sipariş · ${totalPages} adet)`:'';bulkOrders=orders;
   orders.forEach((o,idx)=>{const c=document.createElement('canvas');c.width=c.height=SIZE;drawTpl(c.getContext('2d'),o.tpl,o);o._full=c;
     const cell=document.createElement('div');cell.className='cell';cell.style.position='relative';if(o.warn)cell.style.boxShadow='0 0 0 3px #d2a23a inset';const sm=document.createElement('canvas');sm.width=sm.height=280;sm.getContext('2d').drawImage(c,0,0,280,280);cell.appendChild(sm);
@@ -611,7 +611,7 @@ function renderCariList(){const box=document.getElementById('cariList');if(!box)
     const row=document.createElement('div');row.className='carirow';
     row.innerHTML=`<div><div style="font-weight:600;color:var(--ink)">${esc(c.name)}</div><div style="font-size:12px;color:var(--muted)">${c.phone?esc(c.phone)+' · ':''}${(c.entries||[]).length} kayıt · Ödenmemiş: <b>${u.tl.toFixed(2)} TL</b>${u.sayfa?' · '+u.sayfa+' sayfa':''}</div></div>`;
     const b=document.createElement('button');b.className='act ghost sm';b.textContent='Aç';b.onclick=()=>openCari(c.id);row.appendChild(b);box.appendChild(row);});}
-function esc(s){return (s||'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
 function openCari(id){const c=CARILER.find(x=>x.id===id);if(!c)return;document.getElementById('cariListView').style.display='none';const v=document.getElementById('cariDetailView');v.style.display='';const u=cariUnpaid(c);
   v.innerHTML=`<div class="card" style="max-width:820px">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
@@ -799,11 +799,11 @@ function saveFonts(){try{KV.setItem(FKEY,JSON.stringify(CUSTOM_FONTS));}catch(e)
 async function uploadFont(filename,dataURL){return dataURL;}
 function allFonts(){return FONTS.concat(CUSTOM_FONTS.map(f=>f.name));}
 function registerFont(f){if(!f||!f.url)return;try{const ff=new FontFace(f.name,'url("'+f.url+'")');ff.load().then(face=>{document.fonts.add(face);drawSingle();drawEditor();}).catch(()=>{});}catch(e){}}
-function refreshFontList(){const dl=document.getElementById('fontlist');if(!dl)return;dl.innerHTML=allFonts().map(n=>'<option value="'+n+'">').join('');}
+function refreshFontList(){const dl=document.getElementById('fontlist');if(!dl)return;dl.innerHTML=allFonts().map(n=>'<option value="'+esc(n)+'">').join('');}
 function renderFontMgr(){const box=document.getElementById('fontList');if(!box)return;const si=document.getElementById('fontSearch');const q=(si?si.value:'').toLowerCase();
   box.innerHTML='';allFonts().filter(n=>n.toLowerCase().includes(q)).forEach(n=>{const custom=CUSTOM_FONTS.some(f=>f.name===n);
     const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:8px;background:#fff';
-    const left=document.createElement('div');left.innerHTML='<div style="font-size:11px;color:var(--muted)">'+n+(custom?' · özel':' · hazır')+'</div><div style="font-family:\''+n+'\';font-size:26px;color:var(--ink);line-height:1.25">Ahmet &amp; Cansu</div>';row.appendChild(left);
+    const left=document.createElement('div');left.innerHTML='<div style="font-size:11px;color:var(--muted)">'+esc(n)+(custom?' · özel':' · hazır')+'</div><div style="font-family:\''+esc(n)+'\';font-size:26px;color:var(--ink);line-height:1.25">Ahmet &amp; Cansu</div>';row.appendChild(left);
     if(custom){const del=document.createElement('button');del.className='act ghost sm';del.textContent='Sil';del.onclick=()=>{CUSTOM_FONTS=CUSTOM_FONTS.filter(f=>f.name!==n);saveFonts();refreshFontList();renderFontMgr();};row.appendChild(del);}
     box.appendChild(row);});}
 async function addFontFiles(files){for(const f of files){const baseN=f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').trim()||('Font '+(CUSTOM_FONTS.length+1));let name=baseN,k=2;while(allFonts().includes(name)){name=baseN+' '+k;k++;}

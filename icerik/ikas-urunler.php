@@ -12,7 +12,7 @@ $pdo = db();
 $mesaj = (string)($_SESSION['iku_mesaj'] ?? ''); unset($_SESSION['iku_mesaj']);
 const IKU_SAYFA = 24;
 
-/** Bu urunun daha once cekilmis siparislerini kayitli ham veriden yeniden isler (ikas'a istek yok). @return int islenen siparis */
+/** Bu urunun daha once cekilmis siparislerini kayitli ham veriden yeniden isler (ikas'a istek yok). @return int islenen siparis, -1 = aktarim suruyor (kilit alinamadi) */
 function iku_siparislere_uygula(PDO $pdo, string $urunId): int {
   $st = $pdo->prepare('SELECT DISTINCT ikas_order_id FROM ikas_siparis_satir WHERE urun_id = ? AND iptal = 0');
   $st->execute([$urunId]);
@@ -22,7 +22,7 @@ function iku_siparislere_uygula(PDO $pdo, string $urunId): int {
   $st->execute(array_values($ids));
   $liste = [];
   foreach ($st->fetchAll() as $r) { $j = json_decode((string)$r['json'], true); if (is_array($j)) $liste[] = $j; }
-  if ($liste) ikas_esitle($pdo, $liste);
+  if ($liste && ikas_esitle_kilitli($pdo, $liste) === null) return -1;
   return count($liste);
 }
 
@@ -78,7 +78,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       }
       $pdo->commit();
       $n = iku_siparislere_uygula($pdo, $id);
-      $m = ($e === 'kaldir' ? 'Eşleme kaldırıldı.' : 'Eşleme kaydedildi.') . ($n ? ' ' . $n . ' mevcut sipariş yeniden uygulandı.' : '');
+      $m = ($e === 'kaldir' ? 'Eşleme kaldırıldı.' : 'Eşleme kaydedildi.') . ($n < 0 ? ' ' . IKAS_KILIT_MESAJ : ($n ? ' ' . $n . ' mevcut sipariş yeniden uygulandı.' : ''));
     } elseif ($e === 'toplu') {
       $ids = array_values(array_unique(array_map('strval', array_slice((array)($_POST['ids'] ?? []), 0, 600))));
       if (!$ids) throw new RuntimeException('Ürün seçilmedi.');
@@ -96,8 +96,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $yazilan[] = (string)$r['id'];
       }
       $pdo->commit();
-      $n = 0; foreach ($yazilan as $uid) $n += iku_siparislere_uygula($pdo, $uid);
-      $m = count($yazilan) . ' ürüne uygulandı' . ($degisen ? ' (' . $degisen . ' eşlemesi değişti)' : '') . ($atlanan ? ', ' . $atlanan . ' eşlenmiş ürün atlandı' : '') . '.' . ($n ? ' ' . $n . ' mevcut sipariş yeniden uygulandı.' : '');
+      $n = 0; $kilitli = false;
+      foreach ($yazilan as $uid) { $k = iku_siparislere_uygula($pdo, $uid); if ($k < 0) { $kilitli = true; break; } $n += $k; }
+      $m = count($yazilan) . ' ürüne uygulandı' . ($degisen ? ' (' . $degisen . ' eşlemesi değişti)' : '') . ($atlanan ? ', ' . $atlanan . ' eşlenmiş ürün atlandı' : '') . '.' . ($kilitli ? ' ' . IKAS_KILIT_MESAJ : ($n ? ' ' . $n . ' mevcut sipariş yeniden uygulandı.' : ''));
     }
   } catch (Throwable $x) { if ($pdo->inTransaction()) $pdo->rollBack(); $m = 'Hata: ' . $x->getMessage(); }
   $donus($m);

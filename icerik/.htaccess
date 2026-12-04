@@ -1,5 +1,9 @@
 DirectoryIndex index.php
 Options -Indexes
+# Kok .htaccess her seyi kapatir; bu klasor acik (alt klasorlerin kendi deny kurallari gecerli kalir)
+<IfModule mod_authz_core.c>
+  Require all granted
+</IfModule>
 AddDefaultCharset UTF-8
 <IfModule mod_headers.c>
   Header set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet, noimageindex"
@@ -31,6 +35,8 @@ AddDefaultCharset UTF-8
 # storage/ migrations/ dizinlerine ve yükleme klasörlerinde PHP'ye web erişimi yok
 RedirectMatch 403 (?i)(^|/)(storage|migrations)(/|$)
 RedirectMatch 403 (?i)(^|/)(uploads|module_uploads)/.*\.(php[0-9]?|phtml|phar|pht|phps)$
+# Uretim SVG/PNG dosyalari oturumsuz acilmaz; modules/atolye/uretim/dosya.php uzerinden sunulur
+RedirectMatch 403 (?i)(^|/)uploads/uretim(/|$)
 
 # Statik HTML modülleri oturum kapısından geçer (mod_rewrite yoksa devre dışı kalır)
 <IfModule mod_rewrite.c>

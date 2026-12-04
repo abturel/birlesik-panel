@@ -34,6 +34,28 @@ function ky_session_start(): void {
 }
 ky_session_start();
 
+/* Oturumdaki kullaniciyi en cok 60 sn'de bir DB'den tazele (aktif, rol, yetkiler); pasifse oturumu kapat. */
+function ky_refresh_user(): void {
+  if (empty($_SESSION['uid'])) return;
+  $now = time();
+  if ($now - (int)($_SESSION['_ky_chk'] ?? 0) < 60) return;
+  try {
+    $st = db()->prepare('SELECT kullanici_adi, ad_soyad, rol, yetkiler, aktif FROM kullanicilar WHERE id=?');
+    $st->execute([(int)$_SESSION['uid']]);
+    $u = $st->fetch();
+  } catch (Throwable $e) { return; } // DB hatasinda mevcut oturum korunur, sonraki istekte tekrar denenir
+  if (!$u || (int)$u['aktif'] !== 1) { $_SESSION = []; return; }
+  $_SESSION['kadi'] = $u['kullanici_adi'];
+  $_SESSION['ad'] = $u['ad_soyad'];
+  $_SESSION['rol'] = $u['rol'];
+  $y = json_decode((string)$u['yetkiler'], true);
+  $_SESSION['yetkiler'] = is_array($y) ? $y : [];
+  if ($u['rol'] === 'admin') { $_SESSION['ky_logged_in'] = true; $_SESSION['ky_user'] = $u['kullanici_adi']; }
+  else { unset($_SESSION['ky_logged_in'], $_SESSION['ky_user']); }
+  $_SESSION['_ky_chk'] = $now;
+}
+ky_refresh_user();
+
 /* ---------- Adresler ---------- */
 /** Uygulama kok adresi (icerik klasoru) -> "/birlesik/icerik". APP_BASE_URL ile ezilebilir. */
 function ky_app_url(string $path = ''): string {
@@ -59,7 +81,10 @@ function ky_logged_in(): bool { return !empty($_SESSION['uid']); }
 function ky_is_admin(): bool { return ky_logged_in() && ($_SESSION['rol'] ?? '') === 'admin'; }
 function ky_has_permission(string $yetki): bool {
   $y = $_SESSION['yetkiler'] ?? [];
-  return is_array($y) && (in_array('tam_yetki', $y, true) || in_array($yetki, $y, true));
+  // tam_yetki yalniz rol=admin icin gecerli (personelde kayitli olsa bile yok sayilir).
+  if (!is_array($y)) return false;
+  if (ky_is_admin() && in_array('tam_yetki', $y, true)) return true;
+  return $yetki !== 'tam_yetki' && in_array($yetki, $y, true);
 }
 /** Icerik modulleri (ve ZIP modul yukleyici gibi tehlikeli islemler) icin: yonetici + tam_yetki. */
 function ky_is_super(): bool { return ky_is_admin() && ky_has_permission('tam_yetki'); }
@@ -123,12 +148,14 @@ function ky_origin_guard(): void {
 
 /* ---------- Giris deneme siniri (veritabani, IP basina) ---------- */
 function ky_ip(): string { return substr((string)($_SERVER['REMOTE_ADDR'] ?? 'x'), 0, 45); }
-function ky_throttle_blocked(int $max = 8, int $window = 900): bool {
+/** Tur: '' = personel/admin girisi; 'monitor-anahtar' = monitor anahtari denemeleri (giris sayacindan ayri). */
+function ky_throttle_blocked(int $max = 8, int $window = 900, string $tur = ''): bool {
   try {
-    $st = db()->prepare('SELECT COUNT(*) FROM giris_denemeleri WHERE ip=? AND zaman > (NOW() - INTERVAL ? SECOND)');
-    $st->execute([ky_ip(), $window]);
+    $cond = $tur === '' ? "kullanici <> 'monitor-anahtar'" : 'kullanici = ?';
+    $st = db()->prepare("SELECT COUNT(*) FROM giris_denemeleri WHERE ip=? AND zaman > (NOW() - INTERVAL ? SECOND) AND $cond");
+    $st->execute($tur === '' ? [ky_ip(), $window] : [ky_ip(), $window, $tur]);
     return (int)$st->fetchColumn() >= $max;
-  } catch (Throwable $e) { return false; }
+  } catch (Throwable $e) { return true; } // fail-closed
 }
 function ky_throttle_fail(string $kullanici = ''): void {
   try {
@@ -137,7 +164,7 @@ function ky_throttle_fail(string $kullanici = ''): void {
   } catch (Throwable $e) {}
 }
 function ky_throttle_clear(): void {
-  try { db()->prepare('DELETE FROM giris_denemeleri WHERE ip=?')->execute([ky_ip()]); } catch (Throwable $e) {}
+  try { db()->prepare("DELETE FROM giris_denemeleri WHERE ip=? AND kullanici <> 'monitor-anahtar'")->execute([ky_ip()]); } catch (Throwable $e) {}
 }
 
 /* ---------- Giris / cikis ---------- */

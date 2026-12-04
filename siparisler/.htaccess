@@ -1,5 +1,9 @@
 # Eski /siparisler/ adresi: atolye modulune kalici yonlendirme (kok: icerik/modules/atolye).
 Options -Indexes
+# Kok .htaccess her seyi kapatir; bu klasor acik (alt klasorlerin kendi deny kurallari gecerli kalir)
+<IfModule mod_authz_core.c>
+  Require all granted
+</IfModule>
 DirectoryIndex index.php
 <IfModule mod_rewrite.c>
   RewriteEngine On

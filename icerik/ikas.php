@@ -122,11 +122,11 @@ $app = static fn(string $p) => ky_e(ky_app_url($p));
 ky_ui_baslat('ikas siparişleri', 'urun', ['alt_aktif' => 'ikas-siparis']);
 ?>
   <style>
-    .ik-kutu { background: #fff; border: 1px solid var(--cizgi); border-radius: var(--k); padding: var(--b5); margin-bottom: var(--b5); max-width: 980px; }
+    .ik-kutu { background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--k); padding: var(--b5); margin-bottom: var(--b5); max-width: 980px; }
     .ik-kutu h2 { font-size: var(--fs-lg); margin-bottom: var(--b2); }
     .ik-kutu p, .ik-not { color: var(--yazi-2); font-size: var(--fs-sm); margin-bottom: var(--b3); }
     .ik-kutu label { display: block; font-size: var(--fs-sm); font-weight: 600; margin: var(--b2) 0 4px; }
-    .ik-kutu input[type=text], .ik-kutu input[type=number], .ik-kutu select { width: 100%; min-height: 44px; border: 1px solid var(--cizgi-2); border-radius: var(--k-sm); padding: 0 12px; font: inherit; background: #fff; }
+    .ik-kutu input[type=text], .ik-kutu input[type=number], .ik-kutu select { width: 100%; min-height: 44px; border: 1px solid var(--cizgi-2); border-radius: var(--k-sm); padding: 0 12px; font: inherit; background: var(--yuzey); }
     .ik-izgara { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--b3); }
     .ik-satir { display: flex; flex-wrap: wrap; gap: var(--b2) var(--b4); align-items: center; padding: 10px 0; border-top: 1px solid var(--cizgi); font-size: var(--fs-sm); }
     .ik-satir b { flex: 1 1 200px; }

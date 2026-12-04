@@ -87,7 +87,7 @@ function ky_monitor_parcalar(array $v): array {
     elseif ($f === 0) $r = 'Bugün';
     else $r = $f . ' gün kaldı';
     $ad = $s['cift'] !== '' ? $s['cift'] : $s['musteri'];
-    $pano .= '<article class="sat sev' . $sev . '"><div class="sn">' . ($i + 1) . '</div>'
+    $pano .= '<article class="sat sev' . $sev . ($f !== null && $f < 0 ? ' gec' : '') . '"><div class="sn">' . ($i + 1) . '</div>'
            . '<div class="rz"><span>' . ky_e($r) . '</span>' . ($s['tarih'] ? '<small>' . ky_e(ky_tarih_kisa($s['tarih'])) . '</small>' : '') . '</div>'
            . '<div class="gv"><h3>' . ky_e($ad) . '</h3><p>' . ky_e($s['urun']) . ' <i>#' . ky_e($s['no']) . '</i></p>' . ($s['not'] ? '<p class="nt">' . ky_e(mb_strimwidth(implode(' · ', $s['not']), 0, 110, '…', 'UTF-8')) . '</p>' : '') . '</div>'
            . '<div class="pr">' . ($s['parcalar'] ? implode('', array_map('ky_monitor_cip', $s['parcalar'])) : '<span class="pc pc--bos">Parça tanımsız</span>');

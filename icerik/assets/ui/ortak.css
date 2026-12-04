@@ -1,29 +1,32 @@
-/* KY Home Atölye · ortak tasarım dili (taslak)
-   Tek kaynak: renk, yazı, boşluk, köşe, bileşen. Sistem fontu, bağımlılık yok. */
+/* KY Home Atölye · ortak tasarım dili — renk sistemi v2 (04.12.2026)
+   Tek kaynak: renk, yazı, boşluk, köşe, bileşen. Sistem fontu, bağımlılık yok.
+   Kurallar: docs/tasarim-sistemi.md. Sayfa CSS'lerinde sabit renk YAZMA, buradaki değişkeni kullan. */
 
 :root {
-  /* Marka: bordo-gül */
-  --marka: #9b2445;          /* beyazda 8.3:1 */
-  --marka-koyu: #7d1a36;
-  --marka-50: #fcf1f4;
-  --marka-100: #f7dfe6;
-  --marka-200: #eec2cf;
+  /* Marka: mürdüm — bordo-gülün olgun, az doygun, morumsu tonu (kırmızı/uyarıdan ayrışır). TEK vurgu. */
+  --marka: #6b2d4c;          /* beyazda 10:1 */
+  --marka-koyu: #55233c;     /* hover / basılı */
+  --marka-50: #f5eef1;       /* seçili menü zemini (çok soluk) */
+  --marka-100: #eadde3;
+  --marka-200: #d6bfca;      /* seçili kenarlık */
 
-  /* Nötr (hafif gül tonlu gri, krem değil) */
-  --zemin: #ffffff;
-  --zemin-2: #f8f6f7;        /* bölüm zemini, satır hover */
-  --yuzey: #ffffff;
-  --cizgi: #ece7e9;
-  --cizgi-2: #ddd5d8;
-  --yazi: #1d181a;
-  --yazi-2: #4f474b;         /* 8.6:1 */
-  --soluk: #6d6468;          /* 5.6:1 */
+  /* Nötr: sıcak taş grisi (krem değil) */
+  --zemin: #f7f6f4;          /* sayfa zemini */
+  --zemin-2: #f1efec;        /* hover, sekme/çip zemini */
+  --zemin-3: #e9e6e2;        /* basılı, ilerleme izi */
+  --yuzey: #ffffff;          /* kart, tablo, giriş alanı */
+  --cizgi: #e7e4e0;
+  --cizgi-2: #d4d0cb;        /* giriş / düğme kenarı */
+  --yazi: #1c1917;           /* 16:1 */
+  --yazi-2: #44403c;         /* 10:1 */
+  --soluk: #6b6560;          /* zeminde 5.3:1, beyazda 5.7:1 */
 
-  /* Durum (aciliyet) */
-  --gec: #b3261e;  --gec-50: #fdeceb;    /* gecikti */
-  --bugun: #a35200; --bugun-50: #fff3e2; /* bugün teslim */
-  --yarin: #36597a; --yarin-50: #ecf2f8; /* yakında */
-  --tamam: #1f7a45; --tamam-50: #e9f6ee; /* bitti / hazır */
+  /* Anlam (aciliyet). Yalnız ince sol kenar, küçük rozet, metin. Satır / kart arka planı BOYANMAZ. */
+  --gec: #b42318;   --gec-50: #fef3f2;   --gec-200: #f6c9c4;   /* GECİKTİ — kırmızı yalnız bu */
+  --bugun: #8a4b08; --bugun-50: #fdf5e6; --bugun-200: #f0d6a8; /* bugün / ≤ 2 gün: amber (metin) */
+  --bugun-cizgi: #d4891c;                                       /* amber sol kenar (yalnız çizgi) */
+  --yarin: #475467; --yarin-50: #f1f3f6; --yarin-200: #d5dbe3; /* bu hafta / bilgi: mavi-gri */
+  --tamam: #1e6b45; --tamam-50: #ebf5ef; --tamam-200: #bfdccb; /* bitti / hazır */
 
   /* Yazı */
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Roboto", "Helvetica Neue", Arial, sans-serif;
@@ -33,11 +36,12 @@
   /* Boşluk (4'lü) */
   --b1: 4px; --b2: 8px; --b3: 12px; --b4: 16px; --b5: 20px; --b6: 24px; --b8: 32px; --b10: 40px;
 
-  /* Köşe, gölge */
+  /* Köşe, gölge (nötr ve hafif; renkli gölge yok) */
   --k-sm: 10px; --k: 14px; --k-lg: 20px; --hap: 999px;
-  --golge: 0 1px 2px rgba(29, 24, 26, .05), 0 6px 20px rgba(29, 24, 26, .05);
-  --golge-marka: 0 6px 18px rgba(155, 36, 69, .24);
-  --odak: 0 0 0 3px rgba(155, 36, 69, .28);
+  --golge: 0 1px 2px rgba(28, 25, 23, .04), 0 4px 14px rgba(28, 25, 23, .04);
+  --golge-marka: 0 1px 2px rgba(28, 25, 23, .14);
+  --perde: rgba(28, 25, 23, .45);   /* dialog arka planı */
+  --odak: 0 0 0 3px rgba(107, 45, 76, .25);
   --gecis: 160ms cubic-bezier(.2, .7, .3, 1);
 }
 
@@ -67,30 +71,31 @@ button { font: inherit; color: inherit; }
   font-weight: 600; font-size: var(--fs); white-space: nowrap; cursor: pointer;
   transition: background var(--gecis), border-color var(--gecis), transform var(--gecis);
 }
-.dg:hover { border-color: var(--marka-200); background: var(--marka-50); color: var(--marka-koyu); }
+.dg:hover { border-color: var(--cizgi-2); background: var(--zemin-2); color: var(--yazi); }
 .dg:active { transform: scale(.98); }
 .dg--ana { background: var(--marka); border-color: var(--marka); color: #fff; box-shadow: var(--golge-marka); }
 .dg--ana:hover { background: var(--marka-koyu); border-color: var(--marka-koyu); color: #fff; }
-.dg--yumusak { background: var(--marka-50); border-color: transparent; color: var(--marka-koyu); }
+.dg--yumusak { background: var(--zemin-2); border-color: transparent; color: var(--yazi); }
+.dg--yumusak:hover { background: var(--zemin-3); border-color: transparent; }
 .dg--sade { border-color: transparent; background: transparent; }
 .dg--buyuk { min-height: 52px; padding: 0 var(--b6); font-size: var(--fs-md); }
 .dg--ikon { width: 44px; padding: 0; }
 .dg--kucuk { min-height: 36px; padding: 0 var(--b4); font-size: var(--fs-sm); }
 
-/* ---------- Rozet / çip ---------- */
+/* ---------- Rozet / çip (küçük, yazı rengi anlam taşır) ---------- */
 .cip {
   display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px;
   border-radius: var(--hap); background: var(--zemin-2); color: var(--yazi-2);
   font-size: var(--fs-xs); font-weight: 600; white-space: nowrap;
 }
 .cip .i { width: 14px; height: 14px; }
-.cip--gec { background: var(--gec-50); color: var(--gec); }
+.cip--gec { background: var(--gec-50); color: var(--gec); box-shadow: inset 0 0 0 1px var(--gec-200); }
 .cip--bugun { background: var(--bugun-50); color: var(--bugun); }
 .cip--yarin { background: var(--yarin-50); color: var(--yarin); }
 .cip--tamam { background: var(--tamam-50); color: var(--tamam); }
-.cip--marka { background: var(--marka-50); color: var(--marka-koyu); }
+.cip--marka { background: var(--marka-50); color: var(--marka); }
 
-/* Folyo rengi noktası */
+/* Folyo rengi noktası (ürün rengi — sistem rengi değil) */
 .folyo { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--yazi-2); }
 .folyo::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--f, #c9a44c); box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
 .folyo--altin { --f: linear-gradient(135deg, #e3c26b, #b48a2c); }
@@ -98,18 +103,18 @@ button { font: inherit; color: inherit; }
 .folyo--rose { --f: linear-gradient(135deg, #f0c3b6, #c98a7a); }
 .folyo::before { background: var(--f); }
 
-/* ---------- Avatar ---------- */
+/* ---------- Avatar (sakin, doygun olmayan tonlar) ---------- */
 .av {
   width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center;
-  font-size: 12px; font-weight: 700; color: #fff; background: var(--av, #7a6a70); flex: 0 0 auto;
+  font-size: 12px; font-weight: 700; color: #fff; background: var(--av, var(--soluk)); flex: 0 0 auto;
 }
-.av--e { --av: #9b2445; } .av--h { --av: #36597a; } .av--m { --av: #1f7a45; } .av--s { --av: #8a5a12; } .av--a { --av: #1d181a; }
+.av--e { --av: var(--marka); } .av--h { --av: var(--yarin); } .av--m { --av: var(--tamam); } .av--s { --av: #7a5a2e; } .av--a { --av: var(--yazi); }
 
 /* ---------- Aşama izi (sipariş içinde) ---------- */
 .iz { display: flex; align-items: center; gap: 4px; }
-.iz span { width: 22px; height: 6px; border-radius: 3px; background: var(--cizgi); }
+.iz span { width: 22px; height: 6px; border-radius: 3px; background: var(--zemin-3); }
 .iz span.ok { background: var(--marka); }
-.iz span.su { background: var(--marka-200); box-shadow: inset 0 0 0 1.5px var(--marka); }
+.iz span.su { background: var(--yuzey); box-shadow: inset 0 0 0 1.5px var(--marka); }
 
 /* ---------- Giriş alanı ---------- */
 .alan {
@@ -129,7 +134,7 @@ button { font: inherit; color: inherit; }
 
 .ust-yazi { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--soluk); }
 
-/* ---------- Etiket önizleme (4x4 cm kare) ---------- */
+/* ---------- Etiket önizleme (4x4 cm kare; ürün görünümü, sistem rengi değil) ---------- */
 .et-on {
   width: 54px; height: 54px; border-radius: 8px; flex: 0 0 auto; position: relative; overflow: hidden;
   display: grid; place-items: center; text-align: center; line-height: 1.05;

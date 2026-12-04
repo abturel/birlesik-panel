@@ -1,6 +1,6 @@
 /* Personel telefon ekrani (personel.php). Renkler ortak.css degiskenlerinden; 390 px oncelikli. */
 html, body { overflow-x: hidden; }
-body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); background: var(--zemin-2); }
+body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); background: var(--zemin); }
 .sayfa { padding: 14px 16px 24px; max-width: 640px; margin: 0 auto; }
 .ust { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
 .ust .av { width: 44px; height: 44px; font-size: 16px; }
@@ -9,10 +9,10 @@ body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); background: var
 .ust p b { font-weight: 600; color: var(--yazi-2); }
 .ust p b.gec { color: var(--gec); }
 
-.sekme { display: flex; padding: 4px; background: #fff; border: 1px solid var(--cizgi); border-radius: var(--hap); margin-bottom: 16px; }
+.sekme { display: flex; padding: 4px; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--hap); margin-bottom: 16px; }
 .sekme button { flex: 1; min-height: 44px; border: 0; border-radius: var(--hap); background: transparent; font-weight: 600; font-size: 14px; color: var(--yazi-2); cursor: pointer; }
 .sekme button b { font-weight: 700; margin-left: 2px; }
-.sekme button.on { background: var(--marka); color: #fff; }
+.sekme button.on { background: var(--yazi); color: #fff; }
 
 .pano[hidden] { display: none; }
 .bas { margin-top: 4px; }
@@ -20,7 +20,7 @@ body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); background: var
 .bos { color: var(--soluk); font-size: var(--fs); padding: 12px 4px 8px; line-height: 1.45; }
 
 /* Siparis karti */
-.pk { background: #fff; border: 1px solid var(--cizgi); border-radius: var(--k-lg); padding: 14px 14px 8px; margin-bottom: 12px; border-left: 5px solid var(--cizgi-2); }
+.pk { background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--k-lg); padding: 14px 14px 8px; margin-bottom: 12px; border-left: 3px solid var(--cizgi); }
 .pk--benim { border-left-color: var(--marka); }
 .pk--gec { border-left-color: var(--gec); }
 .pk-ust { display: flex; align-items: center; gap: 8px; }
@@ -28,7 +28,7 @@ body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); background: var
 .pk-no { margin-left: auto; font-weight: 600; color: var(--soluk); font-size: 13px; }
 .pk h3 { font-size: 22px; font-weight: 650; margin: 10px 0 0; overflow-wrap: anywhere; }
 .pk-urun { color: var(--yazi-2); font-size: 15px; margin-top: 2px; }
-.pk-uyari { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 10px 12px; border-radius: var(--k-sm); background: var(--bugun-50); color: #6b3700; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.pk-uyari { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 10px 12px; border-radius: var(--k-sm); background: var(--bugun-50); color: var(--bugun); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .pk-uyari .i { color: var(--bugun); margin-top: 1px; }
 .pk-not { margin-top: 8px; color: var(--yazi-2); font-size: 14px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
 .pk-not details { margin-top: 2px; }
@@ -40,7 +40,7 @@ body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); background: var
 .pp { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 8px 0; border-top: 1px solid var(--cizgi); }
 .pp-ad { flex: 1; min-width: 0; font-weight: 650; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
 .pp-ad small { display: block; font-weight: 500; font-size: 13px; color: var(--soluk); margin-top: 1px; }
-.pp--ustlendi .pp-ad small { color: var(--marka-koyu); font-weight: 600; }
+.pp--ustlendi .pp-ad small { color: var(--marka); font-weight: 600; }
 .pp--tamam .pp-ad small { color: var(--tamam); font-weight: 600; }
 .pp-eylem { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
 .pp-eylem .dg { min-height: 48px; }
@@ -49,7 +49,7 @@ body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); background: var
 .dg[disabled] { opacity: .55; pointer-events: none; }
 
 /* Bugun bitenler */
-.bt { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--cizgi); border-radius: var(--k); padding: 10px 8px 10px 12px; margin-bottom: 8px; min-height: 64px; }
+.bt { display: flex; align-items: center; gap: 12px; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--k); padding: 10px 8px 10px 12px; margin-bottom: 8px; min-height: 64px; }
 .bt-tik { width: 34px; height: 34px; border-radius: 50%; background: var(--tamam-50); color: var(--tamam); display: grid; place-items: center; flex: 0 0 auto; }
 .bt-ad { flex: 1; min-width: 0; }
 .bt-ad b { display: block; font-weight: 650; font-size: 15.5px; overflow-wrap: anywhere; }
@@ -58,13 +58,13 @@ body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); background: var
 
 /* Bildirim */
 .toast { position: fixed; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 20; display: flex; align-items: center; gap: 12px; justify-content: space-between;
-  max-width: 616px; margin: 0 auto; padding: 10px 12px 10px 16px; border-radius: var(--k); background: var(--yazi); color: #fff; font-weight: 600; font-size: 14.5px; }
+  max-width: 616px; margin: 0 auto; padding: 10px 12px 10px 16px; border-radius: var(--k); background: var(--yazi); color: var(--yuzey); font-weight: 600; font-size: 14.5px; }
 .toast[hidden] { display: none; }
 .toast--hata { background: var(--gec); }
-.toast .dg { background: transparent; color: #fff; border-color: rgba(255,255,255,.5); }
+.toast .dg { background: transparent; color: var(--yuzey); border-color: rgba(255,255,255,.5); }
 
 .alt-cubuk { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(4, 1fr);
-  padding: 6px 6px calc(8px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.97); border-top: 1px solid var(--cizgi); }
+  padding: 6px 6px calc(8px + env(safe-area-inset-bottom)); background: var(--yuzey); border-top: 1px solid var(--cizgi); }
 .alt-cubuk a, .alt-cubuk button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px; font-size: 11.5px; font-weight: 600; color: var(--soluk); background: none; border: 0; cursor: pointer; }
 .alt-cubuk .aktif { color: var(--marka); }
 .pp-eylem .dg--ana { box-shadow: none; }

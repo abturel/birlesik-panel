@@ -1,8 +1,12 @@
-/* Koyu ekran tokenları: aynı dil, uzaktan okunur ölçek */
+/* Koyu ekran tokenları: ortak.css renk sistemi v2'nin koyu karşılığı (nötr taş, mürdüm vurgu, ölçülü anlam renkleri) */
 :root {
-  --m-zemin: #141012; --m-sutun: #1c1619; --m-kart: #262024; --m-cizgi: #382e33;
-  --m-yazi: #f7eff2; --m-soluk: #c2b5ba; /* kartta 8.4:1 */
-  --m-marka: #ec8fa8; --m-gec: #ff7a6e; --m-bugun: #f6b13c; --m-yarin: #9cc0e4; --m-tamam: #5fd09a;
+  --m-zemin: #141312; --m-sutun: #1a1918; --m-kart: #1f1d1b; --m-cizgi: #34312e;
+  --m-yazi: #f5f3f0; --m-soluk: #b9b4ae; /* kartta 8.2:1 */ --m-soluk-2: #8f8a84; /* kartta 4.9:1 */
+  --m-marka: #d6a4bd; --m-marka-zemin: rgba(214, 164, 189, .14);
+  --m-gec: #f28b82; --m-gec-zemin: rgba(242, 139, 130, .14);
+  --m-bugun: #e8b04a; --m-bugun-zemin: rgba(232, 176, 74, .13);
+  --m-yarin: #a9b8c9; --m-yarin-zemin: rgba(169, 184, 201, .12);
+  --m-tamam: #6fcf97; --m-tamam-zemin: rgba(111, 207, 151, .16);
 }
 html, body { height: 100%; }
 body { background: var(--m-zemin); color: var(--m-yazi); font-size: 20px; overflow: hidden; }
@@ -11,7 +15,7 @@ body { background: var(--m-zemin); color: var(--m-yazi); font-size: 20px; overfl
 /* Üst */
 .ust { display: flex; align-items: center; gap: 28px; }
 .marka { display: flex; align-items: center; gap: 16px; }
-.marka i { width: 56px; height: 56px; border-radius: 16px; background: var(--marka); display: grid; place-items: center; font: 700 20px/1 var(--font-baslik); font-style: normal; }
+.marka i { width: 56px; height: 56px; border-radius: 16px; background: var(--m-marka); color: var(--m-zemin); display: grid; place-items: center; font: 700 20px/1 var(--font-baslik); font-style: normal; }
 .marka b { display: block; font-size: 30px; font-weight: 650; line-height: 1.1; }
 .marka span { font-size: 20px; color: var(--m-soluk); }
 .ozet { display: flex; gap: 14px; margin-left: 24px; }
@@ -19,7 +23,7 @@ body { background: var(--m-zemin); color: var(--m-yazi); font-size: 20px; overfl
 .oz b { font: 700 34px/1 var(--font-baslik); }
 .oz span { font-size: 20px; color: var(--m-soluk); font-weight: 500; }
 .oz .i { width: 26px; height: 26px; }
-.oz--gec { background: rgba(255,122,110,.14); border-color: rgba(255,122,110,.45); } .oz--gec .i, .oz--gec b { color: var(--m-gec); }
+.oz--gec .i, .oz--gec b { color: var(--m-bugun); } /* "acil" = ≤2 gün; gecikmiş değil → amber sayı, kutu boyanmaz */
 .oz--bugun .i, .oz--bugun b { color: var(--m-bugun); }
 .oz--tamam .i, .oz--tamam b { color: var(--m-tamam); }
 .saat { margin-left: auto; text-align: right; }
@@ -30,7 +34,7 @@ body { background: var(--m-zemin); color: var(--m-yazi); font-size: 20px; overfl
 .serit { display: flex; align-items: center; gap: 28px; height: 68px; margin: 0 -36px; padding: 0 36px; border-top: 1px solid var(--m-cizgi); font-size: 20px; color: var(--m-soluk); }
 .serit b { color: var(--m-yazi); font-weight: 600; }
 .serit .canli { display: inline-flex; align-items: center; gap: 10px; color: var(--m-tamam); font-weight: 600; }
-.serit .canli::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--m-tamam); box-shadow: 0 0 0 4px rgba(95,208,154,.2); }
+.serit .canli::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--m-tamam); box-shadow: 0 0 0 4px var(--m-tamam-zemin); }
 .serit .sag { margin-left: auto; }
 
 /* ---- Canli surum eklemeleri ---- */
@@ -40,7 +44,7 @@ body { background: var(--m-zemin); color: var(--m-yazi); font-size: 20px; overfl
 .ekran > .duyuru[hidden] + .ust { margin-top: 28px; }
 
 /* Kayan duyuru seridi */
-.duyuru { margin: 0 -36px; background: #2b1d22; border-bottom: 1px solid var(--m-cizgi); }
+.duyuru { margin: 0 -36px; background: var(--m-sutun); border-bottom: 1px solid var(--m-cizgi); }
 .dy-ic { display: flex; align-items: center; gap: 18px; height: 58px; padding: 0 36px; }
 .dy-ic .i { width: 28px; height: 28px; color: var(--m-bugun); }
 .dy-kayan { flex: 1; overflow: hidden; white-space: nowrap; mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); }
@@ -53,12 +57,13 @@ body { background: var(--m-zemin); color: var(--m-yazi); font-size: 20px; overfl
 .liste { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
 .sat { flex: 0 0 auto; display: grid; grid-template-columns: 64px 220px minmax(0, 520px) 1fr; align-items: center; gap: 28px; padding: 14px 28px 14px 0; background: var(--m-kart); border-radius: 16px; position: relative; overflow: hidden; min-height: 96px; }
 .sat[hidden] { display: none; }
-.sat::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: var(--s, #4a3f44); }
-.sat.sev0 { --s: var(--m-gec); background: #2f1f1e; }
-.sat.sev1 { --s: var(--m-bugun); }
-.sat.sev2 { --s: var(--m-yarin); }
+.sat::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: var(--s, var(--m-cizgi)); }
+/* Satır zemini hiç boyanmaz; anlam yalnız sol kenar + rozet yazısı. Kırmızı yalnız gecikmiş (.gec). */
+.sat.sev0 { --s: var(--m-bugun); --sz: var(--m-bugun-zemin); }
+.sat.sev1 { --s: var(--m-yarin); --sz: var(--m-yarin-zemin); }
+.sat.gec { --s: var(--m-gec); --sz: var(--m-gec-zemin); }
 .sn { text-align: right; padding-left: 22px; font: 700 32px/1 var(--font-baslik); color: var(--m-soluk); }
-.rz span { display: inline-block; padding: 6px 16px; border-radius: 999px; font-size: 24px; font-weight: 700; white-space: nowrap; color: #141012; background: var(--s, var(--m-soluk)); }
+.rz span { display: inline-block; padding: 6px 16px; border-radius: 999px; font-size: 24px; font-weight: 700; white-space: nowrap; color: var(--s, var(--m-soluk)); background: var(--sz, rgba(255,255,255,.06)); }
 .rz small { display: block; margin-top: 6px; font-size: 20px; color: var(--m-soluk); padding-left: 4px; }
 .gv { min-width: 0; }
 .gv h3 { font-size: 40px; font-weight: 700; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -69,12 +74,12 @@ body { background: var(--m-zemin); color: var(--m-yazi); font-size: 20px; overfl
 .pc { display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 999px; font-size: 22px; font-weight: 600; border: 2px solid var(--m-cizgi); color: var(--m-soluk); white-space: nowrap; }
 .pc .i { width: 20px; height: 20px; }
 .pc em { font-style: normal; font-weight: 500; }
-.pc--tamam { border-color: transparent; color: #8a7e83; text-decoration: line-through; text-decoration-color: rgba(138,126,131,.5); }
+.pc--tamam { border-color: transparent; color: var(--m-soluk-2); text-decoration: line-through; text-decoration-color: var(--m-soluk-2); }
 .pc--tamam .i { color: var(--m-tamam); }
-.pc--yap { background: rgba(236,143,168,.2); border-color: transparent; color: var(--m-marka); }
-.pc--yap b { color: #fff; font-weight: 700; }
-.pc--bos { border-color: #6b5f65; }
-.not { flex-basis: 100%; display: flex; gap: 8px; align-items: center; padding: 6px 14px; border-radius: 10px; background: rgba(246,177,60,.16); color: var(--m-bugun); font-size: 21px; font-weight: 600; }
+.pc--yap { background: var(--m-marka-zemin); border-color: transparent; color: var(--m-marka); }
+.pc--yap b { color: var(--m-yazi); font-weight: 700; }
+.pc--bos { border-color: var(--m-soluk-2); }
+.not { flex-basis: 100%; display: flex; gap: 8px; align-items: center; padding: 6px 14px; border-radius: 10px; background: var(--m-bugun-zemin); color: var(--m-bugun); font-size: 21px; font-weight: 600; }
 .not .i { width: 20px; height: 20px; flex: none; }
 .bos { margin: auto; color: var(--m-soluk); font-size: 36px; }
 .sayfa { position: fixed; right: 300px; top: 44px; padding: 6px 18px; border-radius: 999px; background: var(--m-kart); border: 1px solid var(--m-cizgi); font: 600 24px/1.2 var(--font-baslik); color: var(--m-soluk); }
@@ -86,4 +91,4 @@ body { background: var(--m-zemin); color: var(--m-yazi); font-size: 20px; overfl
 .serit .hr { overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
 .serit .sag { flex: 0 0 auto; }
 .serit.cevrimdisi .canli { color: var(--m-gec); }
-.serit.cevrimdisi .canli::before { background: var(--m-gec); box-shadow: 0 0 0 4px rgba(255,122,110,.2); }
+.serit.cevrimdisi .canli::before { background: var(--m-gec); box-shadow: 0 0 0 4px var(--m-gec-zemin); }

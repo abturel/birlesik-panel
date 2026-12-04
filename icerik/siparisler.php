@@ -151,12 +151,12 @@ $rozet = static function (array $o): array {
   $f = $o['fark'];
   if ($f === null) return ['rz--yok', 'Tarih yok'];
   if ($o['hazir']) return ['rz--tamam', 'Kargoya hazır'];
-  if ($f < 0) return ['rz--kirmizi', min(99, -$f) . ' gün geçti'];
-  if ($f === 0) return ['rz--kirmizi', 'Bugün'];
-  if ($f === 1) return ['rz--kirmizi', 'Yarın'];
-  if ($f <= 2) return ['rz--kirmizi', $f . ' gün kaldı'];
-  if ($f <= 7) return ['rz--turuncu', $f . ' gün kaldı'];
-  return ['rz--mavi', $f . ' gün kaldı'];
+  if ($f < 0) return ['rz--gec', min(99, -$f) . ' gün geçti'];
+  if ($f === 0) return ['rz--yakin', 'Bugün'];
+  if ($f === 1) return ['rz--yakin', 'Yarın'];
+  if ($f <= 2) return ['rz--yakin', $f . ' gün kaldı'];
+  if ($f <= 7) return ['rz--hafta', $f . ' gün kaldı'];
+  return ['rz--sonra', $f . ' gün kaldı'];
 };
 
 $satir = static function (array $o) use ($app, $rozet): void {
@@ -165,7 +165,7 @@ $satir = static function (array $o) use ($app, $rozet): void {
   $ad = $o['cift'] !== '' ? $o['cift'] : $o['musteri'];
   $tamam = count(array_filter($o['parcalar'], static fn($p) => $p['tamam']));
   ?>
-        <li class="sp sp--<?= (int)$o['sev'] ?><?= $sabit ? ' sp--sabit' : '' ?>" data-id="<?= (int)$o['id'] ?>" data-sabit="<?= $sabit ? 1 : 0 ?>" data-sev="<?= (int)$o['sev'] ?>" draggable="false">
+        <li class="sp sp--<?= (int)$o['sev'] ?><?= $sabit ? ' sp--sabit' : '' ?><?= ($o['fark'] !== null && $o['fark'] < 0 && !$o['hazir']) ? ' sp--gec' : '' ?>" data-id="<?= (int)$o['id'] ?>" data-sabit="<?= $sabit ? 1 : 0 ?>" data-sev="<?= (int)$o['sev'] ?>" draggable="false">
           <button type="button" class="sp-tut" data-tut aria-label="Sürükleyerek sırala: <?= ky_e($ad) ?>" title="Sürükleyerek sırala"><span></span><span></span><span></span></button>
           <div class="sp-ad">
             <b><?= ky_e($ad) ?></b><?php if ($sabit): ?> <span class="cip cip--marka">Sabit</span><?php endif; ?>
@@ -226,7 +226,7 @@ ky_ui_baslat('Siparişler', 'siparisler');
     <button type="button" role="tab" data-sekme="<?= $k ?>" class="<?= $k === $ilk ? 'on' : '' ?>" aria-selected="<?= $k === $ilk ? 'true' : 'false' ?>"><?= ky_e($s[0]) ?> <b><?= (int)$s[1] ?></b></button>
 <?php endforeach; ?>
   </div>
-  <p class="sp-not" id="sp-not">Kırmızı: 2 gün içinde. Turuncu: 7 gün içinde. Elle sıraladıkların “Sabit” kalır.</p>
+  <p class="sp-not" id="sp-not">Kırmızı kenar: gecikti. Turuncu kenar: 2 gün içinde ya da çok acil. Elle sıraladıkların “Sabit” kalır.</p>
   <p class="sp-durum" id="sp-durum" role="status" aria-live="polite" hidden></p>
 
   <ol class="sp-liste" id="sp-aktif" data-csrf="<?= ky_e(csrf_token()) ?>">

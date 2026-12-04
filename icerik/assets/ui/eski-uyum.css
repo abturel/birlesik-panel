@@ -1,0 +1,103 @@
+/* eski-uyum.css — eski modül sayfalarını yeni tasarım sistemine (ortak.css, renk sistemi v2) yaklaştıran uyum katmanı.
+   Kurallar ve ekleme listesi: docs/tasarim-sistemi.md bölüm 8.
+
+   NASIL ÇALIŞIR
+   1) Eski sayfaların kendi :root değişkenlerini (atölye: --bg/--s1/--t1/--acc…, folyo/etiket-stüdyo/ödeme/ürün asistanı/ikas:
+      --ky-*, pinterest/blog/meta/trendyol düzenleyici: --ink/--rose/--line…) `html:root` ile EZER. `html:root` özgüllüğü
+      (0,1,1) sayfanın `:root` (0,1,0) bloğunu sıradan bağımsız yener; sayfa CSS'i değişkenle yazıldığı için renkler kendiliğinden değişir.
+   2) Yazı ailesi, zemin, metin, form alanları, düğme köşesi, tablo çizgileri, odak halkası için hafif temel kurallar.
+   ortak.css YÜKLENMEZ (eski sayfalarda --b1/--b2 kenar rengi demek; ortak.css'te boşluk demek — çakışır). Değerler burada sabit kopyadır;
+   ortak.css'teki bir renk değişirse buradaki aynı değer de değişmeli (tablo: docs/tasarim-sistemi.md).
+
+   DOKUNULMAYANLAR: çizim / önizleme alanları (svg, canvas, etiket önizleme, folyo rulo önizleme, şablon küçük resmi, editör sahnesi),
+   etiketin altın rengi (--gold: ürün rengi), koyu ekranlar (trendyol/panel-v2.html, atolye/monitor.php — bu dosyayı EKLEME). */
+
+/* ============ 1. Değişken eşlemesi ============ */
+html:root {
+  /* ky-* (folyo-kesim, etiket-studyo, odeme-takvimi, urun-asistani, ikas) */
+  --ky-bg: #f7f6f4; --ky-card: #ffffff; --ky-ink: #1c1917; --ky-text: #1c1917;
+  --ky-soft: #6b6560; --ky-muted: #6b6560; --ky-line: #e7e4e0;
+  --ky-accent: #6b2d4c; --ky-accent2: #55233c; --ky-softAccent: #f5eef1;
+
+  /* atolye (index, kargo, odemeler, personel, duyurular_yonet, uretim) */
+  --bg: #f7f6f4; --s1: #ffffff; --s2: #fbfaf9; --s3: #f1efec;
+  --b1: #e7e4e0; --b2: #d4d0cb; --b3: #bdb8b2;
+  --t1: #1c1917; --t2: #44403c; --t3: #6b6560;
+  --acc: #6b2d4c; --acc2: #f5eef1; --accb: #55233c;                       /* mor (#5c35e8) → mürdüm */
+  --red: #b42318; --redd: #fef3f2; --redb: #f6c9c4; --redbb: #912018;     /* yalnız gecikme / silme */
+  --grn: #1e6b45; --grnd: #ebf5ef; --grnb: #bfdccb; --grnbb: #17573a;
+  --ora: #8a4b08; --orad: #fdf5e6; --orab: #f0d6a8; --orabb: #6f3c06;     /* turuncu → sakin amber */
+  --yel: #8a4b08; --yeld: #fdf5e6; --yelb: #f0d6a8; --yelbb: #6f3c06;
+  --blu: #475467; --blud: #f1f3f6; --blub: #d5dbe3; --blubb: #344054;     /* mavi → mavi-gri */
+  --shadow-sm: 0 1px 2px rgba(28, 25, 23, .05);
+  --shadow-md: 0 1px 2px rgba(28, 25, 23, .04), 0 4px 14px rgba(28, 25, 23, .05);
+  --shadow-lg: 0 2px 6px rgba(28, 25, 23, .05), 0 10px 28px rgba(28, 25, 23, .07);
+
+  /* atolye/ayarlar.php */
+  --card: #ffffff; --line: #e7e4e0; --txt: #1c1917; --muted: #6b6560;
+  --mor: #6b2d4c; --mor2: #f5eef1; --green: #1e6b45; --orange: #8a4b08;
+
+  /* pinterest, blog, meta, trendyol/urun-duzenleyici, etiket (krem) */
+  --ink: #1c1917; --ink-soft: #6b6560; --soft: #6b6560;
+  --line2: #d4d0cb; --line-strong: #d4d0cb; --paper: #f7f6f4; --panel: #ffffff;
+  --rose: #6b2d4c; --rose2: #55233c; --rose-deep: #55233c; --rose-soft: #f5eef1; --softRose: #f5eef1;
+  --ok: #1e6b45; --ok-soft: #ebf5ef; --warn: #8a4b08; --warn-soft: #fdf5e6; --bad: #b42318; --bad-soft: #fef3f2;
+  --shadow: 0 1px 2px rgba(28, 25, 23, .04), 0 4px 14px rgba(28, 25, 23, .05);
+  --sh: rgba(28, 25, 23, .06);
+}
+
+/* ============ 2. Temel öğeler ============ */
+/* Eski sayfalar 800-900 ağırlık kullanıyor; Segoe UI Black çok bağırır. Bu takma ad 700-900'ü Bold'a,
+   500-600'ü Semibold'a indirir (yalnız Windows'ta yerel font varsa; telefonda sistem fontuna düşer). */
+@font-face { font-family: "KY Uyum"; src: local("Segoe UI"), local("SegoeUI"); font-weight: 100 450; }
+@font-face { font-family: "KY Uyum"; src: local("Segoe UI Semibold"), local("SegoeUI-Semibold"); font-weight: 451 650; }
+@font-face { font-family: "KY Uyum"; src: local("Segoe UI Bold"), local("SegoeUI-Bold"); font-weight: 651 1000; }
+html body {
+  font-family: "KY Uyum", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Roboto", "Helvetica Neue", Arial, sans-serif;
+  background-color: #f7f6f4; color: #1c1917;
+  -webkit-font-smoothing: antialiased;
+}
+html body :is(h1, h2, h3) {
+  font-family: "KY Uyum", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Roboto", Arial, sans-serif;
+  letter-spacing: -.01em;
+}
+html body h1 { font-weight: 650; }
+html body ::selection { background: #eadde3; color: #1c1917; }
+
+/* Form alanları (çizim editörleri hariç) */
+html body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), select, textarea):not(:where(.editor-dialog *, .canvas-toolbar *, svg *)) {
+  font-family: inherit; color: #1c1917; background-color: #ffffff;
+  border-color: #d4d0cb; border-radius: 10px;
+}
+html body :is(input, select, textarea):focus { outline: none; border-color: #6b2d4c; box-shadow: 0 0 0 3px rgba(107, 45, 76, .25); }
+html body :is(input[type=checkbox], input[type=radio], input[type=range]) { accent-color: #6b2d4c; }
+html body :is(input, select, textarea)::placeholder { color: #8f8a84; }
+
+/* Düğmeler: hap köşe, yazı ailesi; renkler sayfanın değişkenlerinden gelir (mor/pembe → mürdüm) */
+html body :is(button, .btn, a.btn):not(:where(.editor-dialog *, .canvas-toolbar *, .editor-tools *, .roll-preview *, .template-thumb *, svg *)) {
+  font-family: inherit; border-radius: 999px;
+}
+html body :is(button, .btn):focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(107, 45, 76, .25); }
+
+/* Tablolar: sakin başlık, nötr çizgi */
+html body :is(th, td) { border-color: #e7e4e0; }
+html body th { color: #6b6560; font-weight: 600; }
+
+/* Kart / panel: nötr çizgi (genel sınıf adları) */
+html body :is(.card, .panel, .box, .kart) { border-color: #e7e4e0; }
+
+/* Bağlantılar (sınıfsız metin bağlantıları) */
+html body a:not([class]) { color: #6b2d4c; }
+
+/* Diyalog perdesi: bulanıklık yok, nötr */
+html body dialog::backdrop { background: rgba(28, 25, 23, .45); backdrop-filter: none; }
+
+/* ============ 3. Sayfaya özel küçük düzeltmeler ============ */
+/* atolye/kargo.php: "Hazır" durumu uyarı değil → kırmızı yerine marka; kalın renk bantları inceltilir; sabit renkli kenarlar. */
+html body .akis-col { border-top-width: 3px; }
+html body .akis-col.hazir { border-top-color: #6b2d4c; }
+html body .card.hazir::before { background: #6b2d4c; }
+html body .card::before { width: 3px; }
+html body .badge.hazir { background: #f5eef1; color: #6b2d4c; border-color: #eadde3; }
+html body .badge.paketleme, html body .btn.warn { border-color: #f0d6a8; }
+html body .stage-btn.done { border-color: #bfdccb; }

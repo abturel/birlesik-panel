@@ -31,7 +31,7 @@ $app = static fn(string $p) => ky_e(ky_app_url($p));
 ky_ui_baslat('Monitör ayarları', 'ayar');
 ?>
   <style>
-    .ma-kutu { background: #fff; border: 1px solid var(--cizgi); border-radius: var(--k); padding: var(--b5); margin-bottom: var(--b5); max-width: 760px; }
+    .ma-kutu { background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--k); padding: var(--b5); margin-bottom: var(--b5); max-width: 760px; }
     .ma-kutu h2 { font-size: var(--fs-lg); margin-bottom: var(--b2); }
     .ma-kutu p { color: var(--yazi-2); font-size: var(--fs-sm); margin-bottom: var(--b3); }
     .ma-kutu label { display: block; font-size: var(--fs-sm); font-weight: 600; margin: var(--b3) 0 4px; }

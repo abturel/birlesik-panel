@@ -92,3 +92,8 @@ body { background: var(--m-zemin); color: var(--m-yazi); font-size: 20px; overfl
 .serit .sag { flex: 0 0 auto; }
 .serit.cevrimdisi .canli { color: var(--m-gec); }
 .serit.cevrimdisi .canli::before { background: var(--m-gec); box-shadow: 0 0 0 4px var(--m-gec-zemin); }
+
+/* Ürün küçük resmi (koyu tema) */
+.gv { display: flex; align-items: center; gap: 20px; }
+.gv-m { min-width: 0; flex: 1; }
+.ug--mn { background: var(--m-zemin); border-color: var(--m-cizgi); color: var(--m-soluk); border-radius: 14px; }

@@ -147,3 +147,8 @@ button { font: inherit; color: inherit; }
 .et--1 { --et: #f4dbe2; } .et--2 { --et: #e7e1d6; } .et--3 { --et: #dfe6ea; } .et--4 { --et: #efe0cf; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Ürün küçük resmi (ikas görseli; yoksa adın baş harfi). Boyut: style="--ug:44px". Kırık resim ikonu çıkmaz: img yüklenemezse JS gizler. */
+.ug { flex: 0 0 auto; width: var(--ug, 44px); height: var(--ug, 44px); border-radius: var(--k-sm, 10px); background: var(--zemin-2); border: 1px solid var(--cizgi); overflow: hidden; display: inline-grid; place-items: center; color: var(--soluk); font-weight: 700; font-size: calc(var(--ug, 44px) * .4); line-height: 1; }
+.ug img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ug[data-buyuk] { cursor: zoom-in; }

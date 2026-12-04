@@ -55,6 +55,16 @@ function ky_ikas_not_satirlari(string $n): array {
   }
   return $o;
 }
+/** ikas CDN gorsel adresi mi (baska adres kabul edilmez). */
+function ky_gorsel_guvenli(string $u): string {
+  return preg_match('~^https://cdn\.myikas\.com/images/[0-9a-f-]{36}/[0-9a-f-]{36}/image_\d{2,4}\.webp$~i', $u) ? $u : '';
+}
+/** Kucuk urun resmi kutusu; resim yoksa urun adinin bas harfi (kirik resim yok). */
+function ky_urun_gorsel(string $url, string $ad, int $px = 44, string $sinif = ''): string {
+  $ilk = mb_strtoupper(mb_substr(trim($ad) !== '' ? trim($ad) : '?', 0, 1, 'UTF-8'), 'UTF-8');
+  $ic = $url !== '' ? '<img src="' . ky_e($url) . '" alt="' . ky_e($ad) . '" width="' . $px . '" height="' . $px . '" loading="lazy" decoding="async">' : '<span aria-hidden="true">' . ky_e($ilk) . '</span>';
+  return '<span class="ug' . ($url === '' ? ' ug--yok' : '') . ($sinif !== '' ? ' ' . $sinif : '') . '" style="--ug:' . $px . 'px"' . ($url !== '' ? ' data-buyuk="' . ky_e($url) . '" data-ad="' . ky_e($ad) . '"' : '') . '>' . $ic . '</span>';
+}
 /** Etiket aracinin Toplu Liste satiri: "ET-01 / Ayşe & Ahmet / 16.11.2026 / Gold" (kod yoksa kod alani yazilmaz). */
 function ky_etiket_satiri(array $o): string {
   $p = [];
@@ -90,6 +100,7 @@ function ky_ana_veri(): array {
                  (SELECT COUNT(*) FROM siparis_folyo f WHERE f.siparis_id = s.id) AS folyo_say,
                  (SELECT COUNT(*) FROM siparis_folyo f JOIN folyo_jobs j ON j.id = f.job_id AND j.status = 'cut' WHERE f.siparis_id = s.id) AS folyo_kesildi,
                  CASE WHEN EXISTS(SELECT 1 FROM ikas_siparis_satir x WHERE x.siparis_id = s.id) THEN s.notlar ELSE NULL END AS ikas_notlar,
+                 (SELECT iu.gorsel_url FROM ikas_siparis_satir x JOIN ikas_urun iu ON iu.id = x.urun_id WHERE x.siparis_id = s.id AND CHAR_LENGTH(iu.gorsel_url) > 0 ORDER BY x.id LIMIT 1) AS urun_gorsel,
                  d.ad AS durum_ad, u.ad_soyad AS atanan, es.kod AS sablon_kod,
                  EXISTS(SELECT 1 FROM siparis_isaretleri i WHERE i.siparis_id = s.id AND i.anahtar = 'folyo_basildi' AND i.deger = '1') AS folyo,
                  EXISTS(SELECT 1 FROM siparis_isaretleri i WHERE i.siparis_id = s.id AND i.anahtar = 'etiket_basildi' AND i.deger = '1') AS etiket,
@@ -142,6 +153,7 @@ function ky_ana_veri(): array {
       'sablon_kod' => $kod, 'renk' => ky_renk_etiketi($r['metal_renk']),
       'etiket_sayfa' => $r['etiket_sayfa'] === null ? null : (int)$r['etiket_sayfa'], 'etiket_sayfa_elle' => (bool)$r['etiket_sayfa_elle'], 'cikolata' => $r['cikolata_adedi'] === null ? null : (int)$r['cikolata_adedi'],
       'folyo_say' => (int)$r['folyo_say'], 'folyo_kesildi' => (int)$r['folyo_kesildi'],
+      'gorsel' => ky_gorsel_guvenli((string)$r['urun_gorsel']),
     ];
   }
 

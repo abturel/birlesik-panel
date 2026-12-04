@@ -89,7 +89,7 @@ function ky_monitor_parcalar(array $v): array {
     $ad = $s['cift'] !== '' ? $s['cift'] : $s['musteri'];
     $pano .= '<article class="sat sev' . $sev . ($f !== null && $f < 0 ? ' gec' : '') . '"><div class="sn">' . ($i + 1) . '</div>'
            . '<div class="rz"><span>' . ky_e($r) . '</span>' . ($s['tarih'] ? '<small>' . ky_e(ky_tarih_kisa($s['tarih'])) . '</small>' : '') . '</div>'
-           . '<div class="gv"><h3>' . ky_e($ad) . '</h3><p>' . ky_e($s['urun']) . ' <i>#' . ky_e($s['no']) . '</i></p>' . ($s['not'] ? '<p class="nt">' . ky_e(mb_strimwidth(implode(' · ', $s['not']), 0, 110, '…', 'UTF-8')) . '</p>' : '') . '</div>'
+           . '<div class="gv">' . ky_urun_gorsel($s['gorsel'], $s['urun'], 72, 'ug--mn') . '<div class="gv-m"><h3>' . ky_e($ad) . '</h3><p>' . ky_e($s['urun']) . ' <i>#' . ky_e($s['no']) . '</i></p>' . ($s['not'] ? '<p class="nt">' . ky_e(mb_strimwidth(implode(' · ', $s['not']), 0, 110, '…', 'UTF-8')) . '</p>' : '') . '</div></div>'
            . '<div class="pr">' . ($s['parcalar'] ? implode('', array_map('ky_monitor_cip', $s['parcalar'])) : '<span class="pc pc--bos">Parça tanımsız</span>');
     if ($s['uyari'] !== '') $pano .= '<div class="not"><svg class="i"><use href="#i-not"/></svg>' . ky_e(mb_strimwidth($s['uyari'], 0, 80, '…', 'UTF-8')) . '</div>';
     $pano .= '</div></article>';
@@ -144,6 +144,7 @@ header('Content-Type: text/html; charset=utf-8');
   <div class="sayfa" id="sayfa" hidden></div>
   <footer class="serit" id="serit"><?= $p['serit'] ?></footer>
 </div>
+<script src="<?= $app('assets/ui/gorsel.js') ?>"></script>
 <script src="<?= $app('assets/ui/monitor.js') . $v('monitor.js') ?>"></script>
 </body>
 </html>

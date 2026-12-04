@@ -168,10 +168,13 @@ $satir = static function (array $o) use ($app, $rozet): void {
         <li class="sp sp--<?= (int)$o['sev'] ?><?= $sabit ? ' sp--sabit' : '' ?><?= ($o['fark'] !== null && $o['fark'] < 0 && !$o['hazir']) ? ' sp--gec' : '' ?>" data-id="<?= (int)$o['id'] ?>" data-sabit="<?= $sabit ? 1 : 0 ?>" data-sev="<?= (int)$o['sev'] ?>" draggable="false">
           <button type="button" class="sp-tut" data-tut aria-label="Sürükleyerek sırala: <?= ky_e($ad) ?>" title="Sürükleyerek sırala"><span></span><span></span><span></span></button>
           <div class="sp-ad">
+            <?= ky_urun_gorsel($o['gorsel'], $o['urun'], 44, 'ug--sp') ?>
+            <div class="sp-ad-m">
             <b><?= ky_e($ad) ?></b><?php if ($sabit): ?> <span class="cip cip--marka">Sabit</span><?php endif; ?>
             <small><?= ky_e($o['urun']) ?> · <?= ky_e($o['no']) ?><?php if ($o['uyari'] !== ''): ?> · <em class="sp-uyari"><?= ky_e(mb_strimwidth($o['uyari'], 0, 60, '…', 'UTF-8')) ?></em><?php endif; ?>
             <?php if ($o['etiket_sayfa'] !== null): ?><span class="sp-mini" title="Çikolata etiketi: <?= (int)$o['cikolata'] ?> adet">Etiket <?= (int)$o['etiket_sayfa'] ?> sayfa<?= $o['etiket_sayfa_elle'] ? ' (elle)' : '' ?></span><?php endif; ?>
             <?php if ($o['folyo_say'] > 0): ?><span class="sp-mini<?= $o['folyo_kesildi'] >= $o['folyo_say'] ? ' sp-mini--tamam' : '' ?>">Folyo <?= (int)$o['folyo_kesildi'] ?>/<?= (int)$o['folyo_say'] ?></span><?php endif; ?></small>
+            </div>
           </div>
           <div class="sp-tarih">
             <span class="rz <?= $rs ?>"><?= ky_e($ry) ?></span>
@@ -237,7 +240,9 @@ ky_ui_baslat('Siparişler', 'siparisler');
   </ol>
   <p class="bos-not" id="sp-bos" hidden>Bu grupta sipariş yok.</p>
   <p class="sp-alt-link"><a href="<?= $app('ac.php?m=siparisler') ?>">Klasik görünüm</a></p>
+  <script src="<?= $app('assets/ui/gorsel.js') ?>"></script>
   <script src="<?= $app('assets/ui/siparisler.js') . $v('siparisler.js') ?>"></script>
+  <dialog class="gl" id="gl-dlg" aria-label="Ürün görseli"><form method="dialog"><img id="gl-img" alt="" width="360" height="360"><p id="gl-ad"></p><button class="dg dg--kucuk">Kapat</button></form></dialog>
   <dialog class="fy" id="fy-dlg" aria-labelledby="fy-baslik"><div class="fy-ic" id="fy-ic"></div></dialog>
   <script src="<?= $app('assets/ui/siparis-folyo.js') . $v('siparis-folyo.js') ?>"></script>
 <?php ky_ui_bitir('siparisler');

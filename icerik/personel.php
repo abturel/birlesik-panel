@@ -77,8 +77,11 @@ $kart = static function (array $o, bool $benimki) use ($cip, $dugme, $ben): void
         <span class="pk-tarih"><?= $o['tarih'] ? ky_e(ky_tarih_tr($o['tarih'])) : '' ?></span>
         <span class="pk-no">#<?= ky_e($o['no']) ?></span>
       </div>
-      <h3><?= ky_e($ad) ?></h3>
-      <p class="pk-urun"><?= ky_e($o['urun']) ?></p>
+      <div class="pk-baslik">
+        <?= ky_urun_gorsel($o['gorsel'], $o['urun'], 64, 'ug--pk') ?>
+        <div class="pk-baslik-m"><h3><?= ky_e($ad) ?></h3>
+        <p class="pk-urun"><?= ky_e($o['urun']) ?></p></div>
+      </div>
 <?php if ($o['uyari'] !== ''): ?>
       <div class="pk-uyari"><svg class="i"><use href="#i-not"/></svg><span><?= ky_e($o['uyari']) ?></span></div>
 <?php endif; ?>
@@ -192,6 +195,7 @@ header('X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex');
   <a href="<?= $app('modules/atolye/personel.php') ?>"><svg class="i"><use href="#i-sira"/></svg>Klasik</a>
   <a href="<?= $app($ben['admin'] ? 'index.php' : 'logout.php') ?>"><svg class="i"><use href="#i-<?= $ben['admin'] ? 'ev' : 'cikis' ?>"/></svg><?= $ben['admin'] ? 'Panel' : 'Çıkış' ?></a>
 </nav>
+<script src="<?= $app('assets/ui/gorsel.js') ?>"></script>
 <script src="<?= $app('assets/ui/personel.js') . $v('personel.js') ?>"></script>
 </body>
 </html>

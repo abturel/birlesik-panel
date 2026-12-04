@@ -114,3 +114,15 @@
 
   goster(sekme);
 })();
+
+/* ---- ürün görseli: tıklayınca büyük (yedek: gorsel.js) ---- */
+(function () {
+  var d = document.getElementById('gl-dlg'); if (!d || !d.showModal) return;
+  document.addEventListener('click', function (e) {
+    var k = e.target.closest('.ug[data-buyuk]'); if (!k) return;
+    e.stopPropagation();
+    document.getElementById('gl-img').src = k.dataset.buyuk; document.getElementById('gl-img').alt = k.dataset.ad || '';
+    document.getElementById('gl-ad').textContent = k.dataset.ad || ''; d.showModal();
+  });
+  d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+})();

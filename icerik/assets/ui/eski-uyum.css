@@ -125,3 +125,72 @@ html body:has(#sounds) .ok { color: #1e6b45; border-color: #bfdccb; background: 
 html body #kyhMotivasyonHead { background: #f5eef1; color: #55233c; border-bottom-color: #eadde3; }
 html body #kyhMotivasyonHead button, html body #kyhMotivasyonBody .kyh-mot-btn { background: #6b2d4c; box-shadow: none; }
 html body #kyhMotivasyonFoot a, html body #kyhMotivasyonFoot button { background: #f5eef1; color: #55233c; border-color: #eadde3; }
+
+/* ============ 4. atolye/index.php (klasik sipariş ekranı) — sakin liste, kırmızı yalnız gecikmiş satırda ============
+   Kapsam: yalnız bu sayfada olan #yaklasan-odeme-list. Sayfa satır sınıfları: r-geciken (gecikmiş) · r-cok_acil / r-acil (≤2 gün) ·
+   r-oncelikli · r-normal. Sayfanın mobil bloğu !important kullandığı için aşağıdakiler de !important. */
+html body:has(#yaklasan-odeme-list) {
+  --sa-font: "KY Uyum", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Roboto", "Helvetica Neue", Arial, sans-serif;
+}
+/* Monospace → sistem sans (sayılar tabular) */
+html body:has(#yaklasan-odeme-list) :is(.hdr-logo, .stat-n, .btn, .tab, .fp-l, .fp-i, .fp-btn, thead th, .geciken-badge, .c-no, .c-urun,
+  .c-siparis-tarih, .sutun-toggle-btn, .sutun-panel-bas, .onc-b, .as-kim, .ssel, .gnd-btn, .duz-btn, .pkart-bas, .fl, .modal h2, .btn-iptl,
+  .btn-kaydet, .rapor-n, .rapor-l, .add-btn, .log-kim, .admin-todo-meta, .admin-todo-badge, .admin-todo-empty, .admin-payment-title,
+  .admin-payment-sub, .admin-payment-money, .admin-payment-meta, .admin-payment-badge, .admin-payment-empty, .ky-panel-mini-btn, .admin-todo-title, .admin-todo-sub, .emanet-empty-admin, .emanet-meta-admin, .etk-kod, .kargo-quick-count, .kqp-date, .ky-bp-count, .ky-bp-filter, .ky-bp-meta, .ky-bp-title, .log-tarih, .malzeme-empty, .malzeme-meta, .metal-btn, .metal-yonetim-title, .svgdurum-badge, .svgdurum-title, .sip-timeline-title, .sga-title, .yukluyor) {
+  font-family: var(--sa-font) !important; font-variant-numeric: tabular-nums;
+}
+html body:has(#yaklasan-odeme-list) :is(thead th, .fp-l, .stat-l, .pkart-bas, .fl, .rapor-l) { letter-spacing: .04em; }
+html body:has(#yaklasan-odeme-list) :is(.c-urun, .c-siparis-tarih) { font-weight: 600; letter-spacing: 0; }
+html body:has(#yaklasan-odeme-list) thead th { font-size: 11px; font-weight: 600; }
+html body:has(#yaklasan-odeme-list) .hdr-logo { font-size: 13px; letter-spacing: .06em; }
+
+/* Üst çubuk: düğmeler sarsın (taşma yok) */
+html body:has(#yaklasan-odeme-list) .hdr { flex-wrap: wrap; row-gap: 8px; }
+html body:has(#yaklasan-odeme-list) .hdr-btns { flex-wrap: wrap; flex: 1 1 100%; justify-content: flex-start; gap: 6px; }
+html body:has(#yaklasan-odeme-list) .hdr .btn { padding: 7px 12px; }
+html body:has(#yaklasan-odeme-list) .stats { flex-wrap: wrap; }
+@media (min-width: 1700px) { html body:has(#yaklasan-odeme-list) .hdr-btns { flex: 0 1 auto; } }
+
+/* Satırlar: beyaz kart; boyalı zemin yok; hafif hover */
+html body:has(#yaklasan-odeme-list) tbody tr:is(.r-geciken, .r-cok_acil, .r-acil, .r-oncelikli, .r-normal) { background: #ffffff !important; animation: none !important; }
+html body:has(#yaklasan-odeme-list) tbody tr:is(.r-geciken, .r-cok_acil, .r-acil, .r-oncelikli, .r-normal):hover { background: #fbfaf9 !important; }
+html body:has(#yaklasan-odeme-list) tbody tr:is(.r-geciken, .r-cok_acil, .r-acil, .r-oncelikli, .r-normal) td { background: transparent; }
+html body:has(#yaklasan-odeme-list) .r-cok-geciken td { animation: none !important; }
+/* Sol kenar: varsayılan nötr çizgi, öncelikli ince mavi-gri, acil/çok acil amber, gecikmiş kırmızı */
+html body:has(#yaklasan-odeme-list) tbody tr[class*="r-"] td:first-child { border-left: 3px solid #d4d0cb !important; }
+html body:has(#yaklasan-odeme-list) tbody tr.r-oncelikli td:first-child { border-left: 3px solid #bdb8b2 !important; }
+html body:has(#yaklasan-odeme-list) tbody tr:is(.r-acil, .r-cok_acil) td:first-child { border-left: 3px solid #d4891c !important; }
+html body:has(#yaklasan-odeme-list) tbody tr.r-geciken td:first-child { border-left: 3px solid #b42318 !important; }
+/* Öncelik rozeti: acil = amber (kırmızı değil), gecikme kırmızı rozetle anlatılır */
+html body:has(#yaklasan-odeme-list) tr:is(.r-acil, .r-cok_acil) .onc-b { background: #fdf5e6 !important; color: #8a4b08 !important; border: 1px solid #f0d6a8; }
+html body:has(#yaklasan-odeme-list) tr.r-oncelikli .onc-b { background: #f1f3f6 !important; color: #475467 !important; border: 1px solid #d5dbe3; }
+html body:has(#yaklasan-odeme-list) tr.r-normal .onc-b { background: #f1efec !important; color: #6b6560 !important; border: 1px solid #e7e4e0; }
+html body:has(#yaklasan-odeme-list) .geciken-badge { background: #fef3f2; border: 1px solid #f6c9c4; color: #b42318; font-weight: 600; }
+
+/* Tablo: sütunlar sıkışmasın, tablo kendi alanında yatay kaydırılsın (sayfa değil) */
+html body:has(#yaklasan-odeme-list) .tbl-wrap { overflow-x: auto; overscroll-behavior-x: contain; }
+html body:has(#yaklasan-odeme-list) table { min-width: 1380px; }
+html body:has(#yaklasan-odeme-list) :is(.th-durum, .td-durum) { width: 150px; min-width: 140px; }
+html body:has(#yaklasan-odeme-list) :is(.th-musteri, .td-musteri) { width: 210px; }
+html body:has(#yaklasan-odeme-list) :is(.th-not, .td-not) { width: 250px; }
+
+/* Yaklaşan ödemeler: beyaz kart, kenar çizgisi nötr; gecikme yalnız küçük rozette */
+html body:has(#yaklasan-odeme-list) .admin-payment-item { background: #ffffff; border-color: #e7e4e0; border-left: 3px solid #d4d0cb; }
+html body:has(#yaklasan-odeme-list) .admin-payment-item.gecikmis { background: #ffffff; border-color: #e7e4e0; border-left-color: #b42318; }
+html body:has(#yaklasan-odeme-list) .admin-payment-item:is(.bugun, .yarin) { background: #ffffff; border-color: #e7e4e0; border-left-color: #d4891c; }
+html body:has(#yaklasan-odeme-list) .admin-payment-badge { font-weight: 600; }
+html body:has(#yaklasan-odeme-list) .admin-payment-title { color: #44403c; }
+html body:has(#yaklasan-odeme-list) .admin-payment-money { color: #1c1917; }
+html body:has(#yaklasan-odeme-list) .admin-payment-item.gecikmis .admin-payment-badge.red { background: #fef3f2; border-color: #f6c9c4; color: #b42318; }
+
+/* Telefon: sayfanın mobil bloğundaki pembe kart zemini ve kalın kırmızı kenar */
+@media (max-width: 768px) {
+  html body:has(#yaklasan-odeme-list) tbody tr:is(.r-geciken, .r-cok_acil, .r-acil, .r-oncelikli, .r-normal) { background: #ffffff !important; border-left: 3px solid #d4d0cb !important; }
+  html body:has(#yaklasan-odeme-list) tbody tr.r-oncelikli { border-left-color: #bdb8b2 !important; }
+  html body:has(#yaklasan-odeme-list) tbody tr:is(.r-acil, .r-cok_acil) { border-left-color: #d4891c !important; }
+  html body:has(#yaklasan-odeme-list) tbody tr.r-geciken { border-left-color: #b42318 !important; }
+  html body:has(#yaklasan-odeme-list) tbody tr td:first-child { border-left: 0 !important; }
+  html body:has(#yaklasan-odeme-list) table { min-width: 0 !important; }
+  html body:has(#yaklasan-odeme-list) .hdr-btns { flex-wrap: nowrap; }
+}
+html body:has(#yaklasan-odeme-list) td::before { font-family: var(--sa-font) !important; }

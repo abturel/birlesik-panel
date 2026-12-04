@@ -136,7 +136,7 @@ html body:has(#yaklasan-odeme-list) {
 html body:has(#yaklasan-odeme-list) :is(.hdr-logo, .stat-n, .btn, .tab, .fp-l, .fp-i, .fp-btn, thead th, .geciken-badge, .c-no, .c-urun,
   .c-siparis-tarih, .sutun-toggle-btn, .sutun-panel-bas, .onc-b, .as-kim, .ssel, .gnd-btn, .duz-btn, .pkart-bas, .fl, .modal h2, .btn-iptl,
   .btn-kaydet, .rapor-n, .rapor-l, .add-btn, .log-kim, .admin-todo-meta, .admin-todo-badge, .admin-todo-empty, .admin-payment-title,
-  .admin-payment-sub, .admin-payment-money, .admin-payment-meta, .admin-payment-badge, .admin-payment-empty, .ky-panel-mini-btn, .admin-todo-title, .admin-todo-sub, .emanet-empty-admin, .emanet-meta-admin, .etk-kod, .kargo-quick-count, .kqp-date, .ky-bp-count, .ky-bp-filter, .ky-bp-meta, .ky-bp-title, .log-tarih, .malzeme-empty, .malzeme-meta, .metal-btn, .metal-yonetim-title, .svgdurum-badge, .svgdurum-title, .sip-timeline-title, .sga-title, .yukluyor) {
+  .admin-payment-sub, .admin-payment-money, .admin-payment-meta, .admin-payment-badge, .admin-payment-empty, .ky-panel-mini-btn, .admin-todo-title, .admin-todo-sub, .emanet-empty-admin, .emanet-meta-admin, .etk-kod, .kargo-quick-count, .kqp-date, .ky-bp-count, .ky-bp-filter, .ky-bp-meta, .ky-bp-title, .log-tarih, .malzeme-empty, .malzeme-meta, .metal-btn, .metal-yonetim-title, .svgdurum-badge, .svgdurum-title, .sip-timeline-title, .sga-title, .yukluyor, .iki-wa-title, .iki-wa-btn) {
   font-family: var(--sa-font) !important; font-variant-numeric: tabular-nums;
 }
 html body:has(#yaklasan-odeme-list) :is(thead th, .fp-l, .stat-l, .pkart-bas, .fl, .rapor-l) { letter-spacing: .04em; }
@@ -169,10 +169,18 @@ html body:has(#yaklasan-odeme-list) .geciken-badge { background: #fef3f2; border
 
 /* Tablo: sütunlar sıkışmasın, tablo kendi alanında yatay kaydırılsın (sayfa değil) */
 html body:has(#yaklasan-odeme-list) .tbl-wrap { overflow-x: auto; overscroll-behavior-x: contain; }
-html body:has(#yaklasan-odeme-list) table { min-width: 1380px; }
-html body:has(#yaklasan-odeme-list) :is(.th-durum, .td-durum) { width: 150px; min-width: 140px; }
-html body:has(#yaklasan-odeme-list) :is(.th-musteri, .td-musteri) { width: 210px; }
-html body:has(#yaklasan-odeme-list) :is(.th-not, .td-not) { width: 250px; }
+@media (min-width: 769px) {
+  html body:has(#yaklasan-odeme-list) table { min-width: 1360px; }
+  html body:has(#yaklasan-odeme-list) :is(.th-sipno, .td-sipno) { width: 100px; min-width: 96px; padding-left: 8px; padding-right: 8px; }
+  html body:has(#yaklasan-odeme-list) :is(.th-konsept, .td-konsept) { width: 110px; min-width: 100px; padding-left: 8px; padding-right: 8px; }
+  html body:has(#yaklasan-odeme-list) :is(.th-musteri, .td-musteri) { width: 190px; min-width: 160px; }
+  html body:has(#yaklasan-odeme-list) :is(.th-urun, .td-urun) { width: 140px; min-width: 120px; }
+  html body:has(#yaklasan-odeme-list) :is(.th-durum, .td-durum) { width: 170px; min-width: 160px; }
+  html body:has(#yaklasan-odeme-list) :is(.th-asama, .td-asama) { width: 210px; min-width: 190px; }
+  html body:has(#yaklasan-odeme-list) :is(.th-not, .td-not) { width: 220px; min-width: 200px; }
+  html body:has(#yaklasan-odeme-list) :is(.th-atanan, .td-atanan) { width: 100px; min-width: 90px; }
+  html body:has(#yaklasan-odeme-list) :is(.th-islem, .td-islem) { width: 80px; min-width: 70px; }
+}
 
 /* Yaklaşan ödemeler: beyaz kart, kenar çizgisi nötr; gecikme yalnız küçük rozette */
 html body:has(#yaklasan-odeme-list) .admin-payment-item { background: #ffffff; border-color: #e7e4e0; border-left: 3px solid #d4d0cb; }
@@ -194,3 +202,9 @@ html body:has(#yaklasan-odeme-list) .admin-payment-item.gecikmis .admin-payment-
   html body:has(#yaklasan-odeme-list) .hdr-btns { flex-wrap: nowrap; }
 }
 html body:has(#yaklasan-odeme-list) td::before { font-family: var(--sa-font) !important; }
+
+/* Sipariş penceresi: bölüm başlıkları ("1) Çift Bilgisi") sans, küçük büyük-harf etiket; yeşil yok */
+html body:has(#yaklasan-odeme-list) #sip-modal .iki-wa-title {
+  font-size: 11px !important; font-weight: 600 !important; letter-spacing: .06em !important; color: #6b6560 !important; text-transform: uppercase;
+}
+html body:has(#yaklasan-odeme-list) #sip-modal .iki-wa-btn { font-weight: 600; }

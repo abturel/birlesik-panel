@@ -235,7 +235,7 @@ body.embed-mode .btn,
 }
 
 </style>
-<link rel="stylesheet" href="../../assets/ui/eski-uyum.css?v=3"></head>
+<link rel="stylesheet" href="../../assets/ui/eski-uyum.css?v=4"></head>
 <body class="<?= $embed ? 'embed-mode' : '' ?>">
 <div class="hdr">
   <div class="logo">📦 <b>KARGO / MAĞAZA TESLİM</b></div>
@@ -256,19 +256,19 @@ body.embed-mode .btn,
   </div>
   <div id="liste" class="akis-cols">
     <div class="akis-col hazir">
-      <div class="akis-col-head"><div class="akis-col-title">🔴 Hazır</div><div class="akis-count" id="cnt-hazir">0</div></div>
+      <div class="akis-col-head"><div class="akis-col-title">Hazır</div><div class="akis-count" id="cnt-hazir">0</div></div>
       <div id="liste-hazir" class="grid"><div class="empty">Yükleniyor...</div></div>
     </div>
     <div class="akis-col paketleme">
-      <div class="akis-col-head"><div class="akis-col-title">🟡 Paketleme</div><div class="akis-count" id="cnt-paketleme">0</div></div>
+      <div class="akis-col-head"><div class="akis-col-title">Paketleme</div><div class="akis-count" id="cnt-paketleme">0</div></div>
       <div id="liste-paketleme" class="grid"><div class="empty">Yükleniyor...</div></div>
     </div>
     <div class="akis-col onayli">
-      <div class="akis-col-head"><div class="akis-col-title">🟢 Onaylı</div><div class="akis-count" id="cnt-onayli">0</div></div>
+      <div class="akis-col-head"><div class="akis-col-title">Onaylı</div><div class="akis-count" id="cnt-onayli">0</div></div>
       <div id="liste-onayli" class="grid"><div class="empty">Yükleniyor...</div></div>
     </div>
     <div class="akis-col magaza_teslim">
-      <div class="akis-col-head"><div class="akis-col-title">🏬 Mağaza Teslim</div><div class="akis-count" id="cnt-magaza_teslim">0</div></div>
+      <div class="akis-col-head"><div class="akis-col-title">Mağaza Teslim</div><div class="akis-count" id="cnt-magaza_teslim">0</div></div>
       <div id="liste-magaza_teslim" class="grid"><div class="empty">Yükleniyor...</div></div>
     </div>
   </div>
@@ -299,10 +299,10 @@ function akisDurumu(o){
   return 'hazir';
 }
 function akisEtiket(k){
-  if(k==='paketleme') return '🟡 Paketleme';
-  if(k==='onayli') return '🟢 Onaylı';
-  if(k==='magaza_teslim') return '🏬 Mağaza Teslim';
-  return '🔴 Hazır';
+  if(k==='paketleme') return 'Paketleme';
+  if(k==='onayli') return 'Onaylı';
+  if(k==='magaza_teslim') return 'Mağaza Teslim';
+  return 'Hazır';
 }
 function hazirMi(o){
   const ad=String(o.durum_ad||'').toLocaleLowerCase('tr-TR').trim();
@@ -466,9 +466,9 @@ function renderKolon(tip, arr){
     if(akis==='hazir'){
       actionBtn=`<button class="btn warn" onclick="akisGuncelle(${Number(o.id)},'paketleme')">📦 Paketlendi</button>`;
     }else if(akis==='paketleme'){
-      actionBtn=`<button class="btn ok" onclick="akisGuncelle(${Number(o.id)},'onayli')">🟢 Onaylandı</button>`;
+      actionBtn=`<button class="btn ok" onclick="akisGuncelle(${Number(o.id)},'onayli')">Onaylandı</button>`;
     }else if(akis==='onayli'){
-      actionBtn=`<button class="btn danger" onclick="kargoyaVer(${Number(o.id)},'kargo')">🚚 Kargoya Verildi</button><button class="btn shop" onclick="akisGuncelle(${Number(o.id)},'magaza_teslim')">🏬 Mağaza Teslim</button>`;
+      actionBtn=`<button class="btn danger" onclick="kargoyaVer(${Number(o.id)},'kargo')">🚚 Kargoya Verildi</button><button class="btn shop" onclick="akisGuncelle(${Number(o.id)},'magaza_teslim')">Mağaza Teslim</button>`;
     }else{
       actionBtn=`<button class="btn ok" onclick="kargoyaVer(${Number(o.id)},'magaza_teslim')">✅ Teslim Alındı</button>`;
     }

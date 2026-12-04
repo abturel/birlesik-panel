@@ -25,6 +25,7 @@ Bu VPS kopyasıdır. Push öncesi HER ZAMAN Ahmet'e sor. Bu kopyada ikas çekme,
 - Kurulum: `sudo bash ~/kurulum/birlesik-dev.sh` (Apache 127.0.0.1:8081 → tailscale serve :8444, yalnız /icerik/ ve /siparisler/ açık). DB: `bt_birlesik_dev`, bilgiler `~/.config/birlesik-dev/` (600); istemci: `mariadb --defaults-extra-file=~/.config/birlesik-dev/my.cnf`.
 - Kapatma: config'te `GELISTIRME_KOPYASI=true` (`ky_gelistirme()`: ikas_http, Pinterest token/pin/yayın, pnt_notify_error kapalı) + IKAS_* boş + Apache `sendmail_path=/bin/false`. Canlı config'e bu sabit girmez.
 - Satır sonu: `core.autocrlf input` (depo LF).
+- Canlı config yedekleri (`*.canli.bak.php`) web klasöründe tutulmaz; VPS'te `~/.config/birlesik-dev/` altında (600). Kod bunları yüklemez.
 
 ## Ajanlar arası devir (Claude / Codex)
 - Ana kural dosyası AGENTS.md'dir; CLAUDE.md yalnızca `@AGENTS.md` satırıyla onu içe aktarır. Kuralları buraya yaz.

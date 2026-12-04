@@ -7,6 +7,7 @@
  */
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once dirname(__DIR__) . '/icerik/app/ikas.php';
+if (ky_gelistirme()) { fwrite(STDERR, "Gelistirme kopyasi: ikas cekme kapali.\n"); exit(0); }
 if (!ikas_yapilandirildi()) { fwrite(STDERR, "ikas tanimli degil (IKAS_STORE/IKAS_CLIENT_ID/IKAS_CLIENT_SECRET bos).\n"); exit(0); }
 $r = ikas_urunleri_cek();
 echo date('Y-m-d H:i:s') . ' ' . ($r['ok'] ? 'TAMAM' : 'HATA') . ' (' . $r['kaynak'] . '): ' . $r['mesaj'] . "\n";

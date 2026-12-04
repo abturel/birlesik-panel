@@ -27,4 +27,7 @@ define('IKAS_CLIENT_SECRET', '');
 // Canli sunucuda tanimlamayin / bos birakin.
 // define('IKAS_CA_FILE', 'C:/laragon/etc/ssl/cacert.pem');
 
+// YALNIZ VPS gelistirme kopyasinda: ikas cekme, Pinterest gonderimi ve e-posta kapanir (ky_gelistirme()). Canlida TANIMLAMAYIN.
+// define('GELISTIRME_KOPYASI', true);
+
 ?>

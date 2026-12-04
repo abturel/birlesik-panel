@@ -14,6 +14,9 @@ function ky_connect(array $opts = []): PDO {
   return $pdo;
 }
 
+/** Gelistirme kopyasi (VPS): config'te GELISTIRME_KOPYASI=true ise dis gonderimler (ikas, Pinterest, e-posta) kapali. Canlida tanimsiz. */
+function ky_gelistirme(): bool { return defined('GELISTIRME_KOPYASI') && GELISTIRME_KOPYASI === true; }
+
 function db(): PDO {
   static $pdo = null;
   if ($pdo) return $pdo;

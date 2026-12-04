@@ -16,5 +16,8 @@ icerik/storage/
 *.canli.bak.php
 !icerik/app/config.example.php
 
+# masaustu-panel proje baglantilari (yerel)
+.panel/
+
 # gercek musteri verili ekran goruntuleri
 tasarim/ekran/gercek/

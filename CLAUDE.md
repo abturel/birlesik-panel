@@ -18,3 +18,9 @@ Güncel durum, migration listesi ve canlı geçiş sırası: **docs/durum.md** (
 2. `icerik/app/config.example.php` → `icerik/app/config.php` (DB_NAME `bt_birlesik`, yerel MySQL root).
 3. Veritabanı: Ahmet'in getirdiği şifreli zip'i (`yedek/` klasörüne koyar, şifreyi Ahmet verir) PHP ZipArchive ile aç, `bt_birlesik` olarak içe aktar; açılan .sql'i iş bitince sil. Zip yoksa: `php bin/migrate.php --schema` + `php bin/test-siparis-olustur.php` (sahte veri).
 4. `php bin/migrate.php`, sonra http://localhost/birlesik/icerik/ (giriş: `ahmet`, yerel test şifresi — Ahmet biliyor).
+
+## VPS geliştirme kopyası (bu klasör)
+Bu VPS kopyasıdır. Push öncesi HER ZAMAN Ahmet'e sor. Bu kopyada ikas çekme, Pinterest gönderimi, e-posta ve cron kapalıdır. OpenAI'ye ücretli istek atan işlemleri Ahmet'e sormadan çalıştırma. sql/, yedek/ ve gerçek müşteri görüntüleri asla web'e açılmaz, loglara yazılmaz.
+- Kurulum: `sudo bash ~/kurulum/birlesik-dev.sh` (Apache 127.0.0.1:8081 → tailscale serve :8444, yalnız /icerik/ ve /siparisler/ açık). DB: `bt_birlesik_dev`, bilgiler `~/.config/birlesik-dev/` (600); istemci: `mariadb --defaults-extra-file=~/.config/birlesik-dev/my.cnf`.
+- Kapatma: config'te `GELISTIRME_KOPYASI=true` (`ky_gelistirme()`: ikas_http, Pinterest token/pin/yayın, pnt_notify_error kapalı) + IKAS_* boş + Apache `sendmail_path=/bin/false`. Canlı config'e bu sabit girmez.
+- Satır sonu: `core.autocrlf input` (depo LF).

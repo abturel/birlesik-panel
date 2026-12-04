@@ -15,6 +15,7 @@ foreach ($argv as $i => $a) {
   if ($a === '--gun' && isset($argv[$i + 1])) $o['gun'] = (int)$argv[$i + 1];
   if ($a === '--dosya' && isset($argv[$i + 1])) $o['dosya'] = $argv[$i + 1];
 }
+if (empty($o['dosya']) && ky_gelistirme()) { fwrite(STDERR, "Gelistirme kopyasi: ikas cekme kapali; cikiliyor.\n"); exit(0); }
 if (empty($o['dosya']) && !ikas_yapilandirildi()) { fwrite(STDERR, "ikas tanimli degil (IKAS_STORE/IKAS_CLIENT_ID/IKAS_CLIENT_SECRET bos); cikiliyor.\n"); exit(0); }
 $r = ikas_calistir($o);
 echo date('Y-m-d H:i:s') . ' ' . ($r['ok'] ? 'TAMAM' : 'HATA') . ': ' . $r['mesaj'] . "\n";

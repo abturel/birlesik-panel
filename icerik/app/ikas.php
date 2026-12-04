@@ -66,6 +66,8 @@ function ikas_ayar_yaz(string $k, ?string $v): void {
 /* ---------- HTTP ---------- */
 /** @return array{0:int,1:string,2:string,3:array} durum kodu, govde, curl hatasi, yanit basliklari */
 function ikas_http(string $url, array $basliklar, string $govde, int $zamanAsimi = 30): array {
+  // Gelistirme kopyasi ikas'a hic baglanmaz (cagiranlar bunu ag hatasi olarak gosterir).
+  if (ky_gelistirme()) return [0, '', 'Gelistirme kopyasi: ikas baglantisi kapali.', []];
   $ch = curl_init($url);
   $yb = [];
   if (defined('IKAS_CA_FILE') && IKAS_CA_FILE !== '' && is_file((string)IKAS_CA_FILE)) curl_setopt($ch, CURLOPT_CAINFO, (string)IKAS_CA_FILE);

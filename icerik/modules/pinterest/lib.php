@@ -144,6 +144,7 @@ function pnt_authorize_url(): string {
 }
 
 function pnt_oauth_exchange_code(string $code, string $state): void {
+  if (ky_gelistirme()) throw new Exception('Geliştirme kopyası: Pinterest bağlantısı kapalı.');
   $s = pnt_settings();
   if (!$s['oauth_state'] || $state !== $s['oauth_state']) throw new Exception('OAuth state uyuşmuyor, güvenlik nedeniyle işlem durduruldu. Tekrar dene.');
   $secret = ai_decrypt($s['client_secret_enc'] ?? '');
@@ -164,6 +165,8 @@ function pnt_oauth_exchange_code(string $code, string $state): void {
 }
 
 function pnt_ensure_token(): string {
+  // Gelistirme kopyasi Pinterest'e hic baglanmaz (token yenilemesi canlinin token'ini da gecersiz kilabilir).
+  if (ky_gelistirme()) throw new Exception('Geliştirme kopyası: Pinterest bağlantısı kapalı.');
   $s = pnt_settings();
   $token = ai_decrypt($s['access_token_enc'] ?? '');
   if (!$token) throw new Exception('Pinterest hesabı bağlı değil. Ayarlar\'dan bağlan.');
@@ -216,6 +219,7 @@ function pnt_list_boards(): array {
 
 /** $pin: ['title','description','image_url','board_id','link'] — döner: pinterest_pin_id */
 function pnt_create_pin(array $pin): string {
+  if (ky_gelistirme()) throw new Exception('Geliştirme kopyası: Pinterest gönderimi kapalı.');
   $payload = [
     'board_id' => $pin['board_id'],
     'title' => $pin['title'],
@@ -230,6 +234,7 @@ function pnt_create_pin(array $pin): string {
 
 /* ---------- Basit e-posta bildirimi (token/hata durumunda) ---------- */
 function pnt_notify_error(string $message): void {
+  if (ky_gelistirme()) return; // gelistirme kopyasi e-posta gondermez
   try {
     $s = pnt_settings();
     $to = $s['notify_email'] ?: 'destek@kyhome.com.tr';
@@ -324,6 +329,7 @@ function pnt_run_generate(bool $force = false): array {
 function pnt_run_publish(): array {
   $log = [];
   $add = function(string $m) use (&$log) { $log[] = date('H:i:s').' '.$m; };
+  if (ky_gelistirme()) { $add('Geliştirme kopyası: Pinterest yayınlama kapalı, hiçbir pin gönderilmedi.'); return $log; }
   $pdo = db();
   $due = $pdo->query(
     "SELECT * FROM pinterest_pins WHERE status='onaylandı' AND scheduled_at <= NOW() AND published_at IS NULL ORDER BY scheduled_at ASC LIMIT 20"

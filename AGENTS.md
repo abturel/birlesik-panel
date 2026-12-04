@@ -4,7 +4,7 @@ Düz PHP 8.3 · MySQL · Apache (Laragon). Sahibi: Ahmet. İletişim her zaman T
 Güncel durum, migration listesi ve canlı geçiş sırası: **docs/durum.md** (önce onu oku). Envanter: docs/envanter.md, güvenlik denetimi: docs/guvenlik-denetimi.md.
 
 ## Kurallar
-- Kaynak: GitHub `abturel/birlesik-panel` (özel, `main`). Her değişiklikten sonra commit + push. İki makine: dükkân ve ev; işe başlarken `git pull` + `php bin/migrate.php`.
+- Kaynak: GitHub `abturel/birlesik-panel` (özel, `main`). Commit serbest; GitHub push ve canliya yukleme yalnizca Ahmet onayiyla. İki makine: dükkân ve ev; işe başlarken `git pull` + `php bin/migrate.php`.
 - Depoya GİRMEYENLER: `icerik/app/config.php`, veritabanı dökümleri (`sql/`, `yedek/`, *.zip — müşteri verisi, KVKK), yüklemeler (`uploads/`, `storage/`), `tasarim/ekran/gercek/` (gerçek veri içeren ekran görüntüleri).
 - Şema değişikliği yalnız `db/migrations/NNN_*.sql` ile; sonra `php bin/sema-dok.php` (db/schema.sql'i günceller).
 - Canlıya (burakturel.com) yükleme, canlı veritabanı değişikliği, veri silme ve ikas'a yazma: Ahmet'in açık onayı. ikas yalnız OKUNUR.

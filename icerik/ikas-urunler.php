@@ -26,9 +26,32 @@ function iku_siparislere_uygula(PDO $pdo, string $urunId): int {
   return count($liste);
 }
 
+/** Tek urunun eslemesini yazar (islem icinde cagrilir). $folyo: [tur_id => adet] (yalniz var olan turler). */
+function iku_esle(PDO $pdo, string $id, bool $yok, array $parca, ?int $cik, array $folyo): void {
+  $pdo->prepare('DELETE FROM ikas_urun_folyo WHERE urun_id = ?')->execute([$id]);
+  $pdo->prepare('UPDATE ikas_urun SET parcalar = ?, uretim_gerekmez = ?, cikolata_adedi = ?, esleme_tarihi = NOW() WHERE id = ?')
+      ->execute([$yok || !$parca ? null : json_encode($parca, JSON_UNESCAPED_UNICODE), $yok ? 1 : 0, $yok ? null : $cik, $id]);
+  if ($yok) return;
+  $ins = $pdo->prepare('INSERT INTO ikas_urun_folyo (urun_id, tur_id, adet) VALUES (?,?,?)');
+  foreach ($folyo as $tid => $adet) $ins->execute([$id, (int)$tid, $adet]);
+}
+/** POST'tan parca listesi (en cok 15), cikolata (bos = null) ve folyo [tur_id => adet] okur. */
+function iku_form_oku(PDO $pdo): array {
+  $parca = [];
+  foreach (array_merge((array)($_POST['parca'] ?? []), ikas_liste_ayir((string)($_POST['parca_yeni'] ?? ''))) as $p) { $p = trim(mb_substr((string)$p, 0, 60)); if ($p !== '' && !in_array($p, $parca, true)) $parca[] = $p; }
+  $cik = trim((string)($_POST['cikolata'] ?? '')) === '' ? null : max(0, min(5000, (int)$_POST['cikolata']));
+  $tur = $pdo->prepare('SELECT 1 FROM folyo_tur WHERE id = ?'); $folyo = [];
+  foreach ((array)($_POST['folyo'] ?? []) as $tid => $_) {
+    $tid = (int)$tid; $tur->execute([$tid]); if (!$tur->fetchColumn()) continue;
+    $folyo[$tid] = max(1, min(20, (int)($_POST['folyo_adet'][$tid] ?? 1)));
+  }
+  return [array_slice($parca, 0, 15), $cik, $folyo];
+}
+
 $donus = static function (string $m) use ($pdo): never {
   $_SESSION['iku_mesaj'] = $m;
-  $q = array_filter(['f' => (string)($_POST['f'] ?? ''), 'q' => (string)($_POST['q'] ?? ''), 's' => (string)($_POST['s'] ?? '')], 'strlen');
+  $q = array_filter(['f' => (string)($_POST['f'] ?? ''), 'q' => (string)($_POST['q'] ?? ''), 'k' => (string)($_POST['k'] ?? ''), 's' => (string)($_POST['s'] ?? '')], 'strlen');
+  $gg = array_values(array_filter(array_map('strval', (array)($_POST['g'] ?? [])), 'strlen')); if ($gg) $q['g'] = $gg;
   header('Location: ' . ky_app_url('ikas-urunler.php') . ($q ? '?' . http_build_query($q) : '') . (isset($_POST['id']) ? '#u-' . rawurlencode((string)$_POST['id']) : '')); exit;
 };
 
@@ -45,28 +68,35 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       $v = $pdo->prepare('SELECT ad FROM ikas_urun WHERE id = ?'); $v->execute([$id]);
       if ($v->fetchColumn() === false) throw new RuntimeException('Ürün bulunamadı.');
       $pdo->beginTransaction();
-      $pdo->prepare('DELETE FROM ikas_urun_folyo WHERE urun_id = ?')->execute([$id]);
       if ($e === 'kaldir') {
+        $pdo->prepare('DELETE FROM ikas_urun_folyo WHERE urun_id = ?')->execute([$id]);
         $pdo->prepare('UPDATE ikas_urun SET parcalar = NULL, uretim_gerekmez = 0, cikolata_adedi = NULL, esleme_tarihi = NULL WHERE id = ?')->execute([$id]);
       } else {
-        $yok = !empty($_POST['uretim_gerekmez']);
-        $parca = [];
-        foreach (array_merge((array)($_POST['parca'] ?? []), ikas_liste_ayir((string)($_POST['parca_yeni'] ?? ''))) as $p) { $p = trim(mb_substr((string)$p, 0, 60)); if ($p !== '' && !in_array($p, $parca, true)) $parca[] = $p; }
-        $parca = array_slice($parca, 0, 15);
-        $cik = trim((string)($_POST['cikolata'] ?? '')) === '' ? null : max(0, min(5000, (int)$_POST['cikolata']));
-        $pdo->prepare('UPDATE ikas_urun SET parcalar = ?, uretim_gerekmez = ?, cikolata_adedi = ?, esleme_tarihi = NOW() WHERE id = ?')
-            ->execute([$yok || !$parca ? null : json_encode($parca, JSON_UNESCAPED_UNICODE), $yok ? 1 : 0, $yok ? null : $cik, $id]);
-        if (!$yok) {
-          $tur = $pdo->prepare('SELECT 1 FROM folyo_tur WHERE id = ?'); $ins = $pdo->prepare('INSERT INTO ikas_urun_folyo (urun_id, tur_id, adet) VALUES (?,?,?)');
-          foreach ((array)($_POST['folyo'] ?? []) as $tid => $_) {
-            $tid = (int)$tid; $tur->execute([$tid]); if (!$tur->fetchColumn()) continue;
-            $ins->execute([$id, $tid, max(1, min(20, (int)($_POST['folyo_adet'][$tid] ?? 1)))]);
-          }
-        }
+        [$parca, $cik, $folyo] = iku_form_oku($pdo);
+        iku_esle($pdo, $id, !empty($_POST['uretim_gerekmez']), $parca, $cik, $folyo);
       }
       $pdo->commit();
       $n = iku_siparislere_uygula($pdo, $id);
       $m = ($e === 'kaldir' ? 'Eşleme kaldırıldı.' : 'Eşleme kaydedildi.') . ($n ? ' ' . $n . ' mevcut sipariş yeniden uygulandı.' : '');
+    } elseif ($e === 'toplu') {
+      $ids = array_values(array_unique(array_map('strval', array_slice((array)($_POST['ids'] ?? []), 0, 600))));
+      if (!$ids) throw new RuntimeException('Ürün seçilmedi.');
+      $st = $pdo->prepare('SELECT id, ad, esleme_tarihi FROM ikas_urun WHERE aktif = 1 AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')'); $st->execute($ids);
+      $satirlar = $st->fetchAll();
+      $atla = !empty($_POST['atla_eslenmis']); $yok = !empty($_POST['uretim_gerekmez']); $oneri = !empty($_POST['cik_oneri']);
+      [$parca, $cik, $folyo] = iku_form_oku($pdo);
+      $yazilan = []; $atlanan = 0; $degisen = 0;
+      $pdo->beginTransaction();
+      foreach ($satirlar as $r) {
+        if ($atla && $r['esleme_tarihi'] !== null) { $atlanan++; continue; }
+        if ($r['esleme_tarihi'] !== null) $degisen++;
+        $c = $oneri ? ikas_cikolata_oneri((string)$r['ad']) : $cik;
+        iku_esle($pdo, (string)$r['id'], $yok, $parca, $c, $folyo);
+        $yazilan[] = (string)$r['id'];
+      }
+      $pdo->commit();
+      $n = 0; foreach ($yazilan as $uid) $n += iku_siparislere_uygula($pdo, $uid);
+      $m = count($yazilan) . ' ürüne uygulandı' . ($degisen ? ' (' . $degisen . ' eşlemesi değişti)' : '') . ($atlanan ? ', ' . $atlanan . ' eşlenmiş ürün atlandı' : '') . '.' . ($n ? ' ' . $n . ' mevcut sipariş yeniden uygulandı.' : '');
     }
   } catch (Throwable $x) { if ($pdo->inTransaction()) $pdo->rollBack(); $m = 'Hata: ' . $x->getMessage(); }
   $donus($m);
@@ -80,10 +110,37 @@ $say = $pdo->query('SELECT SUM(esleme_tarihi IS NULL) yok, SUM(esleme_tarihi IS 
 $kos = ['aktif = 1']; $par = [];
 if ($f === 'eslenmedi') $kos[] = 'esleme_tarihi IS NULL'; elseif ($f === 'eslendi') $kos[] = 'esleme_tarihi IS NOT NULL';
 if ($q !== '') { $kos[] = '(ad LIKE ? OR sku LIKE ?)'; $par[] = '%' . addcslashes($q, '%_\\') . '%'; $par[] = '%' . addcslashes($q, '%_\\') . '%'; }
-$st = $pdo->prepare('SELECT COUNT(*) FROM ikas_urun WHERE ' . implode(' AND ', $kos)); $st->execute($par); $toplam = (int)$st->fetchColumn();
+$st = $pdo->prepare('SELECT u.*, (SELECT COUNT(*) FROM ikas_siparis_satir x WHERE x.urun_id = u.id) siparis_adet FROM ikas_urun u WHERE ' . implode(' AND ', $kos) . ' ORDER BY siparis_adet DESC, ad');
+$st->execute($par); $hepsi = $st->fetchAll();
+
+/* Gruplar: ad kurallari (ikas_urun_grup_kural) + sanal "Tek ürün" (hicbir set grubunda degil). Ayni turde VEYA, turler arasi VE. */
+$grupKural = ikas_grup_kurallari($pdo); $grupDerli = ikas_grup_derle($grupKural);
+$grupAd = []; $grupTur = [];
+foreach ($grupKural as $k) { $grupAd['g' . $k['id']] = (string)$k['grup']; $grupTur['g' . $k['id']] = (string)$k['tur']; }
+$grupAd['tek'] = 'Tek ürün'; $grupTur['tek'] = 'set';
+$grupSec = array_values(array_filter(array_unique(array_map('strval', (array)($_GET['g'] ?? []))), static fn($x) => isset($grupAd[$x])));
+$katAd = [];
+foreach ($pdo->query('SELECT id, ad FROM ikas_kategori ORDER BY ad')->fetchAll() as $r) $katAd[(string)$r['id']] = (string)$r['ad'];
+$kat = (string)($_GET['k'] ?? ''); if (!isset($katAd[$kat])) $kat = '';
+$urunGrup = []; $grupSay = [];
+foreach ($hepsi as $u) {
+  $gl = []; foreach (ikas_urun_gruplari($grupDerli, (string)$u['ad']) as $i) $gl[] = 'g' . $i;
+  if (!array_filter($gl, static fn($x) => $grupTur[$x] === 'set')) $gl[] = 'tek';
+  $urunGrup[(string)$u['id']] = $gl;
+  foreach ($gl as $x) $grupSay[$x] = ($grupSay[$x] ?? 0) + 1;
+}
+$secTur = [];
+foreach ($grupSec as $x) $secTur[$grupTur[$x]][] = $x;
+$liste = array_values(array_filter($hepsi, static function ($u) use ($urunGrup, $secTur, $kat) {
+  foreach ($secTur as $xs) if (!array_intersect($xs, $urunGrup[(string)$u['id']])) return false;
+  if ($kat !== '') { $kl = json_decode((string)$u['kategori_idleri'], true); if (!is_array($kl) || !in_array($kat, array_map('strval', $kl), true)) return false; }
+  return true;
+}));
+$toplam = count($liste);
 $sayfaSay = max(1, (int)ceil($toplam / IKU_SAYFA)); $sayfa = min($sayfa, $sayfaSay);
-$st = $pdo->prepare('SELECT u.*, (SELECT COUNT(*) FROM ikas_siparis_satir x WHERE x.urun_id = u.id) siparis_adet FROM ikas_urun u WHERE ' . implode(' AND ', $kos) . ' ORDER BY siparis_adet DESC, ad LIMIT ' . IKU_SAYFA . ' OFFSET ' . (($sayfa - 1) * IKU_SAYFA));
-$st->execute($par); $urunler = $st->fetchAll();
+$urunler = array_slice($liste, ($sayfa - 1) * IKU_SAYFA, IKU_SAYFA);
+$tumIdler = array_map(static fn($u) => (string)$u['id'], $liste);
+$eslendiMap = []; foreach ($liste as $u) if ($u['esleme_tarihi'] !== null) $eslendiMap[(string)$u['id']] = 1;
 $turler = folyo_turler($pdo);
 $folyoMap = [];
 foreach ($pdo->query('SELECT urun_id, tur_id, adet FROM ikas_urun_folyo')->fetchAll() as $r) $folyoMap[$r['urun_id']][(int)$r['tur_id']] = (int)$r['adet'];
@@ -93,7 +150,13 @@ foreach (['Buket', 'Çikolata', 'Tepsi', 'Kurdele', 'Ambalaj'] as $p) $parcaSece
 $son = explode('|', (string)ikas_ayar('urun_son_cekim', ''));
 $kap = ikas_etiket_kapasite();
 $app = static fn(string $p) => ky_e(ky_app_url($p));
-$link = static fn(array $o) => ky_e(ky_app_url('ikas-urunler.php') . '?' . http_build_query(array_filter(array_merge(['f' => $f, 'q' => $q, 's' => $sayfa > 1 ? $sayfa : ''], $o), 'strlen')));
+$link = static function (array $o) use ($f, $q, $sayfa, $grupSec, $kat): string {
+  $p = array_merge(['f' => $f, 'q' => $q, 'k' => $kat, 's' => $sayfa > 1 ? $sayfa : ''], $o);
+  $g = array_key_exists('g', $p) ? (array)$p['g'] : $grupSec; unset($p['g']);
+  $p = array_filter($p, 'strlen'); if ($g) $p['g'] = array_values($g);
+  return ky_e(ky_app_url('ikas-urunler.php') . '?' . http_build_query($p));
+};
+$gAc = static fn(string $x) => in_array($x, $grupSec, true) ? array_values(array_diff($grupSec, [$x])) : array_merge($grupSec, [$x]);
 $v = static fn(string $f2) => '?v=' . (int)@filemtime(__DIR__ . '/assets/ui/' . $f2);
 
 ky_ui_baslat('Ürün eşleme', 'urun', ['alt_aktif' => 'ikas-urun']);
@@ -118,8 +181,79 @@ ky_ui_baslat('Ürün eşleme', 'urun', ['alt_aktif' => 'ikas-urun']);
       <a href="<?= $link(['f' => $k, 's' => '']) ?>" class="<?= $f === $k ? 'on' : '' ?>"<?= $f === $k ? ' aria-current="true"' : '' ?>><?= ky_e($s[0]) ?> <b><?= $s[1] ?></b></a>
 <?php endforeach; ?>
     </nav>
-    <form method="get" class="iku-ara" role="search"><input type="hidden" name="f" value="<?= ky_e($f) ?>"><input type="search" name="q" value="<?= ky_e($q) ?>" placeholder="Ürün adı veya SKU ara" aria-label="Ürün ara"><button class="dg dg--yumusak" type="submit">Ara</button></form>
+    <form method="get" class="iku-ara" role="search"><input type="hidden" name="f" value="<?= ky_e($f) ?>"><?php foreach ($grupSec as $x): ?><input type="hidden" name="g[]" value="<?= ky_e($x) ?>"><?php endforeach; ?><?php if ($kat !== ''): ?><input type="hidden" name="k" value="<?= ky_e($kat) ?>"><?php endif; ?><input type="search" name="q" value="<?= ky_e($q) ?>" placeholder="Ürün adı veya SKU ara" aria-label="Ürün ara"><button class="dg dg--yumusak" type="submit">Ara</button></form>
   </div>
+
+  <div class="iku-grup" role="group" aria-label="Ürün grupları">
+<?php
+$gSira = [];
+foreach ($grupKural as $k) $gSira[] = 'g' . $k['id'];
+array_unshift($gSira, 'tek'); // sanal grup ilk set grubuyla yan yana
+usort($gSira, static fn($a, $b) => [['set' => 0, 'urun' => 1, 'adet' => 2][$grupTur[$a]] ?? 3, $a === 'tek' ? 1 : 0] <=> [['set' => 0, 'urun' => 1, 'adet' => 2][$grupTur[$b]] ?? 3, $b === 'tek' ? 1 : 0]);
+$oncekiTur = null;
+foreach ($gSira as $x):
+  if (empty($grupSay[$x]) && !in_array($x, $grupSec, true)) continue;
+  if ($oncekiTur !== null && $oncekiTur !== $grupTur[$x]): ?><span class="iku-ayrac" aria-hidden="true"></span><?php endif; $oncekiTur = $grupTur[$x]; ?>
+    <a class="iku-gcip<?= in_array($x, $grupSec, true) ? ' on' : '' ?>" href="<?= $link(['g' => $gAc($x), 's' => '']) ?>" aria-pressed="<?= in_array($x, $grupSec, true) ? 'true' : 'false' ?>"><?= ky_e($grupAd[$x]) ?> <b><?= (int)($grupSay[$x] ?? 0) ?></b></a>
+<?php endforeach; ?>
+<?php if ($grupSec || $kat !== ''): ?>    <a class="iku-gcip iku-gcip--sade" href="<?= $link(['g' => [], 'k' => '', 's' => '']) ?>">Süzgeci temizle</a><?php endif; ?>
+  </div>
+<?php if ($katAd): ?>
+  <form method="get" class="iku-kat">
+    <input type="hidden" name="f" value="<?= ky_e($f) ?>"><input type="hidden" name="q" value="<?= ky_e($q) ?>"><?php foreach ($grupSec as $x): ?><input type="hidden" name="g[]" value="<?= ky_e($x) ?>"><?php endforeach; ?>
+    <label>ikas kategorisi <select name="k" onchange="this.form.submit()"><option value="">Tümü</option><?php foreach ($katAd as $kid => $kad): ?><option value="<?= ky_e($kid) ?>"<?= $kid === $kat ? ' selected' : '' ?>><?= ky_e($kad) ?></option><?php endforeach; ?></select></label>
+    <noscript><button class="dg dg--yumusak" type="submit">Süz</button></noscript>
+  </form>
+<?php else: ?>
+  <p class="iku-ipucu iku-kat-not">ikas kategorileri için özel uygulamaya read_products izni gerekli; şimdilik ürün adından otomatik gruplar kullanılıyor.</p>
+<?php endif; ?>
+
+<?php if ($urunler): ?>
+  <div class="iku-toplu" id="iku-toplu" data-tum="<?= ky_e(json_encode($tumIdler)) ?>" data-eslendi="<?= ky_e(json_encode((object)$eslendiMap)) ?>">
+    <div class="iku-toplu-ust">
+      <button type="button" class="dg dg--yumusak" data-sec="tum">Tümünü seç (<?= $toplam ?>)</button>
+      <button type="button" class="dg dg--sade" data-sec="temizle">Seçimi temizle</button>
+      <span class="iku-secsay" aria-live="polite"><b data-secsay>0</b> seçili</span>
+      <button type="button" class="dg dg--ana" data-ac disabled>Seçilenlere uygula</button>
+    </div>
+    <form method="post" class="iku-form iku-toplu-form" data-toplu-form hidden>
+      <?= csrf_field() ?><input type="hidden" name="eylem" value="toplu">
+      <input type="hidden" name="f" value="<?= ky_e($f) ?>"><input type="hidden" name="q" value="<?= ky_e($q) ?>"><input type="hidden" name="k" value="<?= ky_e($kat) ?>"><input type="hidden" name="s" value="<?= $sayfa > 1 ? $sayfa : '' ?>">
+      <?php foreach ($grupSec as $x): ?><input type="hidden" name="g[]" value="<?= ky_e($x) ?>"><?php endforeach; ?>
+      <div data-idler></div>
+      <label class="iku-yok"><input type="checkbox" name="uretim_gerekmez" value="1" data-yok> Üretim gerekmez</label>
+      <fieldset class="iku-alan" data-uretim>
+        <legend>Parçalar</legend>
+        <div class="iku-chipler">
+<?php foreach (array_keys($parcaSecenek) as $p): ?>
+          <label class="iku-chip"><input type="checkbox" name="parca[]" value="<?= ky_e($p) ?>"><span><?= ky_e($p) ?></span></label>
+<?php endforeach; ?>
+        </div>
+        <input type="text" name="parca_yeni" maxlength="120" placeholder="Başka parça (virgülle)" aria-label="Başka parça">
+        <p class="iku-ipucu">Hiç parça seçmezseniz her ürün için ürün adı kuralı çalışır.</p>
+      </fieldset>
+      <fieldset class="iku-alan" data-uretim>
+        <legend>Folyo kalemleri</legend>
+<?php foreach ($turler as $t): $tid = (int)$t['id']; ?>
+        <div class="iku-folyo">
+          <label class="iku-chip"><input type="checkbox" name="folyo[<?= $tid ?>]" value="1"><span><?= ky_e($t['ad']) ?></span></label>
+          <label class="iku-adet">Adet <input type="number" name="folyo_adet[<?= $tid ?>]" min="1" max="20" value="1" inputmode="numeric"></label>
+        </div>
+<?php endforeach; ?>
+      </fieldset>
+      <fieldset class="iku-alan" data-uretim>
+        <legend>Çikolata adedi</legend>
+        <div class="iku-cik">
+          <input type="number" name="cikolata" min="0" max="5000" inputmode="numeric" placeholder="örn. <?= $kap ?>" aria-label="Çikolata adedi" data-cik>
+          <label class="iku-adet"><input type="checkbox" name="cik_oneri" value="1" data-cik-oneri> Adından öner (her ürüne kendi önerisi)</label>
+        </div>
+        <p class="iku-ipucu">“Adından öner” açıksa ad bir sayı önermiyorsa o ürüne çikolata adedi yazılmaz.</p>
+      </fieldset>
+      <label class="iku-yok"><input type="checkbox" name="atla_eslenmis" value="1" checked data-atla> Zaten eşlenmiş ürünleri atla</label>
+      <div class="iku-eylem"><button class="dg dg--ana" type="submit">Uygula</button></div>
+    </form>
+  </div>
+<?php endif; ?>
 
 <?php if (!$urunler): ?><p class="bos-not"><?= $f === 'eslenmedi' && $q === '' ? 'Eşlenmemiş ürün kalmadı.' : 'Bu süzgeçte ürün yok.' ?></p><?php endif; ?>
   <div class="iku-izgara">
@@ -140,6 +274,7 @@ ky_ui_baslat('Ürün eşleme', 'urun', ['alt_aktif' => 'ikas-urun']);
 ?>
     <article class="iku-kart<?= $eslendi ? ' iku-kart--tamam' : '' ?>" id="u-<?= ky_e($uid) ?>">
       <div class="iku-ust">
+        <label class="iku-sec"><input type="checkbox" value="<?= ky_e($uid) ?>" data-sec-kart aria-label="Seç: <?= ky_e($u['ad']) ?>"><span aria-hidden="true"></span></label>
         <div class="iku-gorsel"><?php if ($u['gorsel_url']): ?><img src="<?= ky_e($u['gorsel_url']) ?>" alt="" loading="lazy" width="120" height="120" referrerpolicy="no-referrer"><?php else: ?><span aria-hidden="true"><?= ky_e(mb_strtoupper(mb_substr((string)$u['ad'], 0, 1, 'UTF-8'), 'UTF-8')) ?></span><?php endif; ?></div>
         <div class="iku-bilgi">
           <h2><?= ky_e($u['ad']) ?></h2>
@@ -152,7 +287,7 @@ ky_ui_baslat('Ürün eşleme', 'urun', ['alt_aktif' => 'ikas-urun']);
         <summary><?= $eslendi ? 'Düzenle' : 'Eşle' ?></summary>
         <form method="post" class="iku-form">
           <?= csrf_field() ?><input type="hidden" name="eylem" value="kaydet"><input type="hidden" name="id" value="<?= ky_e($uid) ?>">
-          <input type="hidden" name="f" value="<?= ky_e($f) ?>"><input type="hidden" name="q" value="<?= ky_e($q) ?>"><input type="hidden" name="s" value="<?= $sayfa > 1 ? $sayfa : '' ?>">
+          <input type="hidden" name="f" value="<?= ky_e($f) ?>"><input type="hidden" name="q" value="<?= ky_e($q) ?>"><input type="hidden" name="s" value="<?= $sayfa > 1 ? $sayfa : '' ?>"><input type="hidden" name="k" value="<?= ky_e($kat) ?>"><?php foreach ($grupSec as $x): ?><input type="hidden" name="g[]" value="<?= ky_e($x) ?>"><?php endforeach; ?>
           <label class="iku-yok"><input type="checkbox" name="uretim_gerekmez" value="1"<?= (int)$u['uretim_gerekmez'] ? ' checked' : '' ?> data-yok> Üretim gerekmez (kart, kargo hizmeti vb.)</label>
           <fieldset class="iku-alan" data-uretim>
             <legend>Parçalar</legend>
@@ -210,5 +345,33 @@ ky_ui_baslat('Ürün eşleme', 'urun', ['alt_aktif' => 'ikas-urun']);
     y.closest('form').querySelectorAll('[data-uretim]').forEach(function (f) { f.disabled = y.checked; });
   });
   document.querySelectorAll('[data-yok]').forEach(function (y) { y.dispatchEvent(new Event('change', { bubbles: true })); });
+  (function () {
+    var kap = document.getElementById('iku-toplu'); if (!kap) return;
+    var tum = JSON.parse(kap.dataset.tum), esl = JSON.parse(kap.dataset.eslendi), sel = new Set();
+    var form = kap.querySelector('[data-toplu-form]'), say = kap.querySelector('[data-secsay]'), ac = kap.querySelector('[data-ac]');
+    function guncelle() {
+      say.textContent = sel.size; ac.disabled = sel.size === 0;
+      document.querySelectorAll('[data-sec-kart]').forEach(function (c) { c.checked = sel.has(c.value); });
+      if (sel.size === 0) form.hidden = true;
+    }
+    kap.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-sec]'); if (b) { if (b.dataset.sec === 'tum') tum.forEach(function (i) { sel.add(i); }); else sel.clear(); guncelle(); return; }
+      if (e.target.closest('[data-ac]')) { form.hidden = !form.hidden; if (!form.hidden) form.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    });
+    document.addEventListener('change', function (e) {
+      var c = e.target.closest('[data-sec-kart]'); if (!c) return;
+      if (c.checked) sel.add(c.value); else sel.delete(c.value); guncelle();
+    });
+    form.addEventListener('submit', function (e) {
+      var atla = form.querySelector('[data-atla]').checked, ids = Array.from(sel), var_ = ids.filter(function (i) { return esl[i]; }).length;
+      var yazilacak = atla ? ids.length - var_ : ids.length;
+      if (yazilacak === 0) { e.preventDefault(); alert('Seçilenlerin hepsi zaten eşlenmiş; atlanacak.'); return; }
+      if (!confirm(yazilacak + ' ürüne uygulanacak; ' + (atla ? var_ + ' eşlenmiş ürün atlanacak.' : 'zaten eşlenmiş ' + var_ + ' ürünün eşlemesi değişecek.'))) { e.preventDefault(); return; }
+      var h = form.querySelector('[data-idler]'); h.innerHTML = '';
+      ids.forEach(function (i) { var x = document.createElement('input'); x.type = 'hidden'; x.name = 'ids[]'; x.value = i; h.appendChild(x); });
+    });
+    form.querySelector('[data-cik-oneri]').addEventListener('change', function () { form.querySelector('[data-cik]').disabled = this.checked; });
+    guncelle();
+  })();
   </script>
 <?php ky_ui_bitir('urun'); ?>

@@ -55,3 +55,31 @@ fieldset:disabled.iku-alan { opacity: .45; }
   .iku-gorsel { flex-basis: 84px; width: 84px; height: 84px; }
   .iku-ara { max-width: none; }
 }
+/* grup suzgeci + toplu esleme */
+.iku-grup { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; overflow-x: auto; max-width: 100%; padding-bottom: 6px; margin-bottom: var(--b3); scrollbar-width: thin; }
+@media (min-width: 861px) { .iku-grup { flex-wrap: wrap; overflow: visible; } }
+.iku-gcip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: var(--hap); border: 1px solid var(--cizgi-2); background: #fff; font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; }
+.iku-gcip b { color: var(--soluk); font-weight: 650; }
+.iku-gcip.on { background: var(--marka); border-color: var(--marka); color: #fff; }
+.iku-gcip.on b { color: #fff; }
+.iku-gcip--sade { border-color: transparent; background: transparent; color: var(--marka-koyu); }
+.iku-ayrac { flex: 0 0 1px; align-self: stretch; background: var(--cizgi-2); margin: 6px 4px; }
+.iku-kat { margin-bottom: var(--b3); }
+.iku-kat label { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-sm); font-weight: 600; }
+.iku-kat select { min-height: 44px; border: 1px solid var(--cizgi-2); border-radius: var(--hap); padding: 0 14px; font: inherit; background: #fff; max-width: 100%; }
+.iku-kat-not { margin: 0 0 var(--b3); }
+.iku-toplu { position: sticky; top: 0; z-index: 5; background: var(--zemin, #fff); border: 1px solid var(--cizgi); border-radius: var(--k); margin-bottom: var(--b4); }
+.iku-toplu-ust { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px var(--b3); }
+.iku-secsay { margin-left: auto; font-size: var(--fs-sm); color: var(--yazi-2); }
+.iku-toplu-form { border-top: 1px solid var(--cizgi); max-height: 70vh; overflow-y: auto; }
+.iku-toplu-form[hidden] { display: none; }
+.iku-sec { flex: 0 0 auto; position: relative; width: 28px; display: grid; place-items: start center; padding-top: 2px; cursor: pointer; }
+.iku-sec input { position: absolute; inset: -8px; width: calc(100% + 16px); height: calc(100% + 16px); margin: 0; opacity: 0; cursor: pointer; }
+.iku-sec span { width: 22px; height: 22px; border: 1.5px solid var(--cizgi-2); border-radius: 6px; background: #fff; display: block; }
+.iku-sec input:checked + span { background: var(--marka); border-color: var(--marka); }
+.iku-sec input:focus-visible + span { box-shadow: var(--odak); }
+@media (max-width: 600px) { .iku-secsay { margin-left: 0; } .iku-toplu-ust .dg { flex: 1 1 auto; } }
+.iku-cik .iku-adet input[type=checkbox] { width: 20px !important; height: 20px; }
+.iku-sec span { position: relative; }
+.iku-sec input:checked + span { box-shadow: none; }
+.iku-sec input:checked + span::after { content: ""; position: absolute; left: 7px; top: 3px; width: 6px; height: 11px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }

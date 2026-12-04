@@ -356,6 +356,12 @@ CREATE TABLE IF NOT EXISTS `ikas_ayar` (
   PRIMARY KEY (`anahtar`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
 
+CREATE TABLE IF NOT EXISTS `ikas_kategori` (
+  `id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `ad` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
 CREATE TABLE IF NOT EXISTS `ikas_parca_kural` (
   `id` int NOT NULL AUTO_INCREMENT,
   `anahtar` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
@@ -409,6 +415,7 @@ CREATE TABLE IF NOT EXISTS `ikas_urun` (
   `uretim_gerekmez` tinyint(1) NOT NULL DEFAULT '0',
   `cikolata_adedi` int DEFAULT NULL,
   `esleme_tarihi` datetime DEFAULT NULL,
+  `kategori_idleri` json DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_ikas_urun_esleme_tarihi` (`esleme_tarihi`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
@@ -429,6 +436,16 @@ CREATE TABLE IF NOT EXISTS `ikas_urun_folyo` (
   `tur_id` int NOT NULL,
   `adet` smallint NOT NULL DEFAULT '1',
   PRIMARY KEY (`urun_id`,`tur_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE IF NOT EXISTS `ikas_urun_grup_kural` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `grup` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `tur` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL DEFAULT 'urun',
+  `anahtar` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `sira` int NOT NULL DEFAULT '10',
+  PRIMARY KEY (`id`),
+  KEY `idx_ikas_urun_grup_kural_sira` (`sira`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
 
 CREATE TABLE IF NOT EXISTS `knowledge_chunks` (

@@ -304,11 +304,11 @@ function ikas_merchant_id(bool $api = false): string {
   }
   return $m;
 }
-function ikas_urun_kaydet(PDO $pdo, string $id, string $ad, ?string $sku, ?string $gorsel, string $kaynak, bool $aktif = true): void {
-  $pdo->prepare('INSERT INTO ikas_urun (id, ad, sku, gorsel_url, aktif, kaynak) VALUES (?,?,?,?,?,?)
+function ikas_urun_kaydet(PDO $pdo, string $id, string $ad, ?string $sku, ?string $gorsel, string $kaynak, bool $aktif = true, ?array $kategoriler = null): void {
+  $pdo->prepare('INSERT INTO ikas_urun (id, ad, sku, gorsel_url, aktif, kaynak, kategori_idleri) VALUES (?,?,?,?,?,?,?)
     ON DUPLICATE KEY UPDATE ad = VALUES(ad), sku = COALESCE(NULLIF(VALUES(sku), ""), sku), gorsel_url = COALESCE(VALUES(gorsel_url), gorsel_url),
-      aktif = VALUES(aktif), son_cekim = NOW(), kaynak = IF(VALUES(kaynak) = "api", "api", kaynak)')
-      ->execute([mb_substr($id, 0, 64), mb_substr($ad !== '' ? $ad : 'ikas ürünü', 0, 255), $sku !== null ? mb_substr($sku, 0, 80) : null, $gorsel, $aktif ? 1 : 0, $kaynak]);
+      aktif = VALUES(aktif), son_cekim = NOW(), kaynak = IF(VALUES(kaynak) = "api", "api", kaynak), kategori_idleri = COALESCE(VALUES(kategori_idleri), kategori_idleri)')
+      ->execute([mb_substr($id, 0, 64), mb_substr($ad !== '' ? $ad : 'ikas ürünü', 0, 255), $sku !== null ? mb_substr($sku, 0, 80) : null, $gorsel, $aktif ? 1 : 0, $kaynak, $kategoriler === null ? null : json_encode(array_values($kategoriler))]);
 }
 /** Siparis satirindan urun satirini bulur/acar (ad+gorsel guncellenir). @return ?array ikas_urun satiri */
 function ikas_urun_gor(PDO $pdo, string $id, string $ad, string $sku, string $imageId): ?array {
@@ -336,7 +336,7 @@ function ikas_urunleri_cek(): array {
     $adet = 0; $kaynak = 'api'; $uyari = '';
     try {
       for ($sayfa = 1; $sayfa <= IKAS_MAX_SAYFA; $sayfa++) {
-        $d = ikas_graphql('query { listProduct(pagination: { page: ' . $sayfa . ', limit: ' . IKAS_SAYFA . ' }) { data { id name variants { sku isActive images { imageId isMain order isVideo } } } count hasNext } }');
+        $d = ikas_graphql('query { listProduct(pagination: { page: ' . $sayfa . ', limit: ' . IKAS_SAYFA . ' }) { data { id name categoryIds variants { sku isActive images { imageId isMain order isVideo } } } count hasNext } }');
         $blok = (array)($d['listProduct'] ?? []); $sat = (array)($blok['data'] ?? []);
         foreach ($sat as $p) {
           $pid = (string)($p['id'] ?? ''); if ($pid === '') continue;
@@ -350,7 +350,7 @@ function ikas_urunleri_cek(): array {
               if ($sira < $en) { $en = $sira; $img = (string)$im['imageId']; }
             }
           }
-          ikas_urun_kaydet($pdo, $pid, (string)($p['name'] ?? ''), $sku, ikas_gorsel_url($mid, $img), 'api', $aktif || empty($p['variants']));
+          ikas_urun_kaydet($pdo, $pid, (string)($p['name'] ?? ''), $sku, ikas_gorsel_url($mid, $img), 'api', $aktif || empty($p['variants']), isset($p['categoryIds']) ? array_map('strval', (array)$p['categoryIds']) : null);
           $adet++;
         }
         $devam = array_key_exists('hasNext', $blok) ? (bool)$blok['hasNext'] : count($sat) >= IKAS_SAYFA;
@@ -367,11 +367,39 @@ function ikas_urunleri_cek(): array {
       }
       foreach ($gorulen as $pid => [$ad, $sku, $im]) { ikas_urun_kaydet($pdo, (string)$pid, $ad, $sku, ikas_gorsel_url($mid, $im), 'siparis'); $adet++; }
     }
+    if ($kaynak === 'api') { // kategori adlari (read_categories izni yoksa sessizce atlanir)
+      try {
+        $d = ikas_graphql('query { listCategory { id name } }');
+        foreach ((array)($d['listCategory'] ?? []) as $k) { if (!empty($k['id'])) $pdo->prepare('INSERT INTO ikas_kategori (id, ad) VALUES (?,?) ON DUPLICATE KEY UPDATE ad = VALUES(ad)')->execute([mb_substr((string)$k['id'], 0, 64), mb_substr((string)($k['name'] ?? ''), 0, 160)]); }
+      } catch (Throwable $e) { error_log('ikas kategori: ' . $e->getMessage()); }
+    }
     ikas_ayar_yaz('urun_son_cekim', date('Y-m-d H:i:s') . '|' . $adet . '|' . $kaynak);
     return ['ok' => true, 'mesaj' => $adet . ' ürün çekildi.' . $uyari, 'adet' => $adet, 'kaynak' => $kaynak];
   } catch (Throwable $e) {
     return ['ok' => false, 'mesaj' => ($e instanceof IkasHata ? $e->getMessage() : 'Beklenmeyen hata: ' . $e->getMessage()) . ' ' . ikas_hata_ipucu($e->getMessage()), 'adet' => 0, 'kaynak' => ''];
   } finally { $pdo->query("SELECT RELEASE_LOCK('ikas_urun_cek')")->fetchColumn(); }
+}
+
+/* ---------- Urun adindan suzgec gruplari (ikas_urun_grup_kural) ---------- */
+/** @return array<int,array{id:int,grup:string,tur:string,anahtar:string,sira:int}> */
+function ikas_grup_kurallari(PDO $pdo): array {
+  return $pdo->query('SELECT id, grup, tur, anahtar, sira FROM ikas_urun_grup_kural ORDER BY sira, id')->fetchAll();
+}
+/** Kurallari bir kez derler: [[id, [regex...]]]. */
+function ikas_grup_derle(array $kurallar): array {
+  $o = [];
+  foreach ($kurallar as $k) {
+    $re = [];
+    foreach (ikas_liste_ayir((string)$k['anahtar']) as $w) { $n = ikas_norm($w); if ($n !== '') $re[] = '/(?<![\p{L}\p{N}])' . preg_quote($n, '/') . (preg_match('/\d$/', $n) ? '(?!\p{N})' : '') . '/u'; }
+    $o[(int)$k['id']] = $re;
+  }
+  return $o;
+}
+/** Urun adinin girdigi grup kural kimlikleri (birden fazla olabilir). @return int[] */
+function ikas_urun_gruplari(array $derli, string $ad): array {
+  $m = ' ' . ikas_norm($ad) . ' '; $r = [];
+  foreach ($derli as $id => $res) foreach ($res as $re) if (preg_match($re, $m)) { $r[] = $id; break; }
+  return $r;
 }
 
 /* ---------- Cikolata etiketi sayfasi ---------- */

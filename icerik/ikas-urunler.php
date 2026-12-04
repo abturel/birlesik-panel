@@ -50,7 +50,8 @@ function iku_form_oku(PDO $pdo): array {
 
 $donus = static function (string $m) use ($pdo): never {
   $_SESSION['iku_mesaj'] = $m;
-  $q = array_filter(['f' => (string)($_POST['f'] ?? ''), 'q' => (string)($_POST['q'] ?? ''), 'k' => (string)($_POST['k'] ?? ''), 's' => (string)($_POST['s'] ?? '')], 'strlen');
+  $q = array_filter(['f' => (string)($_POST['f'] ?? ''), 'q' => (string)($_POST['q'] ?? ''), 's' => (string)($_POST['s'] ?? '')], 'strlen');
+  $kk = array_values(array_filter(array_map('strval', (array)($_POST['k'] ?? [])), 'strlen')); if ($kk) $q['k'] = $kk;
   $gg = array_values(array_filter(array_map('strval', (array)($_POST['g'] ?? [])), 'strlen')); if ($gg) $q['g'] = $gg;
   header('Location: ' . ky_app_url('ikas-urunler.php') . ($q ? '?' . http_build_query($q) : '') . (isset($_POST['id']) ? '#u-' . rawurlencode((string)$_POST['id']) : '')); exit;
 };
@@ -121,7 +122,12 @@ $grupAd['tek'] = 'Tek ürün'; $grupTur['tek'] = 'set';
 $grupSec = array_values(array_filter(array_unique(array_map('strval', (array)($_GET['g'] ?? []))), static fn($x) => isset($grupAd[$x])));
 $katAd = [];
 foreach ($pdo->query('SELECT id, ad FROM ikas_kategori ORDER BY ad')->fetchAll() as $r) $katAd[(string)$r['id']] = (string)$r['ad'];
-$kat = (string)($_GET['k'] ?? ''); if (!isset($katAd[$kat])) $kat = '';
+$katAd['yok'] = 'Kategorisiz';
+$katSec = array_values(array_filter(array_unique(array_map('strval', (array)($_GET['k'] ?? []))), static fn($x) => isset($katAd[$x])));
+$urunKat = [];
+foreach ($hepsi as $u) { $kl = json_decode((string)$u['kategori_idleri'], true); $kl = is_array($kl) ? array_values(array_filter(array_map('strval', $kl), static fn($x) => isset($katAd[$x]))) : []; $urunKat[(string)$u['id']] = $kl ?: ['yok']; }
+$katSay = [];
+foreach ($urunKat as $kl) foreach ($kl as $x) $katSay[$x] = ($katSay[$x] ?? 0) + 1;
 $urunGrup = []; $grupSay = [];
 foreach ($hepsi as $u) {
   $gl = []; foreach (ikas_urun_gruplari($grupDerli, (string)$u['ad']) as $i) $gl[] = 'g' . $i;
@@ -131,9 +137,9 @@ foreach ($hepsi as $u) {
 }
 $secTur = [];
 foreach ($grupSec as $x) $secTur[$grupTur[$x]][] = $x;
-$liste = array_values(array_filter($hepsi, static function ($u) use ($urunGrup, $secTur, $kat) {
+$liste = array_values(array_filter($hepsi, static function ($u) use ($urunGrup, $secTur, $katSec, $urunKat) {
   foreach ($secTur as $xs) if (!array_intersect($xs, $urunGrup[(string)$u['id']])) return false;
-  if ($kat !== '') { $kl = json_decode((string)$u['kategori_idleri'], true); if (!is_array($kl) || !in_array($kat, array_map('strval', $kl), true)) return false; }
+  if ($katSec && !array_intersect($katSec, $urunKat[(string)$u['id']])) return false;
   return true;
 }));
 $toplam = count($liste);
@@ -150,12 +156,15 @@ foreach (['Buket', 'Çikolata', 'Tepsi', 'Kurdele', 'Ambalaj'] as $p) $parcaSece
 $son = explode('|', (string)ikas_ayar('urun_son_cekim', ''));
 $kap = ikas_etiket_kapasite();
 $app = static fn(string $p) => ky_e(ky_app_url($p));
-$link = static function (array $o) use ($f, $q, $sayfa, $grupSec, $kat): string {
-  $p = array_merge(['f' => $f, 'q' => $q, 'k' => $kat, 's' => $sayfa > 1 ? $sayfa : ''], $o);
+$link = static function (array $o) use ($f, $q, $sayfa, $grupSec, $katSec): string {
+  $p = array_merge(['f' => $f, 'q' => $q, 's' => $sayfa > 1 ? $sayfa : ''], $o);
   $g = array_key_exists('g', $p) ? (array)$p['g'] : $grupSec; unset($p['g']);
-  $p = array_filter($p, 'strlen'); if ($g) $p['g'] = array_values($g);
+  $kk = array_key_exists('k', $p) ? (array)$p['k'] : $katSec; unset($p['k']);
+  $p = array_filter($p, 'strlen'); if ($g) $p['g'] = array_values($g); if ($kk) $p['k'] = array_values($kk);
   return ky_e(ky_app_url('ikas-urunler.php') . '?' . http_build_query($p));
 };
+$kAc = static fn(string $x) => in_array($x, $katSec, true) ? array_values(array_diff($katSec, [$x])) : array_merge($katSec, [$x]);
+$katHid = static function () use ($katSec): string { $o = ''; foreach ($katSec as $x) $o .= '<input type="hidden" name="k[]" value="' . ky_e($x) . '">'; return $o; };
 $gAc = static fn(string $x) => in_array($x, $grupSec, true) ? array_values(array_diff($grupSec, [$x])) : array_merge($grupSec, [$x]);
 $v = static fn(string $f2) => '?v=' . (int)@filemtime(__DIR__ . '/assets/ui/' . $f2);
 
@@ -181,9 +190,19 @@ ky_ui_baslat('Ürün eşleme', 'urun', ['alt_aktif' => 'ikas-urun']);
       <a href="<?= $link(['f' => $k, 's' => '']) ?>" class="<?= $f === $k ? 'on' : '' ?>"<?= $f === $k ? ' aria-current="true"' : '' ?>><?= ky_e($s[0]) ?> <b><?= $s[1] ?></b></a>
 <?php endforeach; ?>
     </nav>
-    <form method="get" class="iku-ara" role="search"><input type="hidden" name="f" value="<?= ky_e($f) ?>"><?php foreach ($grupSec as $x): ?><input type="hidden" name="g[]" value="<?= ky_e($x) ?>"><?php endforeach; ?><?php if ($kat !== ''): ?><input type="hidden" name="k" value="<?= ky_e($kat) ?>"><?php endif; ?><input type="search" name="q" value="<?= ky_e($q) ?>" placeholder="Ürün adı veya SKU ara" aria-label="Ürün ara"><button class="dg dg--yumusak" type="submit">Ara</button></form>
+    <form method="get" class="iku-ara" role="search"><input type="hidden" name="f" value="<?= ky_e($f) ?>"><?php foreach ($grupSec as $x): ?><input type="hidden" name="g[]" value="<?= ky_e($x) ?>"><?php endforeach; ?><?= $katHid() ?><input type="search" name="q" value="<?= ky_e($q) ?>" placeholder="Ürün adı veya SKU ara" aria-label="Ürün ara"><button class="dg dg--yumusak" type="submit">Ara</button></form>
   </div>
 
+<?php if ($katAd): ?>
+  <div class="iku-kats" role="group" aria-label="ikas kategorileri">
+<?php foreach ($katAd as $kid => $kad): if (empty($katSay[$kid]) && !in_array($kid, $katSec, true)) continue; ?>
+    <a class="iku-gcip<?= in_array($kid, $katSec, true) ? ' on' : '' ?>" href="<?= $link(['k' => $kAc($kid), 's' => '']) ?>" aria-pressed="<?= in_array($kid, $katSec, true) ? 'true' : 'false' ?>"><?= ky_e($kad) ?> <b><?= (int)($katSay[$kid] ?? 0) ?></b></a>
+<?php endforeach; ?>
+<?php if ($katSec || $grupSec): ?>    <a class="iku-gcip iku-gcip--sade" href="<?= $link(['g' => [], 'k' => [], 's' => '']) ?>">Süzgeci temizle</a><?php endif; ?>
+  </div>
+<?php endif; ?>
+  <details class="iku-diger"<?= $grupSec ? ' open' : '' ?>>
+    <summary>Diğer süzgeçler (üründen çıkarılan gruplar)<?= $grupSec ? ' · ' . count($grupSec) . ' seçili' : '' ?></summary>
   <div class="iku-grup" role="group" aria-label="Ürün grupları">
 <?php
 $gSira = [];
@@ -196,17 +215,8 @@ foreach ($gSira as $x):
   if ($oncekiTur !== null && $oncekiTur !== $grupTur[$x]): ?><span class="iku-ayrac" aria-hidden="true"></span><?php endif; $oncekiTur = $grupTur[$x]; ?>
     <a class="iku-gcip<?= in_array($x, $grupSec, true) ? ' on' : '' ?>" href="<?= $link(['g' => $gAc($x), 's' => '']) ?>" aria-pressed="<?= in_array($x, $grupSec, true) ? 'true' : 'false' ?>"><?= ky_e($grupAd[$x]) ?> <b><?= (int)($grupSay[$x] ?? 0) ?></b></a>
 <?php endforeach; ?>
-<?php if ($grupSec || $kat !== ''): ?>    <a class="iku-gcip iku-gcip--sade" href="<?= $link(['g' => [], 'k' => '', 's' => '']) ?>">Süzgeci temizle</a><?php endif; ?>
   </div>
-<?php if ($katAd): ?>
-  <form method="get" class="iku-kat">
-    <input type="hidden" name="f" value="<?= ky_e($f) ?>"><input type="hidden" name="q" value="<?= ky_e($q) ?>"><?php foreach ($grupSec as $x): ?><input type="hidden" name="g[]" value="<?= ky_e($x) ?>"><?php endforeach; ?>
-    <label>ikas kategorisi <select name="k" onchange="this.form.submit()"><option value="">Tümü</option><?php foreach ($katAd as $kid => $kad): ?><option value="<?= ky_e($kid) ?>"<?= $kid === $kat ? ' selected' : '' ?>><?= ky_e($kad) ?></option><?php endforeach; ?></select></label>
-    <noscript><button class="dg dg--yumusak" type="submit">Süz</button></noscript>
-  </form>
-<?php else: ?>
-  <p class="iku-ipucu iku-kat-not">ikas kategorileri için özel uygulamaya read_products izni gerekli; şimdilik ürün adından otomatik gruplar kullanılıyor.</p>
-<?php endif; ?>
+  </details>
 
 <?php if ($urunler): ?>
   <div class="iku-toplu" id="iku-toplu" data-tum="<?= ky_e(json_encode($tumIdler)) ?>" data-eslendi="<?= ky_e(json_encode((object)$eslendiMap)) ?>">
@@ -218,7 +228,7 @@ foreach ($gSira as $x):
     </div>
     <form method="post" class="iku-form iku-toplu-form" data-toplu-form hidden>
       <?= csrf_field() ?><input type="hidden" name="eylem" value="toplu">
-      <input type="hidden" name="f" value="<?= ky_e($f) ?>"><input type="hidden" name="q" value="<?= ky_e($q) ?>"><input type="hidden" name="k" value="<?= ky_e($kat) ?>"><input type="hidden" name="s" value="<?= $sayfa > 1 ? $sayfa : '' ?>">
+      <input type="hidden" name="f" value="<?= ky_e($f) ?>"><input type="hidden" name="q" value="<?= ky_e($q) ?>"><?= $katHid() ?><input type="hidden" name="s" value="<?= $sayfa > 1 ? $sayfa : '' ?>">
       <?php foreach ($grupSec as $x): ?><input type="hidden" name="g[]" value="<?= ky_e($x) ?>"><?php endforeach; ?>
       <div data-idler></div>
       <label class="iku-yok"><input type="checkbox" name="uretim_gerekmez" value="1" data-yok> Üretim gerekmez</label>
@@ -279,6 +289,7 @@ foreach ($gSira as $x):
         <div class="iku-bilgi">
           <h2><?= ky_e($u['ad']) ?></h2>
           <small><?= ky_e($u['sku'] ?: 'SKU yok') ?> · <?= (int)$u['siparis_adet'] ?> sipariş satırı</small>
+          <small class="iku-kategori"><?= ky_e(implode(', ', array_map(static fn($x) => $katAd[$x], $urunKat[$uid]))) ?></small>
           <span class="cip <?= $eslendi ? 'cip--tamam' : 'cip--bugun' ?>"><?= $eslendi ? 'Eşlendi' : 'Eşlenmedi' ?></span>
 <?php if ($ozet): ?><p class="iku-ozet"><?= ky_e(implode(' · ', $ozet)) ?></p><?php endif; ?>
         </div>
@@ -287,7 +298,7 @@ foreach ($gSira as $x):
         <summary><?= $eslendi ? 'Düzenle' : 'Eşle' ?></summary>
         <form method="post" class="iku-form">
           <?= csrf_field() ?><input type="hidden" name="eylem" value="kaydet"><input type="hidden" name="id" value="<?= ky_e($uid) ?>">
-          <input type="hidden" name="f" value="<?= ky_e($f) ?>"><input type="hidden" name="q" value="<?= ky_e($q) ?>"><input type="hidden" name="s" value="<?= $sayfa > 1 ? $sayfa : '' ?>"><input type="hidden" name="k" value="<?= ky_e($kat) ?>"><?php foreach ($grupSec as $x): ?><input type="hidden" name="g[]" value="<?= ky_e($x) ?>"><?php endforeach; ?>
+          <input type="hidden" name="f" value="<?= ky_e($f) ?>"><input type="hidden" name="q" value="<?= ky_e($q) ?>"><input type="hidden" name="s" value="<?= $sayfa > 1 ? $sayfa : '' ?>"><?= $katHid() ?><?php foreach ($grupSec as $x): ?><input type="hidden" name="g[]" value="<?= ky_e($x) ?>"><?php endforeach; ?>
           <label class="iku-yok"><input type="checkbox" name="uretim_gerekmez" value="1"<?= (int)$u['uretim_gerekmez'] ? ' checked' : '' ?> data-yok> Üretim gerekmez (kart, kargo hizmeti vb.)</label>
           <fieldset class="iku-alan" data-uretim>
             <legend>Parçalar</legend>

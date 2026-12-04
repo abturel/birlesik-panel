@@ -83,3 +83,12 @@ fieldset:disabled.iku-alan { opacity: .45; }
 .iku-sec span { position: relative; }
 .iku-sec input:checked + span { box-shadow: none; }
 .iku-sec input:checked + span::after { content: ""; position: absolute; left: 7px; top: 3px; width: 6px; height: 11px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+/* ikas kategori cipleri (ana suzgec) + diger suzgecler */
+.iku-kats { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; overflow-x: auto; max-width: 100%; padding-bottom: 6px; margin-bottom: var(--b3); scrollbar-width: thin; }
+@media (min-width: 861px) { .iku-kats { flex-wrap: wrap; overflow: visible; } }
+.iku-diger { margin-bottom: var(--b3); }
+.iku-diger summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; min-height: 40px; font-size: var(--fs-sm); font-weight: 600; color: var(--marka-koyu); }
+.iku-diger summary::-webkit-details-marker { display: none; }
+.iku-diger summary::before { content: "+"; display: inline-block; width: 16px; font-weight: 700; }
+.iku-diger[open] summary::before { content: "‘2"; }
+.iku-bilgi small.iku-kategori { color: var(--soluk); font-size: var(--fs-xs); overflow-wrap: anywhere; }

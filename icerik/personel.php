@@ -135,7 +135,7 @@ header('X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex');
 <meta name="theme-color" content="#ffffff">
 <title>İşlerim · KY Home Atölye</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="<?= $app('assets/ui/ortak.css') ?>">
+<link rel="stylesheet" href="<?= $app('assets/ui/ortak.css') . $v('ortak.css') ?>">
 <link rel="stylesheet" href="<?= $app('assets/ui/personel.css') . $v('personel.css') ?>">
 </head>
 <body>

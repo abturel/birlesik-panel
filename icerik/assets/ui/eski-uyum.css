@@ -1,4 +1,4 @@
-/* eski-uyum.css — eski modül sayfalarını yeni tasarım sistemine (ortak.css, renk sistemi v2) yaklaştıran uyum katmanı.
+/* eski-uyum.css — eski modül sayfalarını yeni tasarım sistemine (ortak.css, renk sistemi v3: lacivert) yaklaştıran uyum katmanı.
    Kurallar ve ekleme listesi: docs/tasarim-sistemi.md bölüm 8.
 
    NASIL ÇALIŞIR
@@ -15,35 +15,35 @@
 /* ============ 1. Değişken eşlemesi ============ */
 html:root {
   /* ky-* (folyo-kesim, etiket-studyo, odeme-takvimi, urun-asistani, ikas) */
-  --ky-bg: #f7f6f4; --ky-card: #ffffff; --ky-ink: #1c1917; --ky-text: #1c1917;
-  --ky-soft: #6b6560; --ky-muted: #6b6560; --ky-line: #e7e4e0;
-  --ky-accent: #6b2d4c; --ky-accent2: #55233c; --ky-softAccent: #f5eef1;
+  --ky-bg: #f6f7f9; --ky-card: #ffffff; --ky-ink: #111827; --ky-text: #111827;
+  --ky-soft: #5b6472; --ky-muted: #5b6472; --ky-line: #e5e7eb;
+  --ky-accent: #1e3a8a; --ky-accent2: #172e6e; --ky-softAccent: #eef2ff;
 
   /* atolye (index, kargo, odemeler, personel, duyurular_yonet, uretim) */
-  --bg: #f7f6f4; --s1: #ffffff; --s2: #fbfaf9; --s3: #f1efec;
-  --b1: #e7e4e0; --b2: #d4d0cb; --b3: #bdb8b2;
-  --t1: #1c1917; --t2: #44403c; --t3: #6b6560;
-  --acc: #6b2d4c; --acc2: #f5eef1; --accb: #55233c;                       /* mor (#5c35e8) → mürdüm */
+  --bg: #f6f7f9; --s1: #ffffff; --s2: #fafbfc; --s3: #eef0f3;
+  --b1: #e5e7eb; --b2: #d1d5db; --b3: #b6bcc6;
+  --t1: #111827; --t2: #374151; --t3: #5b6472;
+  --acc: #1e3a8a; --acc2: #eef2ff; --accb: #172e6e;                       /* mor (#5c35e8) → lacivert */
   --red: #b42318; --redd: #fef3f2; --redb: #f6c9c4; --redbb: #912018;     /* yalnız gecikme / silme */
   --grn: #1e6b45; --grnd: #ebf5ef; --grnb: #bfdccb; --grnbb: #17573a;
   --ora: #8a4b08; --orad: #fdf5e6; --orab: #f0d6a8; --orabb: #6f3c06;     /* turuncu → sakin amber */
   --yel: #8a4b08; --yeld: #fdf5e6; --yelb: #f0d6a8; --yelbb: #6f3c06;
-  --blu: #475467; --blud: #f1f3f6; --blub: #d5dbe3; --blubb: #344054;     /* mavi → mavi-gri */
-  --shadow-sm: 0 1px 2px rgba(28, 25, 23, .05);
-  --shadow-md: 0 1px 2px rgba(28, 25, 23, .04), 0 4px 14px rgba(28, 25, 23, .05);
-  --shadow-lg: 0 2px 6px rgba(28, 25, 23, .05), 0 10px 28px rgba(28, 25, 23, .07);
+  --blu: #155e75; --blud: #eaf5f7; --blub: #bcdde3; --blubb: #134e61;     /* mavi → mavi-gri */
+  --shadow-sm: 0 1px 2px rgba(17, 24, 39, .05);
+  --shadow-md: 0 1px 2px rgba(17, 24, 39, .04), 0 4px 14px rgba(17, 24, 39, .05);
+  --shadow-lg: 0 2px 6px rgba(17, 24, 39, .05), 0 10px 28px rgba(17, 24, 39, .07);
 
   /* atolye/ayarlar.php */
-  --card: #ffffff; --line: #e7e4e0; --txt: #1c1917; --muted: #6b6560;
-  --mor: #6b2d4c; --mor2: #f5eef1; --green: #1e6b45; --orange: #8a4b08;
+  --card: #ffffff; --line: #e5e7eb; --txt: #111827; --muted: #5b6472;
+  --mor: #1e3a8a; --mor2: #eef2ff; --green: #1e6b45; --orange: #8a4b08;
 
   /* pinterest, blog, meta, trendyol/urun-duzenleyici, etiket (krem) */
-  --ink: #1c1917; --ink-soft: #6b6560; --soft: #6b6560;
-  --line2: #d4d0cb; --line-strong: #d4d0cb; --paper: #f7f6f4; --panel: #ffffff;
-  --rose: #6b2d4c; --rose2: #55233c; --rose-deep: #55233c; --rose-soft: #f5eef1; --softRose: #f5eef1;
+  --ink: #111827; --ink-soft: #5b6472; --soft: #5b6472;
+  --line2: #d1d5db; --line-strong: #d1d5db; --paper: #f6f7f9; --panel: #ffffff;
+  --rose: #1e3a8a; --rose2: #172e6e; --rose-deep: #172e6e; --rose-soft: #eef2ff; --softRose: #eef2ff;
   --ok: #1e6b45; --ok-soft: #ebf5ef; --warn: #8a4b08; --warn-soft: #fdf5e6; --bad: #b42318; --bad-soft: #fef3f2;
-  --shadow: 0 1px 2px rgba(28, 25, 23, .04), 0 4px 14px rgba(28, 25, 23, .05);
-  --sh: rgba(28, 25, 23, .06);
+  --shadow: 0 1px 2px rgba(17, 24, 39, .04), 0 4px 14px rgba(17, 24, 39, .05);
+  --sh: rgba(17, 24, 39, .06);
 }
 
 /* ============ 2. Temel öğeler ============ */
@@ -54,7 +54,7 @@ html:root {
 @font-face { font-family: "KY Uyum"; src: local("Segoe UI Bold"), local("SegoeUI-Bold"); font-weight: 651 1000; }
 html body {
   font-family: "KY Uyum", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Roboto", "Helvetica Neue", Arial, sans-serif;
-  background-color: #f7f6f4; color: #1c1917;
+  background-color: #f6f7f9; color: #111827;
   -webkit-font-smoothing: antialiased;
 }
 html body :is(h1, h2, h3) {
@@ -62,43 +62,43 @@ html body :is(h1, h2, h3) {
   letter-spacing: -.01em;
 }
 html body h1 { font-weight: 650; }
-html body ::selection { background: #eadde3; color: #1c1917; }
+html body ::selection { background: #dfe6fb; color: #111827; }
 
 /* Form alanları (çizim editörleri hariç) */
 html body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), select, textarea):not(:where(.editor-dialog *, .canvas-toolbar *, svg *)) {
-  font-family: inherit; color: #1c1917; background-color: #ffffff;
-  border-color: #d4d0cb; border-radius: 10px;
+  font-family: inherit; color: #111827; background-color: #ffffff;
+  border-color: #d1d5db; border-radius: 10px;
 }
-html body :is(input, select, textarea):focus { outline: none; border-color: #6b2d4c; box-shadow: 0 0 0 3px rgba(107, 45, 76, .25); }
-html body :is(input[type=checkbox], input[type=radio], input[type=range]) { accent-color: #6b2d4c; }
-html body :is(input, select, textarea)::placeholder { color: #8f8a84; }
+html body :is(input, select, textarea):focus { outline: none; border-color: #1e3a8a; box-shadow: 0 0 0 3px rgba(30, 58, 138, .32); }
+html body :is(input[type=checkbox], input[type=radio], input[type=range]) { accent-color: #1e3a8a; }
+html body :is(input, select, textarea)::placeholder { color: #7b8493; }
 
-/* Düğmeler: hap köşe, yazı ailesi; renkler sayfanın değişkenlerinden gelir (mor/pembe → mürdüm) */
+/* Düğmeler: hap köşe, yazı ailesi; renkler sayfanın değişkenlerinden gelir (mor/pembe → lacivert) */
 html body :is(button, .btn, a.btn):not(:where(.editor-dialog *, .canvas-toolbar *, .editor-tools *, .roll-preview *, .template-thumb *, svg *)) {
   font-family: inherit; border-radius: 18px; /* 18px: 36 px altı düğmede tam hap; sarıp uzayan düğmede oval yerine yuvarlak dikdörtgen */
 }
-html body :is(button, .btn):focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(107, 45, 76, .25); }
+html body :is(button, .btn):focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(30, 58, 138, .32); }
 
 /* Tablolar: sakin başlık, nötr çizgi */
-html body :is(th, td) { border-color: #e7e4e0; }
-html body th { color: #6b6560; font-weight: 600; }
+html body :is(th, td) { border-color: #e5e7eb; }
+html body th { color: #5b6472; font-weight: 600; }
 
 /* Kart / panel: nötr çizgi (genel sınıf adları) */
-html body :is(.card, .panel, .box, .kart) { border-color: #e7e4e0; }
+html body :is(.card, .panel, .box, .kart) { border-color: #e5e7eb; }
 
 /* Bağlantılar (sınıfsız metin bağlantıları) */
-html body a:not([class]) { color: #6b2d4c; }
+html body a:not([class]) { color: #1e3a8a; }
 
 /* Diyalog perdesi: bulanıklık yok, nötr */
-html body dialog::backdrop { background: rgba(28, 25, 23, .45); backdrop-filter: none; }
+html body dialog::backdrop { background: rgba(17, 24, 39, .45); backdrop-filter: none; }
 
 /* ============ 3. Sayfaya özel küçük düzeltmeler ============ */
 /* atolye/kargo.php: "Hazır" durumu uyarı değil → kırmızı yerine marka; kalın renk bantları inceltilir; sabit renkli kenarlar. */
 html body .akis-col { border-top-width: 3px; }
-html body .akis-col.hazir { border-top-color: #6b2d4c; }
-html body .card.hazir::before { background: #6b2d4c; }
+html body .akis-col.hazir { border-top-color: #1e3a8a; }
+html body .card.hazir::before { background: #1e3a8a; }
 html body .card::before { width: 3px; }
-html body .badge.hazir { background: #f5eef1; color: #6b2d4c; border-color: #eadde3; }
+html body .badge.hazir { background: #eef2ff; color: #1e3a8a; border-color: #dfe6fb; }
 html body .badge.paketleme, html body .btn.warn { border-color: #f0d6a8; }
 html body .stage-btn.done { border-color: #bfdccb; }
 
@@ -114,17 +114,17 @@ html body .template-card > button { border-radius: 8px; }
 html body .template-card > .archive { border-radius: 50%; }
 
 /* atolye/ses_yonetimi.php (sabit renkli, değişkensiz sayfa): marka rengi, düzgün giriş alanları */
-html body:has(#sounds) .logo { color: #6b2d4c; }
-html body:has(#sounds) .prime { background: #6b2d4c; border-color: #6b2d4c; color: #fff; }
-html body:has(#sounds) .row input:not([type=checkbox]) { padding: 9px 10px; min-height: 0; border: 1px solid #d4d0cb; border-radius: 10px; }
+html body:has(#sounds) .logo { color: #1e3a8a; }
+html body:has(#sounds) .prime { background: #1e3a8a; border-color: #1e3a8a; color: #fff; }
+html body:has(#sounds) .row input:not([type=checkbox]) { padding: 9px 10px; min-height: 0; border: 1px solid #d1d5db; border-radius: 10px; }
 html body:has(#sounds) .mot .btn { border-radius: 10px; }
 html body:has(#sounds) .red { color: #b42318; border-color: #f6c9c4; background: #fef3f2; }
 html body:has(#sounds) .ok { color: #1e6b45; border-color: #bfdccb; background: #ebf5ef; }
 
 /* atolye/index.php: sağ alttaki Motivasyon Sesleri paneli (JS ile eklenen sabit mor stil) → marka */
-html body #kyhMotivasyonHead { background: #f5eef1; color: #55233c; border-bottom-color: #eadde3; }
-html body #kyhMotivasyonHead button, html body #kyhMotivasyonBody .kyh-mot-btn { background: #6b2d4c; box-shadow: none; }
-html body #kyhMotivasyonFoot a, html body #kyhMotivasyonFoot button { background: #f5eef1; color: #55233c; border-color: #eadde3; }
+html body #kyhMotivasyonHead { background: #eef2ff; color: #172e6e; border-bottom-color: #dfe6fb; }
+html body #kyhMotivasyonHead button, html body #kyhMotivasyonBody .kyh-mot-btn { background: #1e3a8a; box-shadow: none; }
+html body #kyhMotivasyonFoot a, html body #kyhMotivasyonFoot button { background: #eef2ff; color: #172e6e; border-color: #dfe6fb; }
 
 /* ============ 4. atolye/index.php (klasik sipariş ekranı) — sakin liste, kırmızı yalnız gecikmiş satırda ============
    Kapsam: yalnız bu sayfada olan #yaklasan-odeme-list. Sayfa satır sınıfları: r-geciken (gecikmiş) · r-cok_acil / r-acil (≤2 gün) ·
@@ -153,18 +153,18 @@ html body:has(#yaklasan-odeme-list) .stats { flex-wrap: wrap; }
 
 /* Satırlar: beyaz kart; boyalı zemin yok; hafif hover */
 html body:has(#yaklasan-odeme-list) tbody tr:is(.r-geciken, .r-cok_acil, .r-acil, .r-oncelikli, .r-normal) { background: #ffffff !important; animation: none !important; }
-html body:has(#yaklasan-odeme-list) tbody tr:is(.r-geciken, .r-cok_acil, .r-acil, .r-oncelikli, .r-normal):hover { background: #fbfaf9 !important; }
+html body:has(#yaklasan-odeme-list) tbody tr:is(.r-geciken, .r-cok_acil, .r-acil, .r-oncelikli, .r-normal):hover { background: #fafbfc !important; }
 html body:has(#yaklasan-odeme-list) tbody tr:is(.r-geciken, .r-cok_acil, .r-acil, .r-oncelikli, .r-normal) td { background: transparent; }
 html body:has(#yaklasan-odeme-list) .r-cok-geciken td { animation: none !important; }
 /* Sol kenar: varsayılan nötr çizgi, öncelikli ince mavi-gri, acil/çok acil amber, gecikmiş kırmızı */
-html body:has(#yaklasan-odeme-list) tbody tr[class*="r-"] td:first-child { border-left: 3px solid #d4d0cb !important; }
-html body:has(#yaklasan-odeme-list) tbody tr.r-oncelikli td:first-child { border-left: 3px solid #bdb8b2 !important; }
+html body:has(#yaklasan-odeme-list) tbody tr[class*="r-"] td:first-child { border-left: 3px solid #d1d5db !important; }
+html body:has(#yaklasan-odeme-list) tbody tr.r-oncelikli td:first-child { border-left: 3px solid #b6bcc6 !important; }
 html body:has(#yaklasan-odeme-list) tbody tr:is(.r-acil, .r-cok_acil) td:first-child { border-left: 3px solid #d4891c !important; }
 html body:has(#yaklasan-odeme-list) tbody tr.r-geciken td:first-child { border-left: 3px solid #b42318 !important; }
 /* Öncelik rozeti: acil = amber (kırmızı değil), gecikme kırmızı rozetle anlatılır */
 html body:has(#yaklasan-odeme-list) tr:is(.r-acil, .r-cok_acil) .onc-b { background: #fdf5e6 !important; color: #8a4b08 !important; border: 1px solid #f0d6a8; }
-html body:has(#yaklasan-odeme-list) tr.r-oncelikli .onc-b { background: #f1f3f6 !important; color: #475467 !important; border: 1px solid #d5dbe3; }
-html body:has(#yaklasan-odeme-list) tr.r-normal .onc-b { background: #f1efec !important; color: #6b6560 !important; border: 1px solid #e7e4e0; }
+html body:has(#yaklasan-odeme-list) tr.r-oncelikli .onc-b { background: #eaf5f7 !important; color: #155e75 !important; border: 1px solid #bcdde3; }
+html body:has(#yaklasan-odeme-list) tr.r-normal .onc-b { background: #eef0f3 !important; color: #5b6472 !important; border: 1px solid #e5e7eb; }
 html body:has(#yaklasan-odeme-list) .geciken-badge { background: #fef3f2; border: 1px solid #f6c9c4; color: #b42318; font-weight: 600; }
 
 /* Tablo: sütunlar sıkışmasın, tablo kendi alanında yatay kaydırılsın (sayfa değil) */
@@ -183,18 +183,18 @@ html body:has(#yaklasan-odeme-list) .tbl-wrap { overflow-x: auto; overscroll-beh
 }
 
 /* Yaklaşan ödemeler: beyaz kart, kenar çizgisi nötr; gecikme yalnız küçük rozette */
-html body:has(#yaklasan-odeme-list) .admin-payment-item { background: #ffffff; border-color: #e7e4e0; border-left: 3px solid #d4d0cb; }
-html body:has(#yaklasan-odeme-list) .admin-payment-item.gecikmis { background: #ffffff; border-color: #e7e4e0; border-left-color: #b42318; }
-html body:has(#yaklasan-odeme-list) .admin-payment-item:is(.bugun, .yarin) { background: #ffffff; border-color: #e7e4e0; border-left-color: #d4891c; }
+html body:has(#yaklasan-odeme-list) .admin-payment-item { background: #ffffff; border-color: #e5e7eb; border-left: 3px solid #d1d5db; }
+html body:has(#yaklasan-odeme-list) .admin-payment-item.gecikmis { background: #ffffff; border-color: #e5e7eb; border-left-color: #b42318; }
+html body:has(#yaklasan-odeme-list) .admin-payment-item:is(.bugun, .yarin) { background: #ffffff; border-color: #e5e7eb; border-left-color: #d4891c; }
 html body:has(#yaklasan-odeme-list) .admin-payment-badge { font-weight: 600; }
-html body:has(#yaklasan-odeme-list) .admin-payment-title { color: #44403c; }
-html body:has(#yaklasan-odeme-list) .admin-payment-money { color: #1c1917; }
+html body:has(#yaklasan-odeme-list) .admin-payment-title { color: #374151; }
+html body:has(#yaklasan-odeme-list) .admin-payment-money { color: #111827; }
 html body:has(#yaklasan-odeme-list) .admin-payment-item.gecikmis .admin-payment-badge.red { background: #fef3f2; border-color: #f6c9c4; color: #b42318; }
 
 /* Telefon: sayfanın mobil bloğundaki pembe kart zemini ve kalın kırmızı kenar */
 @media (max-width: 768px) {
-  html body:has(#yaklasan-odeme-list) tbody tr:is(.r-geciken, .r-cok_acil, .r-acil, .r-oncelikli, .r-normal) { background: #ffffff !important; border-left: 3px solid #d4d0cb !important; }
-  html body:has(#yaklasan-odeme-list) tbody tr.r-oncelikli { border-left-color: #bdb8b2 !important; }
+  html body:has(#yaklasan-odeme-list) tbody tr:is(.r-geciken, .r-cok_acil, .r-acil, .r-oncelikli, .r-normal) { background: #ffffff !important; border-left: 3px solid #d1d5db !important; }
+  html body:has(#yaklasan-odeme-list) tbody tr.r-oncelikli { border-left-color: #b6bcc6 !important; }
   html body:has(#yaklasan-odeme-list) tbody tr:is(.r-acil, .r-cok_acil) { border-left-color: #d4891c !important; }
   html body:has(#yaklasan-odeme-list) tbody tr.r-geciken { border-left-color: #b42318 !important; }
   html body:has(#yaklasan-odeme-list) tbody tr td:first-child { border-left: 0 !important; }
@@ -205,6 +205,6 @@ html body:has(#yaklasan-odeme-list) td::before { font-family: var(--sa-font) !im
 
 /* Sipariş penceresi: bölüm başlıkları ("1) Çift Bilgisi") sans, küçük büyük-harf etiket; yeşil yok */
 html body:has(#yaklasan-odeme-list) #sip-modal .iki-wa-title {
-  font-size: 11px !important; font-weight: 600 !important; letter-spacing: .06em !important; color: #6b6560 !important; text-transform: uppercase;
+  font-size: 11px !important; font-weight: 600 !important; letter-spacing: .06em !important; color: #5b6472 !important; text-transform: uppercase;
 }
 html body:has(#yaklasan-odeme-list) #sip-modal .iki-wa-btn { font-weight: 600; }

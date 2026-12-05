@@ -97,7 +97,7 @@ function ky_ui_baslat(string $baslik, string $aktif, array $opt = []): void {
 <meta name="theme-color" content="#ffffff">
 <title><?= ky_e($baslik) ?> · KY Home Atölye</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="<?= ky_e(ky_app_url('assets/ui/ortak.css')) ?>">
+<link rel="stylesheet" href="<?= ky_e(ky_app_url('assets/ui/ortak.css')) . '?v=' . (int)@filemtime(__DIR__ . '/../assets/ui/ortak.css') ?>">
 <link rel="stylesheet" href="<?= ky_e(ky_app_url('assets/ui/kabuk.css')) . $v ?>">
 </head>
 <body class="<?= $cerceve ? 'kb-cerceve' : '' ?>">

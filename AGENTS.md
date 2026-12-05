@@ -10,7 +10,7 @@ Güncel durum, migration listesi ve canlı geçiş sırası: **docs/durum.md** (
 - Canlıya (burakturel.com) yükleme, canlı veritabanı değişikliği, veri silme ve ikas'a yazma: Ahmet'in açık onayı. ikas yalnız OKUNUR.
 - Canli sunucuya yukleme ve GitHub push yalnizca Ahmet'in acik onayiyla; canlida dosya silen hicbir komut kullanilmaz; once yedek alinir.
 - Her değişiklikten sonra: değişen PHP'lerde `php -l`, ilgili sayfalar 200, telefon (390 px) ve masaüstünde görsel kontrol.
-- Tasarım dili `icerik/assets/ui/` + **docs/tasarim-sistemi.md** (taş grisi zemin, tek vurgu mürdüm #6b2d4c, hap düğmeler; kırmızı YALNIZ gecikmiş işte ve küçük — satır/kart boyanmaz; Ahmet "her şey kırmızı/uyarı gibi" dedi). Eski modül sayfaları `assets/ui/eski-uyum.css` ile aynı görünüme getirilir. Monitör: koyu, liste (sütun değil).
+- Tasarım dili `icerik/assets/ui/` + **docs/tasarim-sistemi.md** (soğuk açık gri zemin, tek vurgu lacivert #1e3a8a, hap düğmeler; kırmızı YALNIZ gecikmiş işte ve küçük — satır/kart boyanmaz; Ahmet "her şey kırmızı/uyarı gibi" dedi). Eski modül sayfaları `assets/ui/eski-uyum.css` ile aynı görünüme getirilir. Monitör: koyu, liste (sütun değil).
 - Personel ekranında fiyat, müşteri telefonu/adresi gösterilmez. Tüm kalıcı veri sunucuda (tarayıcı localStorage'a kalıcı veri yazılmaz).
 - Yerelde AVG HTTPS taraması var: ikas için config'te `IKAS_CA_FILE` (C:\laragon\etc\ssl\cacert-yerel.pem); CLI'da `php -d curl.cainfo=...`.
 

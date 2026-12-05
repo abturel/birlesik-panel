@@ -1,31 +1,31 @@
-/* KY Home Atölye · ortak tasarım dili — renk sistemi v2 (04.12.2026)
+/* KY Home Atölye · ortak tasarım dili — renk sistemi v3: lacivert (05.12.2026, Ahmet'in kararı)
    Tek kaynak: renk, yazı, boşluk, köşe, bileşen. Sistem fontu, bağımlılık yok.
    Kurallar: docs/tasarim-sistemi.md. Sayfa CSS'lerinde sabit renk YAZMA, buradaki değişkeni kullan. */
 
 :root {
-  /* Marka: mürdüm — bordo-gülün olgun, az doygun, morumsu tonu (kırmızı/uyarıdan ayrışır). TEK vurgu. */
-  --marka: #6b2d4c;          /* beyazda 10:1 */
-  --marka-koyu: #55233c;     /* hover / basılı */
-  --marka-50: #f5eef1;       /* seçili menü zemini (çok soluk) */
-  --marka-100: #eadde3;
-  --marka-200: #d6bfca;      /* seçili kenarlık */
+  /* Marka: lacivert. TEK vurgu; kırmızı/uyarı ailesinden tamamen ayrı. */
+  --marka: #1e3a8a;          /* beyazda 10.4:1 */
+  --marka-koyu: #172e6e;     /* hover / basılı */
+  --marka-50: #eef2ff;       /* seçili zemin (menü, çip) */
+  --marka-100: #dfe6fb;
+  --marka-200: #c7d2fe;      /* seçili kenarlık */
 
-  /* Nötr: sıcak taş grisi (krem değil) */
-  --zemin: #f7f6f4;          /* sayfa zemini */
-  --zemin-2: #f1efec;        /* hover, sekme/çip zemini */
-  --zemin-3: #e9e6e2;        /* basılı, ilerleme izi */
+  /* Nötr: soğuk açık gri */
+  --zemin: #f6f7f9;          /* sayfa zemini */
+  --zemin-2: #eef0f3;        /* hover, sekme/çip zemini */
+  --zemin-3: #e2e5ea;        /* basılı, ilerleme izi */
   --yuzey: #ffffff;          /* kart, tablo, giriş alanı */
-  --cizgi: #e7e4e0;
-  --cizgi-2: #d4d0cb;        /* giriş / düğme kenarı */
-  --yazi: #1c1917;           /* 16:1 */
-  --yazi-2: #44403c;         /* 10:1 */
-  --soluk: #6b6560;          /* zeminde 5.3:1, beyazda 5.7:1 */
+  --cizgi: #e5e7eb;
+  --cizgi-2: #d1d5db;        /* giriş / düğme kenarı */
+  --yazi: #111827;           /* 16.5:1 */
+  --yazi-2: #374151;         /* 9.6:1 */
+  --soluk: #5b6472;          /* zeminde 5.6:1, beyazda 6.0:1 */
 
   /* Anlam (aciliyet). Yalnız ince sol kenar, küçük rozet, metin. Satır / kart arka planı BOYANMAZ. */
   --gec: #b42318;   --gec-50: #fef3f2;   --gec-200: #f6c9c4;   /* GECİKTİ — kırmızı yalnız bu */
   --bugun: #8a4b08; --bugun-50: #fdf5e6; --bugun-200: #f0d6a8; /* bugün / ≤ 2 gün: amber (metin) */
   --bugun-cizgi: #d4891c;                                       /* amber sol kenar (yalnız çizgi) */
-  --yarin: #475467; --yarin-50: #f1f3f6; --yarin-200: #d5dbe3; /* bu hafta / bilgi: mavi-gri */
+  --yarin: #155e75; --yarin-50: #eaf5f7; --yarin-200: #bcdde3; /* bu hafta / bilgi: petrol (laciverte karışmaz) */
   --tamam: #1e6b45; --tamam-50: #ebf5ef; --tamam-200: #bfdccb; /* bitti / hazır */
 
   /* Yazı */
@@ -38,10 +38,12 @@
 
   /* Köşe, gölge (nötr ve hafif; renkli gölge yok) */
   --k-sm: 10px; --k: 14px; --k-lg: 20px; --hap: 999px;
-  --golge: 0 1px 2px rgba(28, 25, 23, .04), 0 4px 14px rgba(28, 25, 23, .04);
-  --golge-marka: 0 1px 2px rgba(28, 25, 23, .14);
-  --perde: rgba(28, 25, 23, .45);   /* dialog arka planı */
-  --odak: 0 0 0 3px rgba(107, 45, 76, .25);
+  --golge: 0 1px 2px rgba(17, 24, 39, .05), 0 4px 12px rgba(17, 24, 39, .04);
+  --golge-ust: 0 4px 10px rgba(17, 24, 39, .06), 0 16px 40px rgba(17, 24, 39, .14);   /* pencere, yapışkan çubuk */
+  --golge-marka: 0 1px 2px rgba(17, 24, 39, .16);
+  --perde: rgba(17, 24, 39, .5);   /* dialog arka planı */
+  --odak: 0 0 0 3px rgba(30, 58, 138, .32);   /* odak halkası: lacivert yarı saydam */
+  --odak-renk: #1e3a8a;
   --gecis: 160ms cubic-bezier(.2, .7, .3, 1);
 }
 
@@ -56,7 +58,10 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--font-baslik); letter-spacing: -.0
 p { margin: 0; }
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; }
-:focus-visible { outline: none; box-shadow: var(--odak); }
+:focus-visible { outline: 2px solid var(--odak-renk); outline-offset: 2px; }
+dialog:focus-visible, [tabindex="-1"]:focus-visible { outline: none; }
+::selection { background: var(--marka-200); color: var(--yazi); }
+input[type=checkbox], input[type=radio], input[type=range], progress { accent-color: var(--marka); }
 
 .i { width: 20px; height: 20px; flex: 0 0 auto; }
 .i-sm { width: 16px; height: 16px; }
@@ -69,15 +74,19 @@ button { font: inherit; color: inherit; }
   min-height: 44px; padding: 0 var(--b5); border-radius: var(--hap);
   border: 1px solid var(--cizgi-2); background: var(--yuzey); color: var(--yazi);
   font-weight: 600; font-size: var(--fs); white-space: nowrap; cursor: pointer;
-  transition: background var(--gecis), border-color var(--gecis), transform var(--gecis);
+  box-shadow: 0 1px 1px rgba(17, 24, 39, .04);
+  transition: background var(--gecis), border-color var(--gecis), color var(--gecis), transform var(--gecis);
 }
-.dg:hover { border-color: var(--cizgi-2); background: var(--zemin-2); color: var(--yazi); }
+.dg:hover { border-color: #b6bcc6; background: var(--zemin); color: var(--yazi); }
 .dg:active { transform: scale(.98); }
 .dg--ana { background: var(--marka); border-color: var(--marka); color: #fff; box-shadow: var(--golge-marka); }
 .dg--ana:hover { background: var(--marka-koyu); border-color: var(--marka-koyu); color: #fff; }
-.dg--yumusak { background: var(--zemin-2); border-color: transparent; color: var(--yazi); }
+.dg--ana:active { background: var(--marka-koyu); }
+.dg--yumusak { background: var(--zemin-2); border-color: transparent; color: var(--yazi); box-shadow: none; }
 .dg--yumusak:hover { background: var(--zemin-3); border-color: transparent; }
-.dg--sade { border-color: transparent; background: transparent; }
+.dg--sade { border-color: transparent; background: transparent; box-shadow: none; color: var(--yazi-2); }
+.dg--sade:hover { border-color: transparent; background: var(--zemin-2); color: var(--yazi); }
+.dg:disabled, .dg[aria-disabled=true] { background: var(--zemin-3); border-color: var(--zemin-3); color: var(--soluk); box-shadow: none; cursor: not-allowed; transform: none; }
 .dg--buyuk { min-height: 52px; padding: 0 var(--b6); font-size: var(--fs-md); }
 .dg--ikon { width: 44px; padding: 0; }
 .dg--kucuk { min-height: 36px; padding: 0 var(--b4); font-size: var(--fs-sm); }
@@ -87,13 +96,14 @@ button { font: inherit; color: inherit; }
   display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px;
   border-radius: var(--hap); background: var(--zemin-2); color: var(--yazi-2);
   font-size: var(--fs-xs); font-weight: 600; white-space: nowrap;
+  box-shadow: inset 0 0 0 1px var(--cizgi);
 }
 .cip .i { width: 14px; height: 14px; }
 .cip--gec { background: var(--gec-50); color: var(--gec); box-shadow: inset 0 0 0 1px var(--gec-200); }
-.cip--bugun { background: var(--bugun-50); color: var(--bugun); }
-.cip--yarin { background: var(--yarin-50); color: var(--yarin); }
-.cip--tamam { background: var(--tamam-50); color: var(--tamam); }
-.cip--marka { background: var(--marka-50); color: var(--marka); }
+.cip--bugun { background: var(--bugun-50); color: var(--bugun); box-shadow: inset 0 0 0 1px var(--bugun-200); }
+.cip--yarin { background: var(--yarin-50); color: var(--yarin); box-shadow: inset 0 0 0 1px var(--yarin-200); }
+.cip--tamam { background: var(--tamam-50); color: var(--tamam); box-shadow: inset 0 0 0 1px var(--tamam-200); }
+.cip--marka { background: var(--marka-50); color: var(--marka); box-shadow: inset 0 0 0 1px var(--marka-200); }
 
 /* Folyo rengi noktası (ürün rengi — sistem rengi değil) */
 .folyo { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--yazi-2); }
@@ -123,6 +133,9 @@ button { font: inherit; color: inherit; }
 }
 .alan input { border: 0; outline: 0; background: transparent; font: inherit; color: var(--yazi); flex: 1; min-width: 0; }
 .alan:focus-within { border-color: var(--marka); box-shadow: var(--odak); }
+/* Yazı alanlarında odak: lacivert kenar + yumuşak halka (çizgi yerine) */
+:is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select, textarea):focus-visible { outline: none; border-color: var(--marka); box-shadow: var(--odak); }
+.alan input:focus-visible { box-shadow: none; }
 .kbd { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--cizgi-2); color: var(--soluk); }
 
 /* ---------- Bölüm başlığı ---------- */
@@ -157,5 +170,5 @@ button { font: inherit; color: inherit; }
 .is-serit { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 6px 0 0; padding: 0; }
 .is-serit-a { font-size: 11.5px; font-weight: 600; line-height: 1; padding: 4px 9px; border-radius: var(--hap); white-space: nowrap; border: 1px solid var(--cizgi); color: var(--soluk); background: var(--yuzey); }
 .is-serit-a--tamam { background: var(--tamam-50); border-color: var(--tamam-200); color: var(--tamam); }
-.is-serit-a--sirada { background: var(--marka-50); border-color: var(--marka-200); color: var(--marka); font-weight: 800; }
+.is-serit-a--sirada { background: var(--marka-50); border-color: var(--marka-200); color: var(--marka); font-weight: 700; }
 .is-serit-a + .is-serit-a::before { content: "›"; margin-right: 6px; color: var(--cizgi-2); font-weight: 400; }

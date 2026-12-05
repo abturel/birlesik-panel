@@ -12,7 +12,7 @@ body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); background: var
 .sekme { display: flex; padding: 4px; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--hap); margin-bottom: 16px; }
 .sekme button { flex: 1; min-height: 44px; border: 0; border-radius: var(--hap); background: transparent; font-weight: 600; font-size: 14px; color: var(--yazi-2); cursor: pointer; }
 .sekme button b { font-weight: 700; margin-left: 2px; }
-.sekme button.on { background: var(--yazi); color: #fff; }
+.sekme button.on { background: var(--marka); border-color: var(--marka); color: #fff; }
 
 .pano[hidden] { display: none; }
 .bas { margin-top: 4px; }

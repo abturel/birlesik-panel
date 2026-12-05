@@ -1,11 +1,11 @@
-/* Koyu ekran tokenları: ortak.css renk sistemi v2'nin koyu karşılığı (nötr taş, mürdüm vurgu, ölçülü anlam renkleri) */
+/* Koyu ekran tokenları: ortak.css renk sistemi v3'ün koyu karşılığı (soğuk koyu gri, açık lacivert vurgu, ölçülü anlam renkleri) */
 :root {
-  --m-zemin: #141312; --m-sutun: #1a1918; --m-kart: #1f1d1b; --m-cizgi: #34312e;
-  --m-yazi: #f5f3f0; --m-soluk: #b9b4ae; /* kartta 8.2:1 */ --m-soluk-2: #8f8a84; /* kartta 4.9:1 */
-  --m-marka: #d6a4bd; --m-marka-zemin: rgba(214, 164, 189, .14);
+  --m-zemin: #111318; --m-sutun: #16181e; --m-kart: #1c1f26; --m-cizgi: #30343d;
+  --m-yazi: #f3f4f6; --m-soluk: #b4b9c2; /* kartta 8.4:1 */ --m-soluk-2: #8a909b; /* kartta 5.1:1 */
+  --m-marka: #a9bdf7; --m-marka-zemin: rgba(120, 150, 240, .18);
   --m-gec: #f28b82; --m-gec-zemin: rgba(242, 139, 130, .14);
   --m-bugun: #e8b04a; --m-bugun-zemin: rgba(232, 176, 74, .13);
-  --m-yarin: #a9b8c9; --m-yarin-zemin: rgba(169, 184, 201, .12);
+  --m-yarin: #7fcad6; --m-yarin-zemin: rgba(127, 202, 214, .13);
   --m-tamam: #6fcf97; --m-tamam-zemin: rgba(111, 207, 151, .16);
 }
 html, body { height: 100%; }

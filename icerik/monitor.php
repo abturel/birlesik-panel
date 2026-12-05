@@ -134,7 +134,7 @@ header('Content-Type: text/html; charset=utf-8');
 <meta name="referrer" content="no-referrer">
 <title>Atölye monitörü · KY Home</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="<?= $app('assets/ui/ortak.css') ?>">
+<link rel="stylesheet" href="<?= $app('assets/ui/ortak.css') . $v('ortak.css') ?>">
 <link rel="stylesheet" href="<?= $app('assets/ui/monitor.css') . $v('monitor.css') ?>">
 </head>
 <body>

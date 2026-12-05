@@ -172,3 +172,21 @@ function folyo_elle_isaret(PDO $pdo, int $sid, bool $basildi): int {
   folyo_siparis_senkron($pdo, $sid);
   return $st->rowCount();
 }
+
+/** Hicbir folyo turune (kalemine) bagli olmayan folyo sablonlari: Urun eslemede "yeni kalem" olarak secilebilir. [{id, title}] */
+function folyo_turu_olmayan_sablonlar(PDO $pdo): array {
+  return $pdo->query('SELECT f.id, f.title FROM folyo_templates f WHERE NOT EXISTS (SELECT 1 FROM folyo_tur t WHERE t.sablon_id = f.id OR t.sablon_tarihsiz_id = f.id) ORDER BY f.title')->fetchAll();
+}
+
+/** Sablondan folyo turu: bu sablona bagli tur varsa onu, yoksa sablon adiyla yeni tur acar (aktif). Donus: tur id; sablon yoksa null. */
+function folyo_sablondan_tur(PDO $pdo, int $sablonId): ?int {
+  $s = $pdo->prepare('SELECT title FROM folyo_templates WHERE id = ?'); $s->execute([$sablonId]); $ad = $s->fetchColumn();
+  if ($ad === false) return null;
+  $t = $pdo->prepare('SELECT id FROM folyo_tur WHERE sablon_id = ? ORDER BY aktif DESC, id LIMIT 1'); $t->execute([$sablonId]);
+  if (($id = $t->fetchColumn()) !== false) { $pdo->prepare('UPDATE folyo_tur SET aktif = 1 WHERE id = ?')->execute([(int)$id]); return (int)$id; }
+  $sira = (int)$pdo->query('SELECT COALESCE(MAX(sira), 0) + 10 FROM folyo_tur')->fetchColumn();
+  $ad = mb_substr(trim((string)$ad) ?: ('Şablon ' . $sablonId), 0, 70); $var = $pdo->prepare('SELECT 1 FROM folyo_tur WHERE ad = ?');
+  for ($i = 1, $aday = $ad; $var->execute([$aday]) && $var->fetchColumn(); $i++) $aday = $ad . ' (' . ($i + 1) . ')'; // ad benzersiz
+  $pdo->prepare('INSERT INTO folyo_tur (ad, sablon_id, sira) VALUES (?,?,?)')->execute([$aday, $sablonId, min(999, $sira)]);
+  return (int)$pdo->lastInsertId();
+}

@@ -38,6 +38,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       if ((int)$k->fetchColumn() > 0) throw new RuntimeException('Bu tür kullanılıyor; silmek yerine "Kullanımda" işaretini kaldırın.');
       $pdo->prepare('DELETE FROM folyo_tur WHERE id = ?')->execute([$id]);
       $m = 'Tür silindi.';
+    } elseif ($e === 'sablondan') { // Folyo kesimde yapilmis, kalemi olmayan sablon -> kalem
+      $tid = folyo_sablondan_tur($pdo, (int)($_POST['sablon'] ?? 0));
+      if ($tid === null) throw new RuntimeException('Şablon bulunamadı.');
+      $m = 'Şablon kalem olarak eklendi; Ürün eşlemede seçilebilir.';
     } elseif ($e === 'kapasite') {
       $n = (int)($_POST['kapasite'] ?? 0);
       if ($n < 1 || $n > 500) throw new RuntimeException('Kapasite 1–500 olmalı.');
@@ -51,6 +55,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
 $turler = folyo_turler($pdo, false);
 $sablonlar = $pdo->query('SELECT id, title FROM folyo_templates ORDER BY title')->fetchAll();
+$yeniSablon = folyo_turu_olmayan_sablonlar($pdo);
 $kap = ikas_etiket_kapasite();
 $app = static fn(string $p) => ky_e(ky_app_url($p));
 $secenek = static function (array $sablonlar, ?int $sec, string $bos) {
@@ -58,7 +63,7 @@ $secenek = static function (array $sablonlar, ?int $sec, string $bos) {
   foreach ($sablonlar as $s) $h .= '<option value="' . (int)$s['id'] . '"' . ((int)$sec === (int)$s['id'] ? ' selected' : '') . '>' . ky_e($s['title']) . '</option>';
   return $h;
 };
-ky_ui_baslat('Folyo türleri', 'urun', ['alt_aktif' => 'ikas-urun']);
+ky_ui_baslat('Folyo türleri', 'etiket', ['alt_aktif' => 'folyo-turler']);
 ?>
   <link rel="stylesheet" href="<?= $app('assets/ui/ikas-urunler.css') . '?v=' . (int)@filemtime(__DIR__ . '/assets/ui/ikas-urunler.css') ?>">
   <header class="ust"><div><h1>Folyo türleri</h1><p>Ürün eşlemede seçilen folyo kalemleri ve hangi folyo şablonuyla kesileceği.</p></div><span class="bosluk"></span><a class="dg" href="<?= $app('ikas-urunler.php') ?>">Ürün eşleme</a></header>
@@ -90,6 +95,20 @@ ky_ui_baslat('Folyo türleri', 'urun', ['alt_aktif' => 'ikas-urun']);
       <div><button class="dg dg--ana dg--kucuk" type="submit">Ekle</button></div>
     </form>
   </section>
+<?php if ($yeniSablon): ?>
+
+  <section class="iku-kutu">
+    <h2>Kalemi olmayan şablonlar</h2>
+    <p class="iku-not">Folyo kesimde yapılmış ama henüz kalem (tür) olarak eklenmemiş şablonlar. Ekleyince Ürün eşlemede ve sipariş penceresinde seçilebilir; adını yukarıdan değiştirebilirsiniz. (Ürün eşlemede doğrudan seçince de kendiliğinden eklenir.)</p>
+<?php foreach ($yeniSablon as $ys): ?>
+    <form method="post" class="iku-tur">
+      <?= csrf_field() ?><input type="hidden" name="eylem" value="sablondan"><input type="hidden" name="sablon" value="<?= (int)$ys['id'] ?>">
+      <div><b><?= ky_e($ys['title']) ?></b></div>
+      <div><button class="dg dg--yumusak dg--kucuk" type="submit">Kalem olarak ekle</button></div>
+    </form>
+<?php endforeach; ?>
+  </section>
+<?php endif; ?>
 
   <section class="iku-kutu">
     <h2>Etiket sayfası</h2>

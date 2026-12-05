@@ -49,6 +49,7 @@ function ky_ui_menu(): array {
     ['id' => 'siparisler', 'ad' => 'Siparişler', 'ikon' => 'siparis', 'href' => ky_app_url('siparisler.php'), 'say' => 'geciken'],
     ['id' => 'etiket', 'ad' => 'Etiket & Üretim', 'ikon' => 'etiket', 'href' => $ac('etiket'), 'say' => 'etiket', 'alt' => [
       ['k' => 'folyo-kesim', 'ad' => 'Folyo kesim'],
+      ['k' => 'folyo-turler', 'ad' => 'Folyo türleri', 'href' => ky_app_url('folyo-turler.php')],
       ['k' => 'etiket-studyo', 'ad' => 'Etiket stüdyosu'],
       ['k' => 'uretim-otomasyonu', 'ad' => 'Üretim otomasyonu', 'not' => 'geliştirilecek'],
     ]],

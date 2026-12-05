@@ -45,6 +45,11 @@ function iku_form_oku(PDO $pdo): array {
     $tid = (int)$tid; $tur->execute([$tid]); if (!$tur->fetchColumn()) continue;
     $folyo[$tid] = max(1, min(20, (int)($_POST['folyo_adet'][$tid] ?? 1)));
   }
+  // Henuz kalemi olmayan folyo sablonu secildiyse: sablon adiyla folyo turu acilir (Folyo turleri ekraninda duzenlenir)
+  foreach ((array)($_POST['folyo_sablon'] ?? []) as $sid => $_) {
+    $tid = folyo_sablondan_tur($pdo, (int)$sid); if ($tid === null) continue;
+    $folyo[$tid] = max(1, min(20, (int)($_POST['folyo_sablon_adet'][$sid] ?? 1)));
+  }
   return [array_slice($parca, 0, 15), $cik, $folyo];
 }
 
@@ -149,6 +154,7 @@ $urunler = array_slice($liste, ($sayfa - 1) * IKU_SAYFA, IKU_SAYFA);
 $tumIdler = array_map(static fn($u) => (string)$u['id'], $liste);
 $eslendiMap = []; foreach ($liste as $u) if ($u['esleme_tarihi'] !== null) $eslendiMap[(string)$u['id']] = 1;
 $turler = folyo_turler($pdo);
+$yeniSablon = folyo_turu_olmayan_sablonlar($pdo); // Folyo kesimde yapilip henuz kalemi olmayan sablonlar
 $folyoMap = [];
 foreach ($pdo->query('SELECT urun_id, tur_id, adet FROM ikas_urun_folyo')->fetchAll() as $r) $folyoMap[$r['urun_id']][(int)$r['tur_id']] = (int)$r['adet'];
 $parcaSecenek = [];
@@ -251,6 +257,15 @@ foreach ($gSira as $x):
           <label class="iku-adet">Adet <input type="number" name="folyo_adet[<?= $tid ?>]" min="1" max="20" value="1" inputmode="numeric"></label>
         </div>
 <?php endforeach; ?>
+<?php if ($yeniSablon): ?>
+        <p class="iku-ipucu">Folyo kesimdeki yeni şablonlar (seçince kalem olarak eklenir):</p>
+<?php endif; ?>
+<?php foreach ($yeniSablon as $ys): $ysid = (int)$ys['id']; ?>
+        <div class="iku-folyo iku-folyo--yeni">
+          <label class="iku-chip"><input type="checkbox" name="folyo_sablon[<?= $ysid ?>]" value="1"><span><?= ky_e($ys['title']) ?></span></label>
+          <label class="iku-adet">Adet <input type="number" name="folyo_sablon_adet[<?= $ysid ?>]" min="1" max="20" value="1" inputmode="numeric"></label>
+        </div>
+<?php endforeach; ?>
       </fieldset>
       <fieldset class="iku-alan" data-uretim>
         <legend>Çikolata adedi</legend>
@@ -318,6 +333,15 @@ foreach ($gSira as $x):
               <label class="iku-chip"><input type="checkbox" name="folyo[<?= $tid ?>]" value="1"<?= $secili ? ' checked' : '' ?>><span><?= ky_e($t['ad']) ?></span></label>
               <label class="iku-adet">Adet <input type="number" name="folyo_adet[<?= $tid ?>]" min="1" max="20" value="<?= $secili ? (int)$folyoMap[$uid][$tid] : 1 ?>" inputmode="numeric"></label>
 <?php if (!$t['sablon_id']): ?><small class="iku-uyari">Şablon seçilmemiş</small><?php endif; ?>
+            </div>
+<?php endforeach; ?>
+<?php if ($yeniSablon): ?>
+            <p class="iku-ipucu">Folyo kesimdeki yeni şablonlar (seçince kalem olarak eklenir):</p>
+<?php endif; ?>
+<?php foreach ($yeniSablon as $ys): $ysid = (int)$ys['id']; ?>
+            <div class="iku-folyo iku-folyo--yeni">
+              <label class="iku-chip"><input type="checkbox" name="folyo_sablon[<?= $ysid ?>]" value="1"><span><?= ky_e($ys['title']) ?></span></label>
+              <label class="iku-adet">Adet <input type="number" name="folyo_sablon_adet[<?= $ysid ?>]" min="1" max="20" value="1" inputmode="numeric"></label>
             </div>
 <?php endforeach; ?>
             <p class="iku-ipucu">Varsayılan yazı: çift adı + söz tarihi, renk siparişin konsept rengi. Sipariş ekranından tarihsiz ya da farklı yazı seçilir.</p>

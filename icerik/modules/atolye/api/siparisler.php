@@ -1,6 +1,7 @@
 <?php
 require_once '../config.php';
 require_once __DIR__ . '/../../../app/siparis_kural.php'; // etkinlik tarihi ayristirma (tek kaynak)
+require_once __DIR__ . '/../../../app/urun_secim.php';   // elle sipariste ikas urunu: parca, folyo, kategori urunden
 girisKontrol();
 $m = $_SERVER['REQUEST_METHOD'];
 $i = json_decode(file_get_contents('php://input'), true) ?? [];
@@ -101,6 +102,12 @@ function sablonAsamalariTamamMi($pdo, $urunTipi, $adimlar, $gelenAsamalar = null
         $st->execute([$urunTipi]);
         $json = $st->fetchColumn();
 
+        // Sablonsuz siparis (ikas / urunlu elle): parcalar siparisin kendi adimlari. Yumusak sablon eslesmesine
+        // dusmesin ("Buket + Cikolata" -> "Buket" sablonu gibi yanlis eslesme olmasin).
+        if (!$json && is_array($adimlar) && count($adimlar) > 0) {
+            return !in_array(false, array_map(static fn($v) => !empty($v), $adimlar), true);
+        }
+
         // Birebir ürün tipi bulunamazsa yumuşak eşleşme dene.
         if (!$json && $urunTipi) {
             $st = $pdo->prepare("SELECT asamalar FROM urun_sablonlari WHERE aktif=1 AND (urun_tipi LIKE ? OR ? LIKE CONCAT('%', urun_tipi, '%')) ORDER BY sira, id LIMIT 1");
@@ -136,13 +143,23 @@ function sablonAsamalariTamamMi($pdo, $urunTipi, $adimlar, $gelenAsamalar = null
     return true;
 }
 
+/** Urunu siparise uygular; hata siparisi geri almaz, yanitta bildirilir. */
+function kyUrunUygulaGuvenli(PDO $pdo, int $sid, string $urunId, ?array $secili, bool $folyo): array {
+    try { return ky_urun_siparise_uygula($pdo, $sid, $urunId, $secili, $folyo); }
+    catch (Throwable $e) { error_log('urun uygula #' . $sid . ': ' . $e->getMessage()); return ['hata' => 'Ürün siparişe uygulanamadı; parçaları ve folyoları kontrol edin.']; }
+}
+
 function sipFetch($pdo, $where, $params = []) {
     $sql = "SELECT s.*, d.ad as durum_ad, d.renk as durum_renk, d.ikon as durum_ikon,
-            d.listeden_dus, u.ad_soyad as atanan_ad, ik.ad as kategori_ad
+            d.listeden_dus, u.ad_soyad as atanan_ad, ik.ad as kategori_ad,
+            iu.ad as ikas_urun_ad,
+            (SELECT x.urun_ad FROM ikas_siparis_satir x WHERE x.siparis_id = s.id ORDER BY x.id LIMIT 1) as ikas_kaynak_urun,
+            " . KY_PARCA_EKSIK_SQL . " as parca_eksik
             FROM siparisler s
             LEFT JOIN durumlar d ON s.durum_id = d.id
             LEFT JOIN kullanicilar u ON s.atanan_kullanici_id = u.id
             LEFT JOIN ikas_kategori ik ON ik.id = s.kategori_id
+            LEFT JOIN ikas_urun iu ON iu.id = s.ikas_urun_id
             WHERE $where
             ORDER BY
               CASE s.oncelik WHEN 'cok_acil' THEN 1 WHEN 'acil' THEN 2 WHEN 'oncelikli' THEN 3 ELSE 4 END,
@@ -225,6 +242,12 @@ switch ($m) {
         $i['detaylar'] = ky_detay_standardize($i['detaylar'] ?? '');
         if (isset($i['alici_adi'])) $i['alici_adi'] = ky_ad_title_case($i['alici_adi']);
 
+        $urunId = trim((string)($i['ikas_urun_id'] ?? ''));
+        if ($urunId !== '') {
+            $ub = ky_urun_bilgi($pdo, $urunId);
+            if (!$ub) jsonCevap(['hata' => 'Seçilen ikas ürünü katalogda yok'], 400);
+            $ut = $ub['urun_tipi']; // urun tipi secilmez: urunden
+        }
         if (!$sn || !$ma || !$ut) jsonCevap(['hata' => 'Zorunlu alanlar eksik'], 400);
 
         $adimlar = json_encode($i['adimlar'] ?? [], JSON_UNESCAPED_UNICODE);
@@ -272,9 +295,10 @@ switch ($m) {
                 ]);
 
             $nid = $pdo->lastInsertId();
+            $urunSonuc = $urunId !== '' ? kyUrunUygulaGuvenli($pdo, (int)$nid, $urunId, isset($i['adimlar']) && is_array($i['adimlar']) ? array_keys($i['adimlar']) : null, true) : null;
             logKaydet($pdo, 'siparis_eklendi', $nid, "Yeni sipariş: $sn - $ma");
             bildirimsGonder($pdo, 'yeni', "Yeni sipariş eklendi: $sn — $ma", $nid, $sn);
-            jsonCevap(['basarili' => true, 'id' => $nid]);
+            jsonCevap(['basarili' => true, 'id' => $nid] + ($urunSonuc ? ['urun' => $urunSonuc] : []));
         } catch (PDOException $e) {
             jsonCevap(['hata' => 'Bu sipariş numarası zaten mevcut'], 409);
         }
@@ -509,6 +533,10 @@ switch ($m) {
         if (array_key_exists('etkinlik_tarihi', $i)) $i['etkinlik_tarihi'] = ky_tarih_gecerli($i['etkinlik_tarihi']);
         elseif (array_key_exists('detaylar', $i) && ($t = ky_etkinlik_tarihi_detaydan($i['detaylar'])) !== null) $i['etkinlik_tarihi'] = $t;
 
+        $yeniUrun = trim((string)($i['ikas_urun_id'] ?? ''));
+        if ($yeniUrun !== '' || ($eski && !empty($eski['ikas_urun_id']))) unset($i['urun_tipi']); // urunlu sipariste urun tipi urunden gelir
+        if ($yeniUrun !== '' && !ky_urun_bilgi($pdo, $yeniUrun)) jsonCevap(['hata' => 'Seçilen ikas ürünü katalogda yok'], 400);
+
         $g = [];
         $p = [];
         $izlenecek = ['musteri_adi','urun_tipi','detaylar','notlar','uyari_notu','oncelik','durum_id','atanan_kullanici_id','alici_adi','telefon','adres','whatsapp_raw','web_siparis_no','metal_renk','etiket_sablon_id','kargo_akis','etkinlik_tarihi'];
@@ -539,6 +567,18 @@ switch ($m) {
 
         $p[] = $id;
         $pdo->prepare("UPDATE siparisler SET " . implode(',', $g) . " WHERE id=?")->execute($p);
+
+        $urunSonuc = null;
+        if ($yeniUrun !== '' && $eski && (string)($eski['ikas_urun_id'] ?? '') !== $yeniUrun) {
+            $fv = $pdo->prepare('SELECT COUNT(*) FROM siparis_folyo WHERE siparis_id = ?'); $fv->execute([$id]);
+            // folyo: siparisin hic kalemi yoksa yeni urunun kalemleri gelir; varsa dokunulmaz (elle eklenip cikarilir)
+            $urunSonuc = kyUrunUygulaGuvenli($pdo, $id, $yeniUrun, isset($i['adimlar_duzenle']) && is_array($i['adimlar_duzenle']) ? array_keys($i['adimlar_duzenle']) : null, !(int)$fv->fetchColumn());
+            $ua = $pdo->prepare('SELECT ad FROM ikas_urun WHERE id = ?');
+            $ua->execute([(string)($eski['ikas_urun_id'] ?? '')]); $eskiAd = (string)$ua->fetchColumn();
+            $ua->execute([$yeniUrun]); $yeniAd = (string)$ua->fetchColumn();
+            $pdo->prepare("INSERT INTO siparis_gecmis(siparis_id,kullanici_id,kullanici_adi,degisen_alan,eski_deger,yeni_deger) VALUES(?,?,?,?,?,?)")
+                ->execute([$id, $uid, $kadi, 'ikas_urun', $eskiAd !== '' ? $eskiAd : (string)($eski['urun_tipi'] ?? ''), $yeniAd]);
+        }
 
         if (isset($i['notlar']) && $eski && $eski['notlar'] !== $i['notlar']) {
             bildirimsGonder($pdo, 'not', "Not güncellendi: " . ($eski['siparis_no'] ?? '') . " (" . $kadi . ")", $id, $eski['siparis_no'] ?? '');
@@ -579,7 +619,7 @@ switch ($m) {
             } catch(Exception $ign) {}
         }
 
-        jsonCevap(['basarili' => true]);
+        jsonCevap(['basarili' => true] + ($urunSonuc ? ['urun' => $urunSonuc] : []));
         break;
 
     case 'DELETE':

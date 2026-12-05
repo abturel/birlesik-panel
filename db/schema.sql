@@ -867,6 +867,7 @@ CREATE TABLE IF NOT EXISTS `siparisler` (
   `etiket_sayfa` int DEFAULT NULL,
   `etiket_sayfa_elle` tinyint(1) NOT NULL DEFAULT '0',
   `kategori_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `ikas_urun_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `siparis_no` (`siparis_no`),
   KEY `durum_id` (`durum_id`),

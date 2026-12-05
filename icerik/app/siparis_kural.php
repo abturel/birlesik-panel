@@ -153,3 +153,12 @@ function ky_detay_standardize($detay) {
     $cift = ky_cift_isim_standardize($kalan);
     return trim($cift . ($tarih ? ' ' . $tarih : ''));
 }
+
+/**
+ * "Parca eslenmemis" (SQL ifadesi, siparis tablosu takma adi s): ikas urunlu siparis (ikas'tan gelen ya da elle ikas urunu secilen)
+ * uretim gerektiriyor ama hic parcasi yok. Eski (sablonlu / ikas oncesi) siparislere dokunmaz.
+ */
+const KY_PARCA_EKSIK_SQL = "((s.ikas_urun_id IS NOT NULL OR EXISTS(SELECT 1 FROM ikas_siparis_satir px WHERE px.siparis_id = s.id))
+  AND (s.adimlar IS NULL OR TRIM(s.adimlar) IN ('', '{}', '[]', 'null'))
+  AND NOT EXISTS(SELECT 1 FROM urun_sablonlari pus WHERE pus.urun_tipi = s.urun_tipi)
+  AND NOT EXISTS(SELECT 1 FROM ikas_urun piu WHERE piu.id = s.ikas_urun_id AND piu.esleme_tarihi IS NOT NULL AND piu.uretim_gerekmez = 1))";

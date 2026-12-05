@@ -107,6 +107,7 @@
 /* ---- Folyo & etiket penceresi ---- */
 .sp-mini { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: var(--hap); background: var(--zemin-2); color: var(--yazi-2); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
 .sp-mini--tamam { background: var(--tamam-50); color: var(--tamam); }
+.sp-mini--isaret { background: transparent; border: 1px dashed var(--cizgi-2); font-weight: 600; } /* eksik esleme isareti: kirmizi degil (kirmizi yalniz gecikme) */
 .fy { border: 0; border-radius: var(--k-lg); padding: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); background: var(--yuzey); color: var(--yazi); }
 .fy::backdrop { background: var(--perde); }
 .fy-ic { padding: var(--b4); display: flex; flex-direction: column; gap: var(--b4); overflow: auto; max-height: calc(100dvh - 24px); }

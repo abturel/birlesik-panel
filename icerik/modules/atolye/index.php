@@ -1285,6 +1285,27 @@ body.ky-pay-hidden .ky-top-open-pay{
 .btn-etiket:hover{background:#6d28d9;border-color:#5b21b6}
 .btn-etiket.ak{display:inline-flex}
 
+/* Urun secimi (ikas katalogu) + siparis folyolari */
+#sm-urun-ara-kutu{position:relative}
+.sm-urun-sonuc{margin-top:6px;max-height:260px;overflow:auto;border:1.5px solid var(--b2);border-radius:8px;background:var(--s1)}
+.sm-urun-satir{display:flex;gap:10px;align-items:center;width:100%;padding:7px 10px;border:0;border-bottom:1px solid var(--b1);background:none;text-align:left;cursor:pointer;color:var(--t1);font:inherit}
+.sm-urun-satir:hover,.sm-urun-satir:focus{background:var(--s2)}
+.sm-urun-satir img,.sm-urun-gorselsiz{width:38px;height:38px;border-radius:6px;object-fit:cover;flex:none;background:var(--s3)}
+.sm-urun-satir b{display:block;font-size:13px;font-weight:600}.sm-urun-satir small{display:block;font-size:11px;color:var(--t3)}
+.sm-urun-bos{padding:10px;font-size:12px;color:var(--t3)}
+.sm-urun-kart{display:flex;gap:12px;align-items:flex-start;padding:10px;border:1.5px solid var(--b2);border-radius:8px;background:var(--s2)}
+.sm-urun-kart img{width:56px;height:56px;border-radius:8px;object-fit:cover;flex:none}
+.sm-urun-bilgi{flex:1;min-width:0}.sm-urun-bilgi b{display:block;font-size:13px}.sm-urun-bilgi small{display:block;font-size:11.5px;color:var(--t2);margin-top:2px}
+.sm-urun-not{font-size:11px;color:var(--t3);max-width:140px}
+.sm-urun-degistir{flex:none;border:1.5px solid var(--b2);background:var(--s1);color:var(--t1);border-radius:999px;padding:5px 12px;font-size:12px;cursor:pointer}
+.sm-urun-degistir:hover{border-color:var(--acc)}
+#sm-urun-eski{display:flex;gap:8px;align-items:center}#sm-urun-eski[hidden]{display:none}
+.sm-isaretler{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.sm-isaret{display:inline-block;font-size:10.5px;font-weight:600;color:var(--t2);background:var(--s1);border:1px dashed var(--b3);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.sm-folyo-satir{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--b1);font-size:12.5px}
+.sm-folyo-satir small{display:block;font-size:11px;color:var(--t3)}
+.sm-folyo-ekle{display:flex;gap:6px;align-items:center;margin-top:8px}.sm-folyo-ekle .fi{width:70px}
+@media(max-width:600px){.sm-urun-kart{flex-wrap:wrap}.sm-folyo-ekle{flex-wrap:wrap}}
 </style>
 
 <style>
@@ -2507,7 +2528,13 @@ body.ky-pay-hidden .ky-top-open-pay{
     <div class="fgrid">
       <div class="fg"><label class="fl">Sipariş No</label><input class="fi" id="sm-no" placeholder="SIP-001"></div>
       <div class="fg"><label class="fl">Müşteri Adı (opsiyonel)</label><input class="fi" id="sm-musteri" placeholder="Ad Soyad"></div>
-      <div class="fg"><label class="fl">Ürün Tipi</label><select class="fsel" id="sm-urun" onchange="smUrunDegis()"></select></div>
+      <div class="fg full" id="sm-urun-alani">
+        <label class="fl" id="sm-urun-etiket">Ürün (ikas kataloğu)</label>
+        <input type="hidden" id="sm-ikas-urun">
+        <div id="sm-urun-ara-kutu"><input class="fi" id="sm-urun-ara" placeholder="Ürün adı ya da SKU yaz…" autocomplete="off" oninput="smUrunAra()"><div class="sm-urun-sonuc" id="sm-urun-sonuc" hidden></div></div>
+        <div id="sm-urun-secili" hidden></div>
+        <div id="sm-urun-eski" hidden><select class="fsel" id="sm-urun" onchange="smUrunDegis()"></select><button type="button" class="sm-urun-degistir" onclick="smEskidenUrune()">ikas ürünü seç</button></div>
+      </div>
       <div class="fg"><label class="fl">Öncelik</label><select class="fsel" id="sm-oncelik"><option value="normal">Normal</option><option value="oncelikli">Öncelikli</option><option value="acil">Acil</option><option value="cok_acil">Çok Acil</option></select></div>
       <div class="fg full">
         <label class="fl">⚙️ Konsept Rengi <span style="color:var(--red);font-weight:900">*</span></label>
@@ -2569,7 +2596,9 @@ body.ky-pay-hidden .ky-top-open-pay{
         <div class="sga-list" id="sga-list"></div>
       </div>
     </div>
-    <div id="sm-asamalar-wrap" class="sip-extra-hidden" style="margin-top:12px"><div class="fl" style="margin-bottom:6px">Aşamalar (ürün tipine göre gelir, istersen değiştir)</div><div id="sm-asamalar-list"></div></div>
+    <div id="sm-asamalar-wrap" class="sip-extra-hidden" style="margin-top:12px"><div class="fl" style="margin-bottom:6px">Parçalar / aşamalar (üründen gelir, istersen değiştir)</div><div id="sm-asamalar-list"></div></div>
+    <div id="sm-folyo-wrap" hidden style="margin-top:12px"><div class="fl" style="margin-bottom:6px">Folyolar (yalnız bu sipariş; ürünün eşlemesi değişmez)</div><div class="sm-folyo-liste"></div>
+      <div class="sm-folyo-ekle"><select class="fsel" id="sm-folyo-tur"></select><input class="fi" id="sm-folyo-adet" type="number" min="1" max="100" value="1" aria-label="Adet"><button type="button" class="sm-urun-degistir" onclick="smFolyoIslem('ekle')">Folyo ekle</button></div></div>
     <div class="sip-extra-block sip-extra-hidden" style="margin-top:14px">
       <div class="fl" style="margin-bottom:8px">✂️ Üretim Şablonları <span style="font-weight:400;font-size:10px;color:var(--t3)">(üretim ekranında otomatik seçili gelir)</span></div>
       <div id="sm-uretim-sablonlar" style="display:flex;flex-wrap:wrap;gap:6px;padding:10px;background:var(--s2);border:1.5px solid var(--b2);border-radius:8px;min-height:40px">
@@ -2755,8 +2784,7 @@ function bitmekUzereBilgi(o, steps){
   let realSteps = Array.isArray(steps) ? steps : [];
 
   if(!realSteps.length && typeof sablonlar !== 'undefined'){
-    const sablon = sablonlar.find(s => s.urun_tipi === o.urun_tipi);
-    realSteps = sablon && Array.isArray(sablon.asamalar) ? sablon.asamalar : [];
+    realSteps = kyAsamaListesi(o);
   }
 
   const toplam = realSteps.length;
@@ -4186,7 +4214,7 @@ function updateStats(kaynak){const arr=Array.isArray(kaynak)?kaynak:siparisler;d
 async function durumDegisIste(sipId,durumId){const d=getDurum(durumId);if(d&&d.listeden_dus){dBkl={sipId,durumId};document.getElementById('dconf-modal').style.display='flex';return}const s=siparisler.find(x=>x.id==sipId);if(s){s.durum_id=durumId;renderTbl()}await apiFetch('PUT','api/siparisler.php',{id:sipId,durum_id:parseInt(durumId)})}
 function dconfIptal(){document.getElementById('dconf-modal').style.display='none';dBkl=null;yukle()}
 async function dconfOnayla(){if(!dBkl)return;document.getElementById('dconf-modal').style.display='none';await apiFetch('PUT','api/siparisler.php',{id:dBkl.sipId,durum_id:parseInt(dBkl.durumId)});dBkl=null;yukle()}
-async function adimToggle(sipId,stepId){const sip=siparisler.find(x=>x.id==sipId);const simdiki=!!(sip&&sip.adimlar&&sip.adimlar[stepId]);const yeni=!simdiki;const r=await apiFetch('PUT','api/siparisler.php',{id:sipId,adimlar:{[stepId]:yeni}});if(r.hata){bil(r.hata,'hata');return;}if(sip){if(!sip.adimlar)sip.adimlar={};sip.adimlar[stepId]=yeni;if(!sip.adim_kullanici)sip.adim_kullanici={};sip.adim_kullanici[stepId]=yeni?SESS.kadi:null}renderTbl();setTimeout(yukle,150)}
+async function adimToggle(sipId,stepId){const sip=siparisler.find(x=>x.id==sipId);const simdiki=!!(sip&&sip.adimlar&&sip.adimlar[stepId]);const yeni=!simdiki;const r=await apiFetch('PUT','api/siparisler.php',{id:sipId,adimlar:{[stepId]:yeni},tum_asamalar:sip?kyAsamaListesi(sip).map(a=>a.id):undefined});if(r.hata){bil(r.hata,'hata');return;}if(sip){if(!sip.adimlar)sip.adimlar={};sip.adimlar[stepId]=yeni;if(!sip.adim_kullanici)sip.adim_kullanici={};sip.adim_kullanici[stepId]=yeni?SESS.kadi:null}renderTbl();setTimeout(yukle,150)}
 async function oncelikDegis(id,onc){const s=siparisler.find(x=>x.id==id);if(s)s.oncelik=onc;await apiFetch('PUT','api/siparisler.php',{id,oncelik:onc});yukle()}
 async function atanDegis(id,uid){await apiFetch('PUT','api/siparisler.php',{id,atanan_kullanici_id:uid?parseInt(uid):null})}
 function notDegis(id,val){clearTimeout(misT[id]);misT[id]=setTimeout(()=>apiFetch('PUT','api/siparisler.php',{id,notlar:val}),900);kyNoteAlarmKaldir(id,true,false);const tr=document.querySelector('tr[data-sipid="'+id+'"]');if(tr)tr.classList.remove('ky-note-alert');const alarmBox=tr?tr.querySelector('.ky-note-alert-box'):null;if(alarmBox)alarmBox.remove();const ta=document.querySelector('.not-ta[data-id="'+id+'"]');if(ta)ta.classList.toggle('dolu',!!(val&&val.trim()))}
@@ -4228,7 +4256,7 @@ function gIste(id,sn,ma){gBkl=id;document.getElementById('conf-txt').textContent
 function confIptal(){document.getElementById('conf-modal').style.display='none';gBkl=null}
 async function confOnayla(){if(!gBkl)return;document.getElementById('conf-modal').style.display='none';await apiFetch('PUT','api/siparisler.php',{id:gBkl,gonder_onayli:true});gBkl=null;yukle();bil('✓ Arşive taşındı')}
 
-function renderTbl(){const tbody=document.getElementById('tbody');if(!tbody)return;if(!siparisler.length){tbody.innerHTML='<tr><td colspan="10" class="yukluyor">sipariş bulunamadı</td></tr>';return;}tbody.innerHTML=siparisler.map(o=>{const sablon=getSablon(o.urun_tipi),steps=sablon?sablon.asamalar:[],ad=o.adimlar||{},ak=o.adim_kullanici||{},durum=getDurum(o.durum_id),hasUyari=o.uyari_notu&&o.uyari_notu.trim(),hasNot=o.notlar&&o.notlar.trim(),det=parseDetay(o.detaylar||''),onc=ONCELIK_DATA[o.oncelik]||ONCELIK_DATA.normal,geciken=siparisGecikenMi(o),cokGeciken=siparisCokGecikenMi(o),beklemede=siparisBeklemedeMi(o),noteAlarm=kyNoteAlarmVar(o.id),rCls=(noteAlarm?'ky-note-alert ':'')+(geciken?'r-geciken ':'')+(cokGeciken?'r-cok-geciken ':'')+(beklemede?'r-beklemede ':'')+'r-'+o.oncelik;const stHtml=steps.map(st=>{const done=!!ad[st.id],kim=done&&ak[st.id]?ak[st.id]:'';return `<div class="as-grp"><div class="asc ${done?'bitti':''}" onclick="adimToggle(${o.id},'${st.id}')" title="${st.label}${kim?' ('+kim+')':''}"><span class="asicon">${st.icon}</span></div><div class="as-kim">${kim||'&nbsp;'}</div></div>`}).join('');const durHtml=durum?`<select class="ssel" style="font-size:10px;padding:4px 6px" onchange="durumDegisIste(${o.id},this.value)">${durumlar.map(d=>`<option value="${d.id}" ${o.durum_id==d.id?'selected':''}>${d.ikon} ${d.ad}</option>`).join('')}</select>`:'';const gBtn=durum&&durum.id==3?`<button class="gnd-btn" onclick="gIste(${o.id},${esc(JSON.stringify(String(o.siparis_no)))},${esc(JSON.stringify(o.musteri_adi||''))})">📦</button>`:'';const notVal=(o.notlar||'').replace(/</g,'&lt;').replace(/>/g,'&gt;');const atananOpts=`<option value="">—</option>${kullanicilar.filter(u=>u.aktif).map(u=>`<option value="${u.id}" ${o.atanan_kullanici_id==u.id?'selected':''}>${esc(u.ad_soyad||u.kullanici_adi)}</option>`).join('')}`;const uyariSafe=(o.uyari_notu||'').replace(/</g,'&lt;').replace(/>/g,'&gt;');const detayKutusu=det.diger?`<div style="background:var(--s2);border:1px solid var(--b1);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--t2);line-height:1.5;white-space:pre-line;flex:1;min-width:160px">${(det.diger||'').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>`:'';return `<tr class="${rCls}" data-sipid="${o.id}">
+function renderTbl(){const tbody=document.getElementById('tbody');if(!tbody)return;if(!siparisler.length){tbody.innerHTML='<tr><td colspan="10" class="yukluyor">sipariş bulunamadı</td></tr>';return;}tbody.innerHTML=siparisler.map(o=>{const steps=kyAsamaListesi(o),ad=o.adimlar||{},ak=o.adim_kullanici||{},durum=getDurum(o.durum_id),hasUyari=o.uyari_notu&&o.uyari_notu.trim(),hasNot=o.notlar&&o.notlar.trim(),det=parseDetay(o.detaylar||''),onc=ONCELIK_DATA[o.oncelik]||ONCELIK_DATA.normal,geciken=siparisGecikenMi(o),cokGeciken=siparisCokGecikenMi(o),beklemede=siparisBeklemedeMi(o),noteAlarm=kyNoteAlarmVar(o.id),rCls=(noteAlarm?'ky-note-alert ':'')+(geciken?'r-geciken ':'')+(cokGeciken?'r-cok-geciken ':'')+(beklemede?'r-beklemede ':'')+'r-'+o.oncelik;const stHtml=steps.map(st=>{const done=!!ad[st.id],kim=done&&ak[st.id]?ak[st.id]:'';return `<div class="as-grp"><div class="asc ${done?'bitti':''}" onclick="adimToggle(${o.id},'${st.id}')" title="${st.label}${kim?' ('+kim+')':''}"><span class="asicon">${st.icon}</span></div><div class="as-kim">${kim||'&nbsp;'}</div></div>`}).join('');const durHtml=durum?`<select class="ssel" style="font-size:10px;padding:4px 6px" onchange="durumDegisIste(${o.id},this.value)">${durumlar.map(d=>`<option value="${d.id}" ${o.durum_id==d.id?'selected':''}>${d.ikon} ${d.ad}</option>`).join('')}</select>`:'';const gBtn=durum&&durum.id==3?`<button class="gnd-btn" onclick="gIste(${o.id},${esc(JSON.stringify(String(o.siparis_no)))},${esc(JSON.stringify(o.musteri_adi||''))})">📦</button>`:'';const notVal=(o.notlar||'').replace(/</g,'&lt;').replace(/>/g,'&gt;');const atananOpts=`<option value="">—</option>${kullanicilar.filter(u=>u.aktif).map(u=>`<option value="${u.id}" ${o.atanan_kullanici_id==u.id?'selected':''}>${esc(u.ad_soyad||u.kullanici_adi)}</option>`).join('')}`;const uyariSafe=(o.uyari_notu||'').replace(/</g,'&lt;').replace(/>/g,'&gt;');const detayKutusu=det.diger?`<div style="background:var(--s2);border:1px solid var(--b1);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--t2);line-height:1.5;white-space:pre-line;flex:1;min-width:160px">${(det.diger||'').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>`:'';return `<tr class="${rCls}" data-sipid="${o.id}">
 
   <td class="tsv-cb-td" onclick="event.stopPropagation()">
     <input type="checkbox" class="tsv-row-cb" data-id="${o.id}" onchange="tsvCbDegisti()">
@@ -4258,7 +4286,7 @@ function renderTbl(){const tbody=document.getElementById('tbody');if(!tbody)retu
 
   <!-- ÜRÜN / SVG / KESİM -->
   <td class="td-urun">
-    <span class="c-urun"${o.kategori_ad&&o.kategori_ad!==o.urun_tipi?` title="Üretim şablonu: ${esc(o.urun_tipi||'')}"`:''}>${esc(urunGorunen(o))}</span>
+    <span class="c-urun"${o.kategori_ad&&o.kategori_ad!==o.urun_tipi?` title="Üretim şablonu: ${esc(o.urun_tipi||'')}"`:''}>${esc(urunGorunen(o))}</span>${+o.parca_eksik?'<span class="sm-isaret" title="Üründen parça çıkmadı: Ürün eşleme ekranında parçalarını gir">Parça eşlenmemiş</span>':''}
   </td>
 
   <!-- ÖNCELİK / DURUM / GÖNDERİ -->
@@ -4506,9 +4534,9 @@ let fullTekTusBekleyen=null;
 function fullAutoRaw(){return (document.getElementById('wa-quick-text')?.value||document.getElementById('full-wa-text')?.value||'').trim();}
 function fullAutoNo(){if(typeof kyOtomatikSiparisNo==='function'){try{return kyOtomatikSiparisNo()}catch(e){}}const d=new Date(),yy=String(d.getFullYear()).slice(-2),mm=String(d.getMonth()+1).padStart(2,'0'),dd=String(d.getDate()).padStart(2,'0');return 'KY-'+yy+mm+dd+'-'+String(Date.now()).slice(-3)}
 function fullAutoParse(text){text=String(text||'').trim();if(typeof waParse==='function'){try{const p=waParse(text);return{raw:p.raw||text,cift:p.cift||'',tarih:p.tarih||'',alici:p.alici||'',telefon:p.phone||p.tel||'',adres:p.address||p.adres||''}}catch(e){}}const lines=text.split(/\n+/).map(x=>x.trim()).filter(Boolean);const pm=text.match(/(?:\+?90\s*)?0?5\d[\d\s().-]{8,}/);let phone=pm?pm[0].replace(/\D/g,''):'';if(phone.startsWith('90'))phone=phone.slice(2);if(phone.length===10&&phone.startsWith('5'))phone='0'+phone;const dm=text.match(/\b\d{1,2}[.\-/]\d{1,2}[.\-/]\d{2,4}\b/);const tarih=dm?dm[0].replace(/[\/-]/g,'.'):'';let cift='';for(const l of lines){if(pm&&l.includes(pm[0]))continue;if(dm&&l.includes(dm[0]))continue;if(/[&+]/.test(l)||/\sve\s/i.test(l)){cift=l;break}}if(!cift)cift=lines.find(l=>!/\d{5,}/.test(l)&&!/mah|cad|sok|no:|kat|daire|adres|market|apart|apt|sokak|caddesi|mahallesi/i.test(l))||'';const alici=lines.find(l=>/^[A-ZÇĞİÖŞÜ\s]{5,}$/.test(l)&&!l.includes('&')&&!/\d/.test(l))||'';const adres=lines.filter(l=>{if(pm&&l.includes(pm[0]))return false;if(dm&&l.includes(dm[0]))return false;if(l===cift||l===alici)return false;return true}).join(' ');return{raw:text,cift,tarih,alici,telefon:phone,adres};}
-function fullTekTusOnizlemeAc(){const raw=fullAutoRaw();if(!raw){bil('Önce WhatsApp mesajını yapıştır','hata');return;}const d=fullAutoParse(raw),risk=[];if(!d.cift)risk.push('Çift ismi yok');if(!d.tarih)risk.push('Tarih yok');if(!d.telefon)risk.push('Telefon yok');if(!d.adres)risk.push('Adres yok');fullTekTusBekleyen={siparis_no:fullAutoNo(),musteri_adi:d.alici||d.cift||'WhatsApp Siparişi',urun_tipi:document.getElementById('sm-urun')?.value||(sablonlar&&sablonlar[0]?sablonlar[0].urun_tipi:''),detaylar:[d.cift,d.tarih].filter(Boolean).join(' '),oncelik:document.getElementById('sm-oncelik')?.value||'normal',durum_id:parseInt(document.getElementById('sm-durum')?.value||'1',10)||1,atanan_kullanici_id:document.getElementById('sm-atanan')?.value||null,alici_adi:d.alici||'',telefon:d.telefon||'',adres:d.adres||'',whatsapp_raw:d.raw||raw,web_siparis_no:document.getElementById('sm-web-no')?.value||'',notlar:'',uyari_notu:risk.length?'⚠️ Tek tuş kontrol: '+risk.join(', '):''};[['full-o-sipno',fullTekTusBekleyen.siparis_no],['full-o-urun',fullTekTusBekleyen.urun_tipi||'—'],['full-o-cift',d.cift||'—'],['full-o-tarih',d.tarih||'—'],['full-o-alici',d.alici||'—'],['full-o-tel',d.telefon||'—'],['full-o-adres',d.adres||'—']].forEach(a=>{const e=document.getElementById(a[0]);if(e)e.textContent=a[1]});const r=document.getElementById('full-o-risk');if(r){r.style.display=risk.length?'block':'none';r.textContent=risk.length?'Kontrol: '+risk.join(' · '):'';}document.getElementById('full-tek-tus-modal').style.display='flex';}
+function fullTekTusOnizlemeAc(){const raw=fullAutoRaw();if(!raw){bil('Önce WhatsApp mesajını yapıştır','hata');return;}const d=fullAutoParse(raw),risk=[];if(!d.cift)risk.push('Çift ismi yok');if(!d.tarih)risk.push('Tarih yok');if(!d.telefon)risk.push('Telefon yok');if(!d.adres)risk.push('Adres yok');fullTekTusBekleyen={siparis_no:fullAutoNo(),musteri_adi:d.alici||d.cift||'WhatsApp Siparişi',urun_tipi:smUrunTipiAl(),ikas_urun_id:(smMod==='urun'?smSeciliUrunId():undefined),detaylar:[d.cift,d.tarih].filter(Boolean).join(' '),oncelik:document.getElementById('sm-oncelik')?.value||'normal',durum_id:parseInt(document.getElementById('sm-durum')?.value||'1',10)||1,atanan_kullanici_id:document.getElementById('sm-atanan')?.value||null,alici_adi:d.alici||'',telefon:d.telefon||'',adres:d.adres||'',whatsapp_raw:d.raw||raw,web_siparis_no:document.getElementById('sm-web-no')?.value||'',notlar:'',uyari_notu:risk.length?'⚠️ Tek tuş kontrol: '+risk.join(', '):''};[['full-o-sipno',fullTekTusBekleyen.siparis_no],['full-o-urun',(smMod==='urun'?(smUrunBilgi&&smSeciliUrunId()?smUrunBilgi.ad:'— (önce ürünü seç)'):fullTekTusBekleyen.urun_tipi)||'—'],['full-o-cift',d.cift||'—'],['full-o-tarih',d.tarih||'—'],['full-o-alici',d.alici||'—'],['full-o-tel',d.telefon||'—'],['full-o-adres',d.adres||'—']].forEach(a=>{const e=document.getElementById(a[0]);if(e)e.textContent=a[1]});const r=document.getElementById('full-o-risk');if(r){r.style.display=risk.length?'block':'none';r.textContent=risk.length?'Kontrol: '+risk.join(' · '):'';}document.getElementById('full-tek-tus-modal').style.display='flex';}
 function fullTekTusModalKapat(){document.getElementById('full-tek-tus-modal').style.display='none'}
-async function fullTekTusKaydet(){if(!fullTekTusBekleyen)return;if(!fullTekTusBekleyen.urun_tipi){bil('Ürün tipi yok','hata');return;}if(!fullTekTusBekleyen.detaylar){bil('Çift/tarih yok','hata');return;}const sablon=typeof getSablon==='function'?getSablon(fullTekTusBekleyen.urun_tipi):null,adimlar={};if(sablon&&Array.isArray(sablon.asamalar))sablon.asamalar.forEach(st=>adimlar[st.id]=false);fullTekTusBekleyen.adimlar=adimlar;const r=await apiFetch('POST','api/tek_tus_siparis.php',fullTekTusBekleyen);if(r&&r.hata){bil(r.hata,'hata');return;}fullTekTusModalKapat();sipModalKapat();yukle();bil('Tek tuş sipariş oluşturuldu ✓');}
+async function fullTekTusKaydet(){if(!fullTekTusBekleyen)return;if(smMod==='urun'&&!fullTekTusBekleyen.ikas_urun_id){bil('Önce ikas ürününü seç','hata');return;}if(!fullTekTusBekleyen.urun_tipi){bil('Ürün tipi yok','hata');return;}if(!fullTekTusBekleyen.detaylar){bil('Çift/tarih yok','hata');return;}if(!fullTekTusBekleyen.ikas_urun_id){const sablon=typeof getSablon==='function'?getSablon(fullTekTusBekleyen.urun_tipi):null,adimlar={};if(sablon&&Array.isArray(sablon.asamalar))sablon.asamalar.forEach(st=>adimlar[st.id]=false);fullTekTusBekleyen.adimlar=adimlar;}const r=await apiFetch('POST','api/tek_tus_siparis.php',fullTekTusBekleyen);if(r&&r.hata){bil(r.hata,'hata');return;}fullTekTusModalKapat();sipModalKapat();yukle();kyUrunSonucBildir(r,'Tek tuş sipariş oluşturuldu ✓');}
 
 
 let ikiTekTusBekleyen = null;
@@ -4628,7 +4656,7 @@ function ikiTekTusOnizlemeAc(){
   ikiTekTusBekleyen={
     siparis_no:ikiSiparisNoUret(),
     musteri_adi:d.alici||d.cift||'WhatsApp Siparişi',
-    urun_tipi:document.getElementById('sm-urun')?.value||(sablonlar&&sablonlar[0]?sablonlar[0].urun_tipi:''),
+    urun_tipi:smUrunTipiAl(),ikas_urun_id:(smMod==='urun'?smSeciliUrunId():undefined),
     detaylar:[d.cift,d.tarih].filter(Boolean).join(' '),
     oncelik:document.getElementById('sm-oncelik')?.value||'normal',
     durum_id:parseInt(document.getElementById('sm-durum')?.value||'1',10)||1,
@@ -4638,7 +4666,7 @@ function ikiTekTusOnizlemeAc(){
     uyari_notu:risk.length?'⚠️ Tek tuş sipariş kontrol: '+risk.join(', '):''
   };
   document.getElementById('iki-o-sipno').textContent=ikiTekTusBekleyen.siparis_no;
-  document.getElementById('iki-o-urun').textContent=ikiTekTusBekleyen.urun_tipi||'—';
+  document.getElementById('iki-o-urun').textContent=(smMod==='urun'?(smUrunBilgi&&smSeciliUrunId()?smUrunBilgi.ad:'— (önce ürünü seç)'):ikiTekTusBekleyen.urun_tipi)||'—';
   document.getElementById('iki-o-cift').textContent=d.cift||'—';
   document.getElementById('iki-o-tarih').textContent=d.tarih||'—';
   document.getElementById('iki-o-alici').textContent=d.alici||'—';
@@ -4652,15 +4680,18 @@ function ikiTekTusOnizlemeAc(){
 function ikiTekTusModalKapat(){document.getElementById('iki-tek-tus-modal').style.display='none'}
 async function ikiTekTusKaydet(){
   if(!ikiTekTusBekleyen)return;
+  if(smMod==='urun'&&!ikiTekTusBekleyen.ikas_urun_id){bil('Önce ikas ürününü seç','hata');return;}
   if(!ikiTekTusBekleyen.urun_tipi){bil('Ürün tipi bulunamadı','hata');return;}
   if(!ikiTekTusBekleyen.detaylar){bil('Çift ismi/tarih bulunamadı','hata');return;}
-  const sablon=typeof getSablon==='function'?getSablon(ikiTekTusBekleyen.urun_tipi):null;
-  const adimlar={};
-  if(sablon&&Array.isArray(sablon.asamalar))sablon.asamalar.forEach(st=>adimlar[st.id]=false);
-  ikiTekTusBekleyen.adimlar=adimlar;
+  if(!ikiTekTusBekleyen.ikas_urun_id){ // eski sablonlu akis; urunlu sipariste parcalar sunucuda urunden
+    const sablon=typeof getSablon==='function'?getSablon(ikiTekTusBekleyen.urun_tipi):null;
+    const adimlar={};
+    if(sablon&&Array.isArray(sablon.asamalar))sablon.asamalar.forEach(st=>adimlar[st.id]=false);
+    ikiTekTusBekleyen.adimlar=adimlar;
+  }
   const r=await apiFetch('POST','api/siparisler.php',ikiTekTusBekleyen);
   if(r&&r.hata){bil(r.hata,'hata');return;}
-  ikiTekTusModalKapat();sipModalKapat();yukle();bil('Tek tuş sipariş oluşturuldu ✓');
+  ikiTekTusModalKapat();sipModalKapat();yukle();kyUrunSonucBildir(r,'Tek tuş sipariş oluşturuldu ✓');
 }
 
 
@@ -4984,7 +5015,7 @@ function sgaInitEvents(){
 }
 
 async function sipModalAc(){ document.body.classList.add('modal-acik');
-  kyYeniSiparisAlanTemizle();sgaReset();sgaInitEvents();document.getElementById('sip-modal-bas').textContent='Yeni Sipariş';document.getElementById('sm-id').value='';['sm-no','sm-musteri','sm-detay','sm-uyari','sm-notlar','sm-web-no','sm-alici','sm-telefon','sm-adres','wa-quick-text'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});document.getElementById('sm-oncelik').value='normal';document.getElementById('sm-no').disabled=false;kySiparisNoOtomatikDoldur();document.getElementById('sm-urun').innerHTML='<option value="">Ürün tipi seçiniz</option>'+[...new Set(sablonlar.map(s=>s.urun_tipi).filter(Boolean))].map(u=>`<option value="${u}">${u}</option>`).join('');metalSeciciRender(null);etiketSiparisSelectRender(null);document.getElementById('sm-durum').innerHTML=durumlar.map(d=>`<option value="${d.id}">${d.ikon} ${d.ad}</option>`).join('');document.getElementById('sm-atanan').innerHTML='<option value="">Atanmadı</option>'+kullanicilar.filter(u=>u.aktif).map(u=>`<option value="${u.id}">${u.ad_soyad||u.kullanici_adi} (${u.rol})</option>`).join('');smUrunDegis();renderUretimSablonlariCheckbox([]);const tw=document.getElementById('sip-timeline-wrap');const tl=document.getElementById('sip-timeline');if(tw)tw.style.display='none';if(tl)tl.innerHTML='<div class="sip-timeline-empty">Geçmiş yok</div>';document.getElementById('sip-modal').style.display='flex';kySiparisIsimEventleriBagla();kySiparisIsimEventleriBagla();sipExtraToggle(false)}
+  kyYeniSiparisAlanTemizle();sgaReset();sgaInitEvents();document.getElementById('sip-modal-bas').textContent='Yeni Sipariş';document.getElementById('sm-id').value='';['sm-no','sm-musteri','sm-detay','sm-uyari','sm-notlar','sm-web-no','sm-alici','sm-telefon','sm-adres','wa-quick-text'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});document.getElementById('sm-oncelik').value='normal';document.getElementById('sm-no').disabled=false;kySiparisNoOtomatikDoldur();document.getElementById('sm-urun').innerHTML='<option value="">Ürün tipi seçiniz</option>'+[...new Set(sablonlar.map(s=>s.urun_tipi).filter(Boolean))].map(u=>`<option value="${u}">${u}</option>`).join('');smUrunSifirla();metalSeciciRender(null);etiketSiparisSelectRender(null);document.getElementById('sm-durum').innerHTML=durumlar.map(d=>`<option value="${d.id}">${d.ikon} ${d.ad}</option>`).join('');document.getElementById('sm-atanan').innerHTML='<option value="">Atanmadı</option>'+kullanicilar.filter(u=>u.aktif).map(u=>`<option value="${u.id}">${u.ad_soyad||u.kullanici_adi} (${u.rol})</option>`).join('');smUrunDegis();renderUretimSablonlariCheckbox([]);const tw=document.getElementById('sip-timeline-wrap');const tl=document.getElementById('sip-timeline');if(tw)tw.style.display='none';if(tl)tl.innerHTML='<div class="sip-timeline-empty">Geçmiş yok</div>';document.getElementById('sip-modal').style.display='flex';kySiparisIsimEventleriBagla();kySiparisIsimEventleriBagla();sipExtraToggle(false)}
 
 function renderUretimSablonlariCheckbox(seciliIds){
   const box=document.getElementById('sm-uretim-sablonlar');
@@ -5026,6 +5057,146 @@ function renderUretimSablonlariCheckbox(seciliIds){
       box.innerHTML=`<span style="font-size:12px;color:var(--red)">⚠ Şablonlar yüklenemedi (${e.message}). Üretim modülü kurulu mu?</span>`;
     });
 }
+/* === Urun secimi (ikas katalogu) — elle sipariste urun tipi/sablon secilmez (05.12.2026) ===
+   Kipler: 'urun' (yeni siparis / urunlu elle siparis), 'ikas' (ikas'tan gelen: urun ikas'tan, degismez), 'eski' (ikas oncesi sablonlu siparis).
+   Parcalar urunden gelir (Urun esleme ekrani ya da urun adi kurali); folyo urunun eslemesinden siparise kopyalanir, sonra siparis bazinda eklenip cikarilir. */
+let smMod='urun', smUrunBilgi=null, smDuzenlenen=null, _smAraZaman=null, _smAraSira=0;
+function smSeciliUrunId(){return (document.getElementById('sm-ikas-urun')?.value||'').trim();}
+function smUrunModu(mod){
+  smMod=mod;
+  const g=(id,v)=>{const e=document.getElementById(id);if(e)e.hidden=!v;};
+  g('sm-urun-ara-kutu',mod==='urun'&&!smSeciliUrunId());
+  g('sm-urun-secili',mod!=='eski');
+  g('sm-urun-eski',mod==='eski');
+  const lb=document.getElementById('sm-urun-etiket');
+  if(lb)lb.textContent=mod==='eski'?'Ürün tipi (eski sipariş)':(mod==='ikas'?'Ürün (ikas siparişi)':'Ürün (ikas kataloğu)');
+}
+function smUrunSifirla(){
+  smUrunBilgi=null;smDuzenlenen=null;
+  const h=document.getElementById('sm-ikas-urun');if(h)h.value='';
+  const a=document.getElementById('sm-urun-ara');if(a)a.value='';
+  const s=document.getElementById('sm-urun-sonuc');if(s){s.innerHTML='';s.hidden=true;}
+  const k=document.getElementById('sm-urun-secili');if(k)k.innerHTML='';
+  smParcaKutulari([]);
+  smUrunModu('urun');
+  smFolyoAlani(null);
+}
+function smUrunAra(){
+  clearTimeout(_smAraZaman);
+  const q=(document.getElementById('sm-urun-ara')?.value||'').trim();
+  const box=document.getElementById('sm-urun-sonuc');
+  if(q.length<2){box.innerHTML='';box.hidden=true;return;}
+  _smAraZaman=setTimeout(async()=>{
+    const sira=++_smAraSira;
+    const r=await apiFetch('GET','api/ikas_urun.php?q='+encodeURIComponent(q));
+    if(sira!==_smAraSira)return;
+    const l=Array.isArray(r)?r:[];
+    box.hidden=false;
+    box.innerHTML=l.length?l.map(u=>`<button type="button" class="sm-urun-satir" data-id="${esc(u.id)}">${u.gorsel?`<img src="${esc(u.gorsel)}" alt="" loading="lazy">`:'<span class="sm-urun-gorselsiz"></span>'}<span><b>${esc(u.ad)}</b>${u.sku?`<small>${esc(u.sku)}</small>`:''}${u.aktif?'':'<small>ikas’ta pasif</small>'}</span></button>`).join(''):'<div class="sm-urun-bos">Ürün bulunamadı. Katalog Ürün eşleme ekranından çekilir.</div>';
+    box.querySelectorAll('.sm-urun-satir').forEach(b=>b.onclick=()=>smUrunSec(b.dataset.id));
+  },250);
+}
+/* Urun secildi: bilgi + parcalar. duzenle: mevcut siparisin parcalari da listede kalir (isaretleri adimlardan). */
+async function smUrunSec(id,opt={}){
+  const b=await apiFetch('GET','api/ikas_urun.php?id='+encodeURIComponent(id));
+  if(!b||b.hata){bil((b&&b.hata)||'Ürün yüklenemedi','hata');return;}
+  smUrunBilgi=b;
+  document.getElementById('sm-ikas-urun').value=b.id;
+  const s=document.getElementById('sm-urun-sonuc');if(s){s.innerHTML='';s.hidden=true;}
+  smUrunModu('urun');
+  smSeciliCiz(b);
+  let parcalar=Array.isArray(b.parcalar)?b.parcalar.slice():[];
+  if(opt.duzenle&&smDuzenlenen){kyAsamaListesi(smDuzenlenen).forEach(a=>{if(!parcalar.includes(a.id))parcalar.push(a.id);});}
+  smParcaKutulari(parcalar);
+}
+function smSeciliCiz(b){
+  const k=document.getElementById('sm-urun-secili');if(!k)return;
+  const ikas=smMod==='ikas';
+  const uyari=[];
+  if(b.parca_eksik)uyari.push('<span class="sm-isaret" title="Üründen parça çıkmadı: Ürün eşleme ekranında parçalarını gir">Parça eşlenmemiş</span>');
+  if(!ikas&&b.folyo_eksik)uyari.push('<span class="sm-isaret" title="Ürünün folyo eşlemesi yok: siparişe folyo gelmez">Folyo eşlenmemiş</span>');
+  const parca=Array.isArray(b.parcalar)&&b.parcalar.length?b.parcalar.join(', '):(b.uretim===false?'Üretim gerekmez':'—');
+  const folyo=Array.isArray(b.folyolar)&&b.folyolar.length?b.folyolar.map(f=>(f.adet>1?f.adet+'× ':'')+f.ad).join(', '):'yok';
+  k.innerHTML=`<div class="sm-urun-kart">${b.gorsel?`<img src="${esc(b.gorsel)}" alt="">`:''}<div class="sm-urun-bilgi"><b>${esc(b.ad||'')}</b>
+    ${b.kategori_ad?`<small>Kategori: ${esc(b.kategori_ad)}</small>`:''}
+    ${b.parcalar!==undefined?`<small>Parçalar: ${esc(parca)}${b.parca_kaynak==='kural'?' (ürün adından)':''}</small>`:''}
+    ${!ikas&&b.folyolar!==undefined?`<small>${smSeciliUrunId()&&document.getElementById('sm-id').value?'Ürünün folyo eşlemesi':'Gelecek folyolar'}: ${esc(folyo)}</small>`:''}
+    ${uyari.length?`<div class="sm-isaretler">${uyari.join('')}</div>`:''}</div>
+    ${ikas?'<small class="sm-urun-not">ikas siparişi: ürün ikas’tan gelir.</small>':'<button type="button" class="sm-urun-degistir" onclick="smUrunDegistir()">Değiştir</button>'}</div>`;
+}
+function smUrunDegistir(){
+  document.getElementById('sm-ikas-urun').value='';
+  const k=document.getElementById('sm-urun-secili');if(k)k.innerHTML='';
+  smUrunModu('urun');
+  const a=document.getElementById('sm-urun-ara');if(a){a.value='';a.focus();}
+}
+/* Eski siparisi urunlu yapmak (istege bagli): eski sablon secimi birakilir, urun aranir. */
+function smEskidenUrune(){smUrunModu('urun');const a=document.getElementById('sm-urun-ara');if(a)a.focus();}
+function smParcaKutulari(liste){
+  const el=document.getElementById('sm-asamalar-list');if(!el)return;
+  el.innerHTML=(liste||[]).map(p=>`<label style="display:flex;gap:6px;align-items:center;font-size:12px;padding:3px 0;cursor:pointer;color:var(--t1)"><input type="checkbox" class="sm-cb" data-id="${esc(p)}" data-icon="" data-label="${esc(p)}" checked><span>${esc(p)}</span></label>`).join('');
+}
+/* Duzenlemede siparisin kipine gore urun alani. */
+async function smDuzenleUrunHazirla(o){
+  smDuzenlenen=o;
+  if(o.ikas_urun_id){
+    await smUrunSec(o.ikas_urun_id,{duzenle:true});
+  }else if(o.ikas_kaynak_urun){
+    smUrunModu('ikas');
+    smSeciliCiz({ad:o.ikas_kaynak_urun,kategori_ad:o.kategori_ad||'',parca_eksik:!!+o.parca_eksik});
+    smParcaKutulari(kyAsamaListesi(o).map(a=>a.id));
+  }else{
+    smUrunModu('eski');
+    const sel=document.getElementById('sm-urun');
+    if(o.urun_tipi&&![...sel.options].some(x=>x.value===o.urun_tipi)){const op=document.createElement('option');op.value=o.urun_tipi;op.textContent=o.urun_tipi;sel.appendChild(op);}
+    sel.value=o.urun_tipi||'';
+    smUrunDegis();
+    if(!document.querySelector('.sm-cb'))smParcaKutulari(kyAsamaListesi(o).map(a=>a.id));
+  }
+  smFolyoAlani(o.id);
+}
+/* Kaydette gonderilecek urun tipi (urunlu sipariste sunucu ustune yazar). */
+function smUrunTipiAl(){
+  if(smMod==='urun')return (smUrunBilgi&&smUrunBilgi.urun_tipi)||'ikas ürünü';
+  if(smMod==='ikas')return (smDuzenlenen&&smDuzenlenen.urun_tipi)||'';
+  return document.getElementById('sm-urun').value;
+}
+/* Kayit yanitindaki urun sonucu: folyo / parca bilgisi. */
+function kyUrunSonucBildir(r,mesaj){
+  const u=r&&r.urun;
+  if(u&&u.hata){bil(u.hata,'hata');return;}
+  const ek=[];
+  if(u&&u.folyo_eklenen)ek.push(u.folyo_eklenen+' folyo üründen geldi');
+  if(u&&u.parca_eksik)ek.push('Parça eşlenmemiş');
+  else if(u&&u.folyo_eksik)ek.push('Folyo eşlenmemiş');
+  bil(mesaj+(ek.length?' · '+ek.join(' · '):''));
+}
+/* Siparis folyolari (yalniz bu siparis; urunun eslemesi degismez). sid null: alan gizli (yeni sipariste folyo kayittan sonra gelir). */
+async function smFolyoAlani(sid){
+  const w=document.getElementById('sm-folyo-wrap');if(!w)return;
+  if(!sid){w.hidden=true;w.dataset.sid='';return;}
+  w.hidden=false;w.dataset.sid=sid;
+  const r=await apiFetch('GET','api/siparis_folyo.php?sid='+encodeURIComponent(sid));
+  smFolyoCiz(r);
+}
+function smFolyoCiz(r){
+  const w=document.getElementById('sm-folyo-wrap');if(!w)return;
+  if(!r||r.hata){w.querySelector('.sm-folyo-liste').innerHTML=`<div class="sm-urun-bos">${esc((r&&r.hata)||'Folyolar yüklenemedi')}</div>`;return;}
+  const durum={kesildi:'kesildi',kuyrukta:'kuyrukta',bekliyor:'bekliyor'};
+  w.querySelector('.sm-folyo-liste').innerHTML=(r.kalemler||[]).length?r.kalemler.map(k=>`<div class="sm-folyo-satir"><span>${k.adet>1?k.adet+'× ':''}${esc(k.tur)}${k.mod==='ozel'&&k.ozel?' — '+esc(k.ozel):''}<small>${k.kaynak==='elle'?'elle':'üründen'} · ${durum[k.durum]||esc(k.durum)}</small></span><button type="button" class="sm-urun-degistir" onclick="smFolyoIslem('sil',${k.id})">Çıkar</button></div>`).join(''):'<div class="sm-urun-bos">Bu siparişte folyo yok.</div>';
+  const sel=w.querySelector('#sm-folyo-tur');
+  if(sel&&!sel.options.length)sel.innerHTML=(r.turler||[]).map(t=>`<option value="${t.id}">${esc(t.ad)}</option>`).join('');
+  (r.uyari||[]).forEach(u=>bil(u,'hata'));
+}
+async function smFolyoIslem(eylem,kid){
+  const w=document.getElementById('sm-folyo-wrap');const sid=parseInt(w?.dataset.sid||'0',10);if(!sid)return;
+  const veri={sid,eylem};
+  if(eylem==='sil'){if(!confirm('Bu folyo kalemi yalnız bu siparişten çıkarılsın mı? (Ürünün eşlemesi değişmez)'))return;veri.kid=kid;}
+  else{veri.tur_id=parseInt(w.querySelector('#sm-folyo-tur').value,10);veri.adet=parseInt(w.querySelector('#sm-folyo-adet').value,10)||1;}
+  const r=await apiFetch('POST','api/siparis_folyo.php',veri);
+  if(r&&r.hata){bil(r.hata,'hata');return;}
+  smFolyoCiz(r);bil(eylem==='sil'?'Folyo çıkarıldı ✓':'Folyo eklendi ✓');
+}
 function smUrunDegis(){const ut=document.getElementById('sm-urun').value;if(!ut){document.getElementById('sm-asamalar-list').innerHTML='';return;}const sablon=getSablon(ut),steps=sablon?sablon.asamalar:[];document.getElementById('sm-asamalar-list').innerHTML=steps.map(st=>`<label style="display:flex;gap:6px;align-items:center;font-size:12px;padding:3px 0;cursor:pointer;color:var(--t1)"><input type="checkbox" class="sm-cb" data-id="${st.id}" data-icon="${st.icon}" data-label="${st.label}" checked><span>${st.icon} ${st.label}</span></label>`).join('')}
 async function sipDuzenle(id){const o=siparisler.find(x=>x.id==id);if(!o)return;
   // Önce modalı aç (şablonları sıfırlar)
@@ -5036,8 +5207,7 @@ async function sipDuzenle(id){const o=siparisler.find(x=>x.id==id);if(!o)return;
   document.getElementById('sm-no').value=o.siparis_no;
   document.getElementById('sm-no').disabled=true;
   document.getElementById('sm-musteri').value=o.musteri_adi||'';
-  document.getElementById('sm-urun').value=o.urun_tipi;
-  smUrunDegis();
+  await smDuzenleUrunHazirla(o);
   document.getElementById('sm-oncelik').value=o.oncelik;
   document.getElementById('sm-durum').value=o.durum_id||'';
   document.getElementById('sm-atanan').value=o.atanan_kullanici_id||'';
@@ -5095,7 +5265,7 @@ function kySiparisDetayKontrolEt(){
 
 async function sipKaydet(){
   kySiparisIsimAlanlariniDuzelt();
-  if(!kySiparisDetayKontrolEt()) return;let id=document.getElementById('sm-id').value,sn=document.getElementById('sm-no').value.trim(),ma=document.getElementById('sm-musteri').value.trim(),ut=document.getElementById('sm-urun').value;if(!sn)return bil('Sipariş No zorunlu','hata');if(!ut){const devamUrunTipi=await urunTipiSecModalGoster();if(!devamUrunTipi)return;ut=document.getElementById('sm-urun').value;}
+  if(!kySiparisDetayKontrolEt()) return;let id=document.getElementById('sm-id').value,sn=document.getElementById('sm-no').value.trim(),ma=document.getElementById('sm-musteri').value.trim(),ut=smUrunTipiAl();if(!sn)return bil('Sipariş No zorunlu','hata');if(smMod==='urun'&&!smSeciliUrunId()){bil('ikas ürününü seç','hata');document.getElementById('sm-urun-ara')?.focus();return;}if(smMod==='eski'&&!ut){const devamUrunTipi=await urunTipiSecModalGoster();if(!devamUrunTipi)return;ut=document.getElementById('sm-urun').value;}
   /* Metal zorunlu kontrol */
   if(!metalSecimAl()){ metalZorunluAc(); return; }
   // Seçili üretim şablonları
@@ -5113,8 +5283,8 @@ async function sipKaydet(){
     seciliUretimSablonlar = window.__ky_popup_secili_uretim_sablonlari.slice();
   }
   const _metal = metalSecimAl(); // null veya 'gold', 'gumus' vb.
-  const payload={siparis_no:sn,musteri_adi:kyAdTitleCase(ma)||sn,urun_tipi:ut,oncelik:document.getElementById('sm-oncelik').value,durum_id:parseInt(document.getElementById('sm-durum').value)||1,atanan_kullanici_id:document.getElementById('sm-atanan').value||null,detaylar:kyDetayStandardize(document.getElementById('sm-detay').value),uyari_notu:document.getElementById('sm-uyari').value,notlar:document.getElementById('sm-notlar').value,web_siparis_no:(document.getElementById('sm-web-no')?.value||''),alici_adi:(document.getElementById('sm-alici')?.value||''),telefon:(document.getElementById('sm-telefon')?.value||''),adres:(document.getElementById('sm-adres')?.value||''),whatsapp_raw:(document.getElementById('wa-quick-text')?.value||''),uretim_sablonlari:seciliUretimSablonlar,metal_renk:_metal||'',etiket_sablon_id:(document.getElementById('sm-etiket-sablon')?.value||null)};
-  const seciliAdimlar={};document.querySelectorAll('.sm-cb').forEach(cb=>{if(cb.checked)seciliAdimlar[cb.dataset.id]=false});let r;if(id){payload.id=parseInt(id);payload.adimlar_duzenle=seciliAdimlar;r=await apiFetch('PUT','api/siparisler.php',payload)}else{payload.adimlar=seciliAdimlar;r=await apiFetch('POST','api/siparisler.php',payload)}if(r.hata)return bil(r.hata,'hata');const kayitId=id||r.id;if(!(await sgaBekleyenleriYukle(kayitId)))return;sipModalKapat();yukle();bil(id?'Güncellendi ✓':'Eklendi ✓')}
+  const payload={siparis_no:sn,musteri_adi:kyAdTitleCase(ma)||sn,urun_tipi:ut,ikas_urun_id:(smMod==='urun'?smSeciliUrunId():undefined),oncelik:document.getElementById('sm-oncelik').value,durum_id:parseInt(document.getElementById('sm-durum').value)||1,atanan_kullanici_id:document.getElementById('sm-atanan').value||null,detaylar:kyDetayStandardize(document.getElementById('sm-detay').value),uyari_notu:document.getElementById('sm-uyari').value,notlar:document.getElementById('sm-notlar').value,web_siparis_no:(document.getElementById('sm-web-no')?.value||''),alici_adi:(document.getElementById('sm-alici')?.value||''),telefon:(document.getElementById('sm-telefon')?.value||''),adres:(document.getElementById('sm-adres')?.value||''),whatsapp_raw:(document.getElementById('wa-quick-text')?.value||''),uretim_sablonlari:seciliUretimSablonlar,metal_renk:_metal||'',etiket_sablon_id:(document.getElementById('sm-etiket-sablon')?.value||null)};
+  const seciliAdimlar={};document.querySelectorAll('.sm-cb').forEach(cb=>{if(cb.checked)seciliAdimlar[cb.dataset.id]=false});let r;if(id){payload.id=parseInt(id);payload.adimlar_duzenle=seciliAdimlar;r=await apiFetch('PUT','api/siparisler.php',payload)}else{payload.adimlar=seciliAdimlar;r=await apiFetch('POST','api/siparisler.php',payload)}if(r.hata)return bil(r.hata,'hata');const kayitId=id||r.id;if(!(await sgaBekleyenleriYukle(kayitId)))return;sipModalKapat();yukle();kyUrunSonucBildir(r,id?'Güncellendi ✓':'Eklendi ✓')}
 function sablonModalAc(s=null){document.getElementById('sbm-bas').textContent=s?'Şablonu Düzenle':'Yeni Ürün Şablonu';document.getElementById('sbm-id').value=s?s.id:'';document.getElementById('sbm-ad').value=s?s.urun_tipi:'';document.getElementById('sbm-sira').value=s?s.sira:'';const list=document.getElementById('sbm-asamalar');list.innerHTML='';(s?s.asamalar:[]).forEach(a=>sbmEkle(a));document.getElementById('sablon-modal').style.display='flex'}
 function sablonKapat(){document.getElementById('sablon-modal').style.display='none'}
 function sbmEkle(a=null){const row=document.createElement('div');row.className='ae-row';row.innerHTML=`<input placeholder="🌸" class="ae-icon" value="${a?a.icon:''}" data-f="icon"><input placeholder="Aşama adı" value="${a?a.label:''}" data-f="label"><button class="rm-btn" onclick="this.parentNode.remove()">×</button>`;document.getElementById('sbm-asamalar').appendChild(row)}

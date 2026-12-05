@@ -53,7 +53,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       $cik(['ok' => true]);
     }
     if ($id <= 0) $cik(['ok' => false, 'hata' => 'Sipariş yok.'], 400);
-    $var = $pdo->prepare('SELECT oncelik, etkinlik_tarihi, detaylar FROM siparisler WHERE id = ?');
+    $var = $pdo->prepare('SELECT oncelik, etkinlik_tarihi, detaylar, etiket_sayfa, ikas_urun_id FROM siparisler WHERE id = ?');
     $var->execute([$id]);
     $eski = $var->fetch();
     if (!$eski) $cik(['ok' => false, 'hata' => 'Sipariş bulunamadı.'], 404);
@@ -97,7 +97,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
           if ($ham === '') { // otomatige don: ikas'tan hesaplanan son deger
             $o = $pdo->prepare('SELECT son_degerler FROM ikas_siparis_satir WHERE siparis_id = ? ORDER BY id LIMIT 1'); $o->execute([$id]);
             $sd = json_decode((string)$o->fetchColumn(), true);
-            $pdo->prepare('UPDATE siparisler SET etiket_sayfa = ?, etiket_sayfa_elle = 0 WHERE id = ?')->execute([is_array($sd) && isset($sd['etiket_sayfa']) ? (int)$sd['etiket_sayfa'] : null, $id]);
+            $oto = is_array($sd) && isset($sd['etiket_sayfa']) ? (int)$sd['etiket_sayfa'] : null;
+            if (!is_array($sd) && !empty($eski['ikas_urun_id'])) { // elle girilen urunlu siparis: urunun cikolata adedinden
+              require_once __DIR__ . '/app/urun_secim.php';
+              $ub = ky_urun_bilgi($pdo, (string)$eski['ikas_urun_id']);
+              $oto = $ub ? ikas_etiket_hesapla($ub['cikolata_adedi'], 1, 0, null)[1] : null;
+            }
+            $pdo->prepare('UPDATE siparisler SET etiket_sayfa = ?, etiket_sayfa_elle = 0 WHERE id = ?')->execute([$oto, $id]);
             $gecmis($id, 'etiket_sayfa', $eski['etiket_sayfa'] ?? '', 'otomatik');
           } else {
             $n = (int)$ham; if ($n < 0 || $n > 200) throw new RuntimeException('Sayfa sayısı 0–200 olmalı.');
@@ -173,7 +179,8 @@ $satir = static function (array $o) use ($app, $rozet): void {
             <b><?= ky_e($ad) ?></b> <?php if ($o['ikas']): ?><span class="sp-kaynak sp-kaynak--ikas" title="ikas'tan geldi"><?= ky_ui_ikon('magaza') ?>ikas</span><?php else: ?><span class="sp-kaynak" title="Elle girildi<?= $o['kaynak'] !== '' ? ' (' . ky_e($o['kaynak']) . ')' : '' ?>"><?= ky_ui_ikon('kalem') ?>Elle</span><?php endif; ?><?php if ($sabit): ?> <span class="cip cip--marka">Sabit</span><?php endif; ?>
             <small><?= ky_e($o['kategori'] !== '' ? $o['kategori'] : $o['urun']) ?> · <?= ky_e($o['no']) ?><?php if ($o['uyari'] !== ''): ?> · <em class="sp-uyari"><?= ky_e(mb_strimwidth($o['uyari'], 0, 60, '…', 'UTF-8')) ?></em><?php endif; ?>
             <?php if ($o['etiket_sayfa'] !== null): ?><span class="sp-mini" title="Çikolata etiketi: <?= (int)$o['cikolata'] ?> adet">Etiket <?= (int)$o['etiket_sayfa'] ?> sayfa<?= $o['etiket_sayfa_elle'] ? ' (elle)' : '' ?></span><?php endif; ?>
-            <?php if ($o['folyo_say'] > 0): ?><span class="sp-mini<?= $o['folyo_kesildi'] >= $o['folyo_say'] ? ' sp-mini--tamam' : '' ?>">Folyo <?= (int)$o['folyo_kesildi'] ?>/<?= (int)$o['folyo_say'] ?></span><?php endif; ?></small>
+            <?php if ($o['folyo_say'] > 0): ?><span class="sp-mini<?= $o['folyo_kesildi'] >= $o['folyo_say'] ? ' sp-mini--tamam' : '' ?>">Folyo <?= (int)$o['folyo_kesildi'] ?>/<?= (int)$o['folyo_say'] ?></span><?php endif; ?>
+            <?php if ($o['parca_eksik']): ?><span class="sp-mini sp-mini--isaret" title="Üründen parça çıkmadı: Ürün eşleme ekranında parçalarını gir">Parça eşlenmemiş</span><?php endif; ?></small>
             </div>
           </div>
           <div class="sp-tarih">

@@ -170,7 +170,7 @@ $satir = static function (array $o) use ($app, $rozet): void {
           <div class="sp-ad">
             <?= ky_urun_gorsel($o['gorsel'], $o['urun'], 44, 'ug--sp') ?>
             <div class="sp-ad-m">
-            <b><?= ky_e($ad) ?></b><?php if ($sabit): ?> <span class="cip cip--marka">Sabit</span><?php endif; ?>
+            <b><?= ky_e($ad) ?></b> <?php if ($o['ikas']): ?><span class="sp-kaynak sp-kaynak--ikas" title="ikas'tan geldi"><?= ky_ui_ikon('magaza') ?>ikas</span><?php else: ?><span class="sp-kaynak" title="Elle girildi<?= $o['kaynak'] !== '' ? ' (' . ky_e($o['kaynak']) . ')' : '' ?>"><?= ky_ui_ikon('kalem') ?>Elle</span><?php endif; ?><?php if ($sabit): ?> <span class="cip cip--marka">Sabit</span><?php endif; ?>
             <small><?= ky_e($o['urun']) ?> · <?= ky_e($o['no']) ?><?php if ($o['uyari'] !== ''): ?> · <em class="sp-uyari"><?= ky_e(mb_strimwidth($o['uyari'], 0, 60, '…', 'UTF-8')) ?></em><?php endif; ?>
             <?php if ($o['etiket_sayfa'] !== null): ?><span class="sp-mini" title="Çikolata etiketi: <?= (int)$o['cikolata'] ?> adet">Etiket <?= (int)$o['etiket_sayfa'] ?> sayfa<?= $o['etiket_sayfa_elle'] ? ' (elle)' : '' ?></span><?php endif; ?>
             <?php if ($o['folyo_say'] > 0): ?><span class="sp-mini<?= $o['folyo_kesildi'] >= $o['folyo_say'] ? ' sp-mini--tamam' : '' ?>">Folyo <?= (int)$o['folyo_kesildi'] ?>/<?= (int)$o['folyo_say'] ?></span><?php endif; ?></small>
@@ -229,7 +229,7 @@ ky_ui_baslat('Siparişler', 'siparisler');
     <button type="button" role="tab" data-sekme="<?= $k ?>" class="<?= $k === $ilk ? 'on' : '' ?>" aria-selected="<?= $k === $ilk ? 'true' : 'false' ?>"><?= ky_e($s[0]) ?> <b><?= (int)$s[1] ?></b></button>
 <?php endforeach; ?>
   </div>
-  <p class="sp-not" id="sp-not">Kırmızı kenar: gecikti. Turuncu kenar: 2 gün içinde ya da çok acil. Elle sıraladıkların “Sabit” kalır.</p>
+  <p class="sp-not" id="sp-not">Kırmızı kenar: gecikti. Turuncu kenar: 2 gün içinde ya da çok acil. Elle sıraladıkların “Sabit” kalır. Kaynak: mağaza simgesi ikas'tan geldi, kalem elle girildi.</p>
   <p class="sp-durum" id="sp-durum" role="status" aria-live="polite" hidden></p>
 
   <ol class="sp-liste" id="sp-aktif" data-csrf="<?= ky_e(csrf_token()) ?>">

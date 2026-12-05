@@ -31,6 +31,7 @@
     magaza: '<path d="M4 9.5V20h16V9.5"/><path d="M3 9.5 5 4h14l2 5.5a2.6 2.6 0 0 1-4.5 1.6 2.6 2.6 0 0 1-4.5 0 2.6 2.6 0 0 1-4.5 0A2.6 2.6 0 0 1 3 9.5z"/>',
     yapistir: '<rect x="6" y="4.5" width="12" height="16" rx="2.5"/><path d="M9.5 3h5v3h-5z"/><path d="M9 11.5h6M9 15h4"/>',
     not: '<path d="M5 4.5h14v10l-5 5H5z"/><path d="M14 19.5v-5h5"/>',
+    kalem: '<path d="M4.5 19.5 5.5 15 15.5 5a2.1 2.1 0 0 1 3 3l-10 10z"/><path d="M13.5 7l3 3"/>',
     cikis: '<path d="M14 4.5H6.5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1H14"/><path d="M10.5 12h10M17 8.5l3.5 3.5-3.5 3.5"/>'
   };
   var s = '<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">';

@@ -172,22 +172,13 @@ ky_ui_baslat('ikas siparişleri', 'urun', ['alt_aktif' => 'ikas-siparis']);
 <?php if ($eslesmeyen): ?>
   <section class="ik-kutu">
     <h2>Eşleşmeyen ürünler</h2>
-    <p>Ürünü bir ürün şablonuna bağlayın (aşamalar oradan gelir) ya da "üretim gerekmez" işaretleyin (örn. kart, kargo hizmeti).</p>
-<?php foreach ($eslesmeyen as $u): $oneri = $u['urun_sku'] !== '' ? 'sku' : ($u['urun_id'] !== '' ? 'urun_id' : 'ad'); ?>
-    <form method="post" class="ik-form">
-      <?= csrf_field() ?><input type="hidden" name="eylem" value="urun_esle">
+    <p>Bu ürünlerden parça çıkmadı. Parçalarını, folyolarını ve çikolata adedini <a href="<?= $app('ikas-urunler.php') ?>">Ürün eşleme</a> ekranında girin
+      (ya da "üretim gerekmez" işaretleyin); sonraki çekimde siparişe uygulanır. Ürün şablonu eşlemesi artık kullanılmıyor (eski siparişler etkilenmez).</p>
+<?php foreach ($eslesmeyen as $u): ?>
+    <div class="ik-satir">
       <b><?= ky_e($u['urun_ad'] ?: '(adsız ürün)') ?></b> <span class="ik-not"><?= (int)$u['adet'] ?> satır · SKU: <?= ky_e($u['urun_sku'] ?: '—') ?></span>
-      <div class="ik-izgara">
-        <div><label>Eşleme ölçütü</label><select name="tip">
-          <option value="sku"<?= $oneri === 'sku' ? ' selected' : '' ?>>SKU</option>
-          <option value="urun_id"<?= $oneri === 'urun_id' ? ' selected' : '' ?>>ikas ürün kimliği</option>
-          <option value="ad"<?= $oneri === 'ad' ? ' selected' : '' ?>>Ad içerir</option></select></div>
-        <div><label>Desen</label><input type="text" name="desen" required value="<?= ky_e($oneri === 'sku' ? $u['urun_sku'] : ($oneri === 'urun_id' ? $u['urun_id'] : $u['urun_ad'])) ?>"></div>
-        <div><label>Ürün şablonu</label><select name="sablon"><option value="0">—</option><?php foreach ($sablonlar as $s): ?><option value="<?= (int)$s['id'] ?>"><?= ky_e($s['urun_tipi']) ?></option><?php endforeach; ?></select></div>
-      </div>
-      <label class="ik-onay"><input type="checkbox" name="uretim" value="1" checked> Üretim gerekir</label>
-      <button class="dg dg--yumusak dg--kucuk" type="submit">Eşle</button>
-    </form>
+      <a class="dg dg--yumusak dg--kucuk" href="<?= $app('ikas-urunler.php?f=tum&q=' . rawurlencode((string)($u['urun_sku'] !== '' ? $u['urun_sku'] : $u['urun_ad']))) ?>">Ürün eşlemede aç</a>
+    </div>
 <?php endforeach; ?>
   </section>
 <?php endif; ?>

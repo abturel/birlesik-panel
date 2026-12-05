@@ -2311,13 +2311,13 @@ body.ky-pay-hidden .ky-top-open-pay{
     </div>
 
     <div class="fp-grup fp-multi" id="fp-urun-multi">
-      <div class="fp-l">Ürün Tipi</div>
+      <div class="fp-l">Ürün</div>
       <button type="button" class="fp-multi-btn" onclick="urunTipiDropdownToggle(event)">
         <span id="fp-urun-ozet">Tümü</span>
         <span>▾</span>
       </button>
       <div class="fp-multi-menu" onclick="event.stopPropagation()">
-        <input type="text" class="fp-multi-search" id="fp-urun-ara" placeholder="Ürün tipi ara..." oninput="urunTipiAra(this.value)">
+        <input type="text" class="fp-multi-search" id="fp-urun-ara" placeholder="Ürün ara..." oninput="urunTipiAra(this.value)">
         <div id="fp-urun-list">
           <span style="font-size:12px;color:var(--t3)">Yükleniyor...</span>
         </div>
@@ -4154,7 +4154,7 @@ function kargoPanelGuncelle(){
   list.innerHTML=sirali.map(o=>{
     const det=parseDetay(o.detaylar||'');
     const ad=esc(kyKargoCiftAdi(o)||'İsimsiz sipariş');
-    const urun=esc(o.urun_tipi||'');
+    const urun=esc(urunGorunen(o));
     const no=esc(o.siparis_no||('#'+o.id));
     const tarih=esc(det.tarih||o.teslim_tarihi||o.olusturma_tarihi||'');
     return `<a class="kqp-item" href="javascript:void(0)" onclick="kargoModalAc();return false;"><div><div class="kqp-name">${ad}</div><div class="kqp-meta">${no} • ${urun}</div></div><div class="kqp-date">${tarih}</div></a>`;
@@ -4165,6 +4165,7 @@ async function yukle(){let url='api/siparisler.php?filtre=aktif';const f=aktifFi
     await kyLocalStorageGocEttir();
     await kyIsaretleriYukle(d.map(o=>o.id));
     tumAktifSiparisler=d;
+    urunFiltreListesiGuncelle(d);
     const konseptFiltreli = konseptFiltreUygula(d);
     const folyoFiltreli = folyoFiltreUygula(konseptFiltreli);
     const urunFiltreli = urunTipiFiltreUygula(folyoFiltreli);
@@ -4257,7 +4258,7 @@ function renderTbl(){const tbody=document.getElementById('tbody');if(!tbody)retu
 
   <!-- ÜRÜN / SVG / KESİM -->
   <td class="td-urun">
-    <span class="c-urun">${esc(o.urun_tipi)}</span>
+    <span class="c-urun"${o.kategori_ad&&o.kategori_ad!==o.urun_tipi?` title="Üretim şablonu: ${esc(o.urun_tipi||'')}"`:''}>${esc(urunGorunen(o))}</span>
   </td>
 
   <!-- ÖNCELİK / DURUM / GÖNDERİ -->
@@ -5164,7 +5165,7 @@ async function arsivYukle(){
         <div>
           <div class="pkart-bas" style="margin-bottom:6px">${esc(o.siparis_no)}</div>
           <div style="font-size:15px;font-weight:800;color:var(--t1)">${esc(o.musteri_adi || '')}</div>
-          <div style="font-size:12px;color:var(--t2);margin-top:4px">${esc(o.urun_tipi || '')}</div>
+          <div style="font-size:12px;color:var(--t2);margin-top:4px">${esc(urunGorunen(o))}</div>
         </div>
 
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
@@ -5249,21 +5250,33 @@ async function gecmisYukle(){const bas=document.getElementById('gc-bas').value,b
 function seciliUrunTipleriAl(){
   return [...document.querySelectorAll('.fp-urun-cb:checked')].map(cb=>cb.value);
 }
+/* Gorunen urun: ikas kategorisi (yalniz gorunum/filtre); yoksa eski urun_tipi. Uretim sablonu her zaman o.urun_tipi'den. */
+function urunGorunen(o){return String((o&&(o.kategori_ad||o.urun_tipi))||'').trim();}
+let _urunFiltreDegerleri=null;
+function urunFiltreListesiGuncelle(arr){
+  const set=new Set((arr||[]).map(urunGorunen).filter(Boolean));
+  _urunFiltreDegerleri=[...set].sort((a,b)=>a.localeCompare(b,'tr'));
+  const secili=new Set(seciliUrunTipleriAl());
+  urunTipiCheckboxRender();
+  document.querySelectorAll('.fp-urun-cb').forEach(cb=>{if(secili.has(cb.value))cb.checked=true;});
+  urunTipiOzetGuncelle();
+}
 function urunTipiOzetGuncelle(){
   const el=document.getElementById('fp-urun-ozet');
   if(!el) return;
   const secili=seciliUrunTipleriAl();
-  el.textContent = secili.length ? (secili.length+' ürün tipi seçili') : 'Tümü';
+  el.textContent = secili.length ? (secili.length+' ürün seçili') : 'Tümü';
 }
 function urunTipiCheckboxRender(){
   const box=document.getElementById('fp-urun-list');
   if(!box) return;
-  if(!Array.isArray(sablonlar)||!sablonlar.length){
-    box.innerHTML='<span style="font-size:12px;color:var(--t3)">Ürün tipi bulunamadı</span>';
+  const degerler=Array.isArray(_urunFiltreDegerleri)?_urunFiltreDegerleri:[];
+  if(!degerler.length){
+    box.innerHTML='<span style="font-size:12px;color:var(--t3)">'+(_urunFiltreDegerleri===null?'Yükleniyor...':'Ürün bulunamadı')+'</span>';
     return;
   }
-  box.innerHTML=sablonlar.map(s=>{
-    const v=esc(s.urun_tipi||'');
+  box.innerHTML=degerler.map(d=>{
+    const v=esc(d);
     return `<label class="fp-check-item" data-label="${v.toLocaleLowerCase('tr-TR')}"><input type="checkbox" class="fp-urun-cb" value="${v}" onchange="urunTipiOzetGuncelle();filtreden()"> ${v}</label>`;
   }).join('');
   urunTipiOzetGuncelle();
@@ -5307,7 +5320,7 @@ function urunTipiTemizle(){
 function urunTipiFiltreUygula(arr){
   const secili=(aktifFiltre.urun_tipleri||[]).filter(Boolean);
   if(!secili.length) return arr;
-  return arr.filter(o=>secili.includes(o.urun_tipi));
+  return arr.filter(o=>secili.includes(urunGorunen(o)));
 }
 function konseptFiltreUygula(arr){
   const k=aktifFiltre.konsept||'';

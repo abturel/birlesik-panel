@@ -28,6 +28,7 @@
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/siparis_kural.php';
 require_once __DIR__ . '/folyo.php';
+require_once __DIR__ . '/kategori.php';
 
 defined('IKAS_STORE') || define('IKAS_STORE', '');
 defined('IKAS_CLIENT_ID') || define('IKAS_CLIENT_ID', '');
@@ -734,6 +735,8 @@ function ikas_esitle(PDO $pdo, array $siparisler, bool $kuru = false): array {
       $hata++; if ($ilk === '') $ilk = $e->getMessage();
     }
   }
+  // Gorunen urun cesidi: kategorisi bos ikas siparislerine urunun ikas kategorisi (yalniz gorunum; sablona dokunmaz)
+  if (!$kuru) { try { ky_kategori_doldur($pdo, false, true); } catch (Throwable $e) { error_log('kategori: ' . $e->getMessage()); } }
   return ['sayac' => $top, 'hata' => $hata, 'siparis' => count($siparisler), 'ilk_hata' => $ilk];
 }
 

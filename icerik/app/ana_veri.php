@@ -104,7 +104,7 @@ function ky_ana_veri(): array {
                  CASE WHEN EXISTS(SELECT 1 FROM ikas_siparis_satir x WHERE x.siparis_id = s.id) THEN s.notlar ELSE NULL END AS ikas_notlar,
                  EXISTS(SELECT 1 FROM ikas_siparis_satir x WHERE x.siparis_id = s.id) AS ikas_var,
                  (SELECT iu.gorsel_url FROM ikas_siparis_satir x JOIN ikas_urun iu ON iu.id = x.urun_id WHERE x.siparis_id = s.id AND CHAR_LENGTH(iu.gorsel_url) > 0 ORDER BY x.id LIMIT 1) AS urun_gorsel,
-                 d.ad AS durum_ad, u.ad_soyad AS atanan, es.kod AS sablon_kod,
+                 d.ad AS durum_ad, u.ad_soyad AS atanan, es.kod AS sablon_kod, ik.ad AS kategori_ad,
                  EXISTS(SELECT 1 FROM siparis_isaretleri i WHERE i.siparis_id = s.id AND i.anahtar = 'folyo_basildi' AND i.deger = '1') AS folyo,
                  EXISTS(SELECT 1 FROM siparis_isaretleri i WHERE i.siparis_id = s.id AND i.anahtar = 'etiket_basildi' AND i.deger = '1') AS etiket,
                  (SELECT i.guncelleme FROM siparis_isaretleri i WHERE i.siparis_id = s.id AND i.anahtar = 'etiket_basildi' AND i.deger = '1') AS etiket_ts
@@ -112,6 +112,7 @@ function ky_ana_veri(): array {
           LEFT JOIN durumlar d ON d.id = s.durum_id
           LEFT JOIN kullanicilar u ON u.id = s.atanan_kullanici_id
           LEFT JOIN etiket_sablonlari es ON es.id = s.etiket_sablon_id
+          LEFT JOIN ikas_kategori ik ON ik.id = s.kategori_id
           WHERE d.listeden_dus IS NULL OR d.listeden_dus = 0";
   $bugun = new DateTimeImmutable('today');
   $sip = [];
@@ -151,6 +152,7 @@ function ky_ana_veri(): array {
       'etiket' => (bool)$r['etiket'], 'etiket_ts' => (string)$r['etiket_ts'],
       'geciken' => !$hazir && $fark !== null && $fark < 0,
       'atanan' => (string)$r['atanan'], 'atanan_id' => (int)$r['atanan_kullanici_id'],
+      'kategori' => (string)($r['kategori_ad'] ?? ''), // gorunen urun cesidi (ikas kategorisi); bos ise 'urun' (uretim sablonu) gosterilir
       'ikas' => (bool)$r['ikas_var'], // siparis ikas aktarimindan mi acildi (degilse elle girildi)
       'kaynak' => trim((string)$r['whatsapp_raw']) !== '' ? 'WhatsApp' : (trim((string)$r['web_siparis_no']) !== '' ? 'Web' : ''),
       'not' => ky_ikas_not_satirlari((string)$r['ikas_notlar']),

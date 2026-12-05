@@ -25,6 +25,7 @@ Bu VPS kopyasıdır. Push öncesi HER ZAMAN Ahmet'e sor. Bu kopyada Pinterest g�
 - Kurulum: `sudo bash ~/kurulum/birlesik-dev.sh` (Apache 127.0.0.1:8081 → tailscale serve :8444, yalnız /icerik/ ve /siparisler/ açık). DB: `bt_birlesik_dev`, bilgiler `~/.config/birlesik-dev/` (600); istemci: `mariadb --defaults-extra-file=~/.config/birlesik-dev/my.cnf`.
 - Kapatma: config'te `GELISTIRME_KOPYASI=true` (`ky_gelistirme()`: Pinterest token/pin/yayın, pnt_notify_error kapalı; ikas da kapalı) + Apache `sendmail_path=/bin/false`. ikas okuma yalnız `GELISTIRME_IKAS_OKU=true` + IKAS_* dolu iken açılır (`ikas_gelistirmede_kapali()`). Canlı config'e bu sabitler girmez. Elle çekim: `php bin/ikas-cek.php` (önce `--kuru`), `php bin/ikas-urun-cek.php`.
 - Satır sonu: `core.autocrlf input` (depo LF).
+- VPS'te `php bin/sema-dok.php` ÇALIŞTIRMA: MariaDB biçiminde yazar (int(11), JSON→longtext) ve dükkân/ev MySQL 8'de `--schema`'yı bozabilir. Burada migration'ı db/schema.sql'e MySQL biçiminde elle yansıt; tam döküm Laragon'da alınır.
 - Canlı config yedekleri (`*.canli.bak.php`) web klasöründe tutulmaz; VPS'te `~/.config/birlesik-dev/` altında (600). Kod bunları yüklemez.
 
 ## Ajanlar arası devir (Claude / Codex)

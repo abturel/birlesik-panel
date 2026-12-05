@@ -138,10 +138,11 @@ function sablonAsamalariTamamMi($pdo, $urunTipi, $adimlar, $gelenAsamalar = null
 
 function sipFetch($pdo, $where, $params = []) {
     $sql = "SELECT s.*, d.ad as durum_ad, d.renk as durum_renk, d.ikon as durum_ikon,
-            d.listeden_dus, u.ad_soyad as atanan_ad
+            d.listeden_dus, u.ad_soyad as atanan_ad, ik.ad as kategori_ad
             FROM siparisler s
             LEFT JOIN durumlar d ON s.durum_id = d.id
             LEFT JOIN kullanicilar u ON s.atanan_kullanici_id = u.id
+            LEFT JOIN ikas_kategori ik ON ik.id = s.kategori_id
             WHERE $where
             ORDER BY
               CASE s.oncelik WHEN 'cok_acil' THEN 1 WHEN 'acil' THEN 2 WHEN 'oncelikli' THEN 3 ELSE 4 END,

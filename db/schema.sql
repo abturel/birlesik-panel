@@ -362,6 +362,13 @@ CREATE TABLE IF NOT EXISTS `ikas_kategori` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
 
+CREATE TABLE IF NOT EXISTS `ikas_kategori_ayar` (
+  `ad` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `oncelik` int NOT NULL DEFAULT '500',
+  `haric` tinyint(1) NOT NULL DEFAULT '0',
+  PRIMARY KEY (`ad`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
 CREATE TABLE IF NOT EXISTS `ikas_parca_kural` (
   `id` int NOT NULL AUTO_INCREMENT,
   `anahtar` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
@@ -859,6 +866,7 @@ CREATE TABLE IF NOT EXISTS `siparisler` (
   `cikolata_adedi` int DEFAULT NULL,
   `etiket_sayfa` int DEFAULT NULL,
   `etiket_sayfa_elle` tinyint(1) NOT NULL DEFAULT '0',
+  `kategori_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `siparis_no` (`siparis_no`),
   KEY `durum_id` (`durum_id`),

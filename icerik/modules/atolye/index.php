@@ -1273,8 +1273,10 @@ body.ky-pay-hidden .ky-top-open-pay{
 .etk-card{background:var(--s1);border:1.5px solid var(--b1);border-radius:14px;padding:14px;box-shadow:0 6px 18px rgba(15,23,42,.05)}
 .etk-card.passive{opacity:.58}.etk-card-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:8px}
 .etk-kod{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--acc);font-weight:900;background:var(--acc2);border:1px solid var(--b2);border-radius:999px;padding:3px 8px;display:inline-block;margin-bottom:6px}
+.etk-rozetler{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px}.etk-rozet{font-size:11px;padding:2px 8px;border-radius:999px;border:1px dashed var(--b1);color:var(--t2)}.etk-rozet.ok{border-style:solid;color:var(--t3)}
+.etk-ozet{font-size:13px;color:var(--t2);margin:0 0 10px}.etk-eksik{font-size:12.5px;line-height:1.6;color:var(--t2);background:var(--s2);border:1px dashed var(--b1);border-radius:12px;padding:10px 12px;margin:0 0 12px}
 .etk-title{font-size:15px;font-weight:900;color:var(--t1)}.etk-meta{font-size:11px;color:var(--t3);line-height:1.55}
-.etk-preview{display:flex;gap:8px;margin-top:10px;align-items:center}.etk-preview img{width:56px;height:56px;object-fit:cover;border-radius:10px;border:1px solid var(--b1);background:#fff}
+.etk-preview{display:flex;gap:8px;margin-top:10px;align-items:center}.etk-preview img{width:120px;height:120px;object-fit:contain;border-radius:10px;border:1px solid var(--b1);background:#fff}
 .etk-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.etk-form-grid .full{grid-column:1/-1}
 .etk-mini-table{width:100%;border-collapse:collapse;margin-top:8px}.etk-mini-table th,.etk-mini-table td{border-bottom:1px solid var(--b1);padding:5px;text-align:left;font-size:11px}
 .etk-mini-table input,.etk-mini-table select{width:100%;border:1px solid var(--b1);border-radius:7px;padding:5px;font-size:11px;background:var(--s1);color:var(--t1)}
@@ -7665,10 +7667,19 @@ function etiketSablonPanelRender(){
   const box=document.getElementById('etiket-sablon-panel'); if(!box) return;
   const list=Array.isArray(_etiketSablonlari)?_etiketSablonlari:[];
   if(!list.length){ box.innerHTML='<div class="pkart">Henüz etiket şablonu yok. + Yeni Etiket Şablonu ile başlayın.</div>'; return; }
-  box.innerHTML='<div class="etk-grid">'+list.map(s=>{
-    const g=s.arka_plan_gold?`<img src="${esc(s.arka_plan_gold)}" title="Gold">`:'';
-    const si=s.arka_plan_silver?`<img src="${esc(s.arka_plan_silver)}" title="Gümüş">`:'';
-    return `<div class="etk-card ${String(s.aktif)==='1'?'':'passive'}"><div class="etk-card-head"><div><span class="etk-kod">${esc(s.kod||'')}</span><div class="etk-title">${esc(s.ad||'')}</div><div class="etk-meta">${s.genislik||437}×${s.yukseklik||437}px · ${String(s.aktif)==='1'?'Aktif':'Pasif'}<br>Font: ${esc((s.font_dosya||'Varsayılan').split('/').pop())}</div></div><div style="display:flex;gap:6px"><button class="btn" title="Görsel Editör" onclick='etiketGorselEditorAc(${JSON.stringify(s).replace(/'/g,"&#39;")})'>🎨</button><button class="btn" onclick='etiketSablonModalAc(${JSON.stringify(s).replace(/'/g,"&#39;")})'>✏️</button><button class="del-btn" onclick="etiketSablonSil(${Number(s.id)})">×</button></div></div><div class="etk-preview">${g}${si}${(!g&&!si)?'<span class="etk-meta">Arka plan bekliyor</span>':''}</div></div>`;
+  apiFetch('GET','api/etiket_sablonlari.php?eksik=1').then(ek=>{const el=document.getElementById('etiket-eksik'); if(!el) return;
+    el.innerHTML=Array.isArray(ek)&&ek.length?'<div class="etk-eksik">Şablonu olmayan etiket kodları (bu siparişlerin etiketi çıkmaz): '+ek.map(e=>`<b>${esc(e.kod)}</b> → ${esc(e.sablon)} gerekli (${Number(e.siparis)} sipariş)`).join(' · ')+'. <b>+ Yeni Etiket Şablonu</b> ile bu kodla ekleyin.</div>':'';}).catch(()=>{});
+  const tamam=list.filter(s=>s.durum&&s.durum.konum_ayarli&&s.durum.gumus_ayri).length;
+  box.innerHTML='<div class="etk-ozet">'+tamam+' / '+list.length+' şablon tamam (konum ayarlı + gümüş resmi var). Önizlemede örnek isim ve tarih var; yazı yanlış yerdeyse 🎨 ile düzeltin.</div><div id="etiket-eksik"></div><div class="etk-grid">'+list.map(s=>{
+    // Onizleme: ornek isim + tarihle gercek cikti (altin / gumus); arka plan yoksa bos.
+    const v=encodeURIComponent(s.guncelleme||'');
+    const on=r=>`<img loading="lazy" src="api/etiket_zip_olustur.php?onizleme=1&template_id=${Number(s.id)}&renk=${r}&v=${v}" title="${r==='silver'?'Gümüş':'Altın'} önizleme" alt="">`;
+    const du=s.durum||{};
+    const g=(s.arka_plan_gold||s.arka_plan_silver)?on('gold'):'';
+    const si=s.arka_plan_silver?on('silver'):'';
+    const rozet=[du.konum==='ozel'?'<span class="etk-rozet ok">Konum ayarlı</span>':(du.konum==='otomatik'?'<span class="etk-rozet">Otomatik konum: önizlemeden kontrol et</span>':'<span class="etk-rozet">Konum ayarlanmadı</span>'),
+      du.gumus_ayri?'<span class="etk-rozet ok">Gümüş resmi var</span>':'<span class="etk-rozet">Gümüş resmi yok</span>'].join('');
+    return `<div class="etk-card ${String(s.aktif)==='1'?'':'passive'}"><div class="etk-card-head"><div><span class="etk-kod">${esc(s.kod||'')}</span><div class="etk-title">${esc(s.ad||'')}</div><div class="etk-meta">${s.genislik||437}×${s.yukseklik||437}px · ${String(s.aktif)==='1'?'Aktif':'Pasif'}<br>Font: ${esc((s.font_dosya||'Varsayılan').split('/').pop())}</div></div><div style="display:flex;gap:6px"><button class="btn" title="Görsel Editör" onclick='etiketGorselEditorAc(${JSON.stringify(s).replace(/'/g,"&#39;")})'>🎨</button><button class="btn" onclick='etiketSablonModalAc(${JSON.stringify(s).replace(/'/g,"&#39;")})'>✏️</button><button class="del-btn" onclick="etiketSablonSil(${Number(s.id)})">×</button></div></div><div class="etk-rozetler">${rozet}</div><div class="etk-preview">${g}${si}${(!g&&!si)?'<span class="etk-meta">Arka plan bekliyor</span>':''}</div></div>`;
   }).join('')+'</div>';
 }
 function etiketAyarSatirlariRender(ayarlar){

@@ -23,6 +23,16 @@ function kyEtiketKolonKur($pdo) {
 kyEtiketKolonKur($pdo);
 
 $data = json_decode(file_get_contents('php://input'), true); if (!is_array($data)) $data = $_POST;
+// Onizleme (Etiket Sablonlari ekrani): GET ?onizleme=1&template_id=N&renk=gold|silver -> tek ornek PNG (yazma yok).
+$onizleme = ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && isset($_GET['onizleme']);
+if ($onizleme) $data = ['test_mode' => 1, 'template_id' => (int)($_GET['template_id'] ?? 0), 'count' => 1, 'bicim' => 'png', 'renk' => (($_GET['renk'] ?? '') === 'silver' ? 'silver' : 'gold')];
+// bicim: zip (eski davranis) | pdf (baski tabakasi, etiket_store kyhome_sheet_v1) | png (ilk etiket, tek dosya)
+$bicim = in_array($data['bicim'] ?? 'zip', ['zip', 'pdf', 'png'], true) ? ($data['bicim'] ?? 'zip') : 'zip';
+$duzen = ($data['duzen'] ?? 'tabaka') === 'tek' ? 'tek' : 'tabaka';
+// sablon_zorunlu: siparise sablon atanmamissa ilk aktif sablona DUSMEZ, "sablon yok" yazar (yeni toplu cikti).
+$sablonZorunlu = !empty($data['sablon_zorunlu']);
+$isaretle = !empty($data['isaretle']) && empty($data['test_mode']);
+if ($isaretle && function_exists('ky_origin_guard')) ky_origin_guard();
 $testMode = !empty($data['test_mode']);
 $testAllTemplates = !empty($data['all_templates']);
 $testTemplateId = isset($data['template_id']) ? intval($data['template_id']) : 0;
@@ -184,6 +194,7 @@ if ($testMode) {
         ['Elif Naz','Caner Alp','19.06.2026','silver'],
         ['Merve','Kaan','31.12.2026','gold']
     ];
+    if ($onizleme) $sampleNames = [['Ayşe Nur', 'Mehmet Ali', '14.02.2027', $data['renk']]];
     $ids=[]; $rows=[]; $fakeId=-1;
     foreach($tplRows as $tplTest){
         for($i=0; $i<$testCount; $i++){
@@ -206,9 +217,10 @@ if ($testMode) {
 } else {
     $placeholders=implode(',',array_fill(0,count($ids),'?')); $stmt=$pdo->prepare("SELECT * FROM siparisler WHERE id IN ($placeholders)"); $stmt->execute($ids); $rows=$stmt->fetchAll(PDO::FETCH_ASSOC); $byId=[]; foreach($rows as $r)$byId[(int)$r['id']]=$r;
 }
-$templateCache=[]; $created=0; $errors=[];
+$templateCache=[]; $created=0; $errors=[]; $cikti=[]; $basarili=[];
 foreach($ids as $id){
-    if(!isset($byId[$id]))continue; $s=$byId[$id]; $tid=$s['etiket_sablon_id']??null; $cacheKey=($tid?:0).':'.$fallbackKod; if(!isset($templateCache[$cacheKey]))$templateCache[$cacheKey]=ky_template_by($pdo,$tid,$fallbackKod); $tpl=$templateCache[$cacheKey];
+    if(!isset($byId[$id]))continue; $s=$byId[$id]; $tid=$s['etiket_sablon_id']??null;
+    if($sablonZorunlu && !$tid){ $errors[]=($s['siparis_no']??$id).': etiket şablonu yok'.(!empty($s['etiket_kodu'])?' ('.$s['etiket_kodu'].' için şablon eklenmeli)':' (siparişte etiket kodu seçilmemiş)'); continue; } $cacheKey=($tid?:0).':'.$fallbackKod; if(!isset($templateCache[$cacheKey]))$templateCache[$cacheKey]=ky_template_by($pdo,$tid,$fallbackKod); $tpl=$templateCache[$cacheKey];
     if(!$tpl){$errors[]=($s['siparis_no']??$id).': etiket şablonu yok'; continue;} if(!(int)$tpl['aktif']){$errors[]=($s['siparis_no']??$id).': şablon pasif'; continue;}
     $metal=ky_metal($s); $bgRel=$metal==='silver'?($tpl['arka_plan_silver']?:$tpl['arka_plan_gold']):($tpl['arka_plan_gold']?:$tpl['arka_plan_silver']); $bgPath=kyAbs($bgRel);
     if(!$bgRel||!file_exists($bgPath)){ $legacy=__DIR__.'/../uploads/etiket-sablonlari/'.$tpl['kod'].'-'.$metal.'.png'; if(!file_exists($legacy))$legacy=__DIR__.'/../uploads/etiket-sablonlari/'.$tpl['kod'].'.png'; $bgPath=file_exists($legacy)?$legacy:''; }
@@ -285,7 +297,20 @@ foreach($ids as $id){
         if(!$isDate && $actualScaledSize){ $lastNameActualSize = $actualScaledSize / $renderScale; }
     }
     $out=imagecreatetruecolor($w,$h); imagealphablending($out,true); imagesavealpha($out,true); $trans2=imagecolorallocatealpha($out,255,255,255,127); imagefill($out,0,0,$trans2); imagecopyresampled($out,$img,0,0,0,0,$w,$h,$rw,$rh);
-    ob_start(); imagepng($out,null,6); $png=ob_get_clean(); $base=trim(($isim1?:'siparis').($isim2?'-'.$isim2:'')); $zip->addFromString(ky_filename(($s['siparis_no']??('siparis-'.$id)).'-'.$base).'.png',$png); $created++; imagedestroy($out); imagedestroy($img); imagedestroy($bg);
+    ob_start(); imagepng($out,null,6); $png=ob_get_clean(); $basarili[]=$id;
+    if($bicim!=='zip'){ ob_start(); $jw=imagecreatetruecolor($w,$h); imagefill($jw,0,0,imagecolorallocate($jw,255,255,255)); imagecopy($jw,$out,0,0,0,0,$w,$h); imagejpeg($jw,null,92); imagedestroy($jw); $cikti[]=['jpg'=>ob_get_clean(),'png'=>$bicim==='png'?$png:'','w'=>$w,'h'=>$h,'sayfa'=>max(1,min(20,(int)($s['etiket_sayfa']??1)))]; } $base=trim(($isim1?:'siparis').($isim2?'-'.$isim2:'')); $zip->addFromString(ky_filename(($s['siparis_no']??('siparis-'.$id)).'-'.$base).'.png',$png); $created++; imagedestroy($out); imagedestroy($img); imagedestroy($bg);
+}
+if($bicim!=='zip'){
+    $zip->close(); @unlink($tmpZip);
+    if(!$cikti){ http_response_code(422); header('Content-Type: application/json; charset=utf-8'); echo json_encode(['hata'=>'Etiket oluşturulamadı.','hatalar'=>$errors],JSON_UNESCAPED_UNICODE); exit; }
+    if($isaretle && $basarili){ require_once __DIR__.'/../../../app/ana_veri.php'; ky_etiket_isaretle($basarili, true, (string)($_SESSION['kadi'] ?? '')); }
+    header('Cache-Control: no-store');
+    if($errors) header('X-Etiket-Hata: '.rawurlencode(implode(' | ',$errors)));
+    header('X-Etiket-Adet: '.count($basarili));
+    if($bicim==='png'){ header('Content-Type: image/png'); echo $cikti[0]['png']; exit; }
+    require_once __DIR__.'/etiket_pdf.inc.php';
+    $pdf=ky_etiket_pdf($cikti, ky_etiket_tabaka($pdo), $duzen);
+    header('Content-Type: application/pdf'); header('Content-Disposition: attachment; filename="etiketler-'.date('Ymd-Hi').'.pdf"'); header('Content-Length: '.strlen($pdf)); echo $pdf; exit;
 }
 if($errors)$zip->addFromString('_etiket_hatalari.txt',implode("\n",$errors)); if($created===0)$zip->addFromString('HATA.txt','Etiket oluşturulamadı. Şablon arka planı, aktiflik ve sipariş etiket şablonu alanlarını kontrol edin.');
 $zip->close(); $downloadName = $testMode ? ($testAllTemplates ? 'etiket_test_tum_sablonlar.zip' : 'etiket_test_sablon.zip') : 'etiketler.zip'; header('Content-Type: application/zip'); header('Content-Disposition: attachment; filename="'.$downloadName.'"'); header('Content-Length: '.filesize($tmpZip)); header('Cache-Control: no-store, no-cache, must-revalidate'); readfile($tmpZip); @unlink($tmpZip); exit;

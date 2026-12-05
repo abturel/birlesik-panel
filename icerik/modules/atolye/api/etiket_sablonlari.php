@@ -1,5 +1,6 @@
 <?php
 require_once '../config.php';
+require_once __DIR__ . '/../../../app/etiket_sablon.php';
 girisKontrol();
 
 $method = $_SERVER['REQUEST_METHOD'];
@@ -86,9 +87,26 @@ if ($method === 'GET') {
         }
         jsonCevap($fonts);
     }
+    if (isset($_GET['eksik'])) {
+        // ikas'tan gelen etiket kodu (ET-NN) olup sablonu olmayan acik siparisler: kod -> adet
+        $esl = [];
+        foreach ($pdo->query('SELECT id, kod FROM etiket_sablonlari WHERE aktif = 1') as $t) if (preg_match('/(\d{1,3})\s*$/', (string)$t['kod'], $m)) $esl[(int)$m[1]] = true;
+        $out = [];
+        foreach ($pdo->query("SELECT s.etiket_kodu, COUNT(*) n FROM siparisler s
+            WHERE s.etiket_kodu IS NOT NULL AND s.etiket_sablon_id IS NULL GROUP BY s.etiket_kodu ORDER BY s.etiket_kodu") as $r)
+            if (preg_match('/(\d{1,3})$/', (string)$r['etiket_kodu'], $m) && empty($esl[(int)$m[1]])) $out[] = ['kod' => $r['etiket_kodu'], 'sablon' => sprintf('KY-%02d', (int)$m[1]), 'siparis' => (int)$r['n']];
+        jsonCevap($out);
+    }
     $st = $pdo->query("SELECT * FROM etiket_sablonlari ORDER BY aktif DESC, sira ASC, id ASC");
     $rows = $st->fetchAll(PDO::FETCH_ASSOC);
+    $kok = realpath(__DIR__ . '/..');
     foreach ($rows as &$r) {
+        // Tamamlanma durumu (yalniz gosterim): konum ozel ayarli mi, gumus arka plan ayri mi, dosyalar var mi
+        $konum = ky_etiket_konum_durumu($r['ayarlar'], (int)$r['genislik']);
+        if ($konum === 'varsayilan' && (int)$r['genislik'] === 437) $konum = 'otomatik'; // 437: varsayilan zaten bu tuval icin
+        $dosya = static fn($f) => $f !== null && $f !== '' && is_file($kok . '/' . ltrim($f, '/')) ? $kok . '/' . ltrim($f, '/') : null;
+        $g = $dosya($r['arka_plan_gold']); $sv = $dosya($r['arka_plan_silver']);
+        $r['durum'] = ['konum' => $konum, 'konum_ayarli' => $konum === 'ozel', 'gold_var' => (bool)$g, 'gumus_ayri' => $g && $sv && md5_file($g) !== md5_file($sv)];
         $ayar = json_decode($r['ayarlar'] ?: 'null', true);
         $r['ayarlar'] = is_array($ayar) ? array_replace_recursive(kyDefaults(), $ayar) : kyDefaults();
         if (empty($r['isim_font_dosya']) && !empty($r['font_dosya'])) $r['isim_font_dosya'] = $r['font_dosya'];

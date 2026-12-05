@@ -57,6 +57,34 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       $pdo->commit();
       $cik(['ok' => true]);
     }
+    if ($eylem === 'folyo_cikti' || $eylem === 'folyo_kesildi') {
+      // Siparisten dogrudan folyo ciktisi (Ahmet 05.12.2026: kuyruk karistirici). Secili siparislerin folyo isleri (kesilmis olanlar da:
+      // yeniden cikti) doner; SVG tarayicida folyo kesim modulunun motoruyla yerlestirilir. Indirilince isler 'kesildi' olur.
+      $ids = array_values(array_unique(array_filter(array_map('intval', explode(',', (string)($_POST['ids'] ?? ''))), static fn($x) => $x > 0)));
+      if (!$ids || count($ids) > 300) $cik(['ok' => false, 'hata' => 'Sipariş seçin (en fazla 300).'], 400);
+      $in = implode(',', array_fill(0, count($ids), '?'));
+      if ($eylem === 'folyo_kesildi') {
+        $jids = array_values(array_filter(array_map('intval', explode(',', (string)($_POST['isler'] ?? ''))), static fn($x) => $x > 0));
+        if (!$jids) $cik(['ok' => false, 'hata' => 'İş yok.'], 400);
+        $jin = implode(',', array_fill(0, count($jids), '?'));
+        $pdo->prepare("UPDATE folyo_jobs SET status='cut', cut_at=UTC_TIMESTAMP() WHERE status='pending' AND id IN ($jin) AND siparis_id IN ($in)")->execute([...$jids, ...$ids]);
+        foreach ($ids as $sid) folyo_siparis_senkron($pdo, $sid); // siparis_folyo.durum -> kesildi
+        $cik(['ok' => true]);
+      }
+      $uyari = [];
+      foreach ($ids as $sid) foreach (folyo_siparis_senkron($pdo, $sid) as $u) $uyari[$sid][] = $u; // isim/tarih/sablon guncel
+      $st = $pdo->prepare("SELECT j.id, j.siparis_id, j.name1, j.name2, j.date_text, j.template_title, j.template_data, j.quantity, j.status
+        FROM siparis_folyo f JOIN folyo_jobs j ON j.id = f.job_id WHERE f.siparis_id IN ($in) ORDER BY f.siparis_id, f.id");
+      $st->execute($ids);
+      $isler = []; $var = [];
+      foreach ($st->fetchAll() as $j) { $j['template_data'] = json_decode((string)$j['template_data'], true); $isler[] = $j; $var[(int)$j['siparis_id']] = true; }
+      $no = $pdo->prepare("SELECT id, siparis_no FROM siparisler WHERE id IN ($in)"); $no->execute($ids);
+      $eksik = [];
+      foreach ($no->fetchAll() as $r) if (empty($var[(int)$r['id']])) $eksik[] = $r['siparis_no'] . (isset($uyari[(int)$r['id']]) ? ' (' . implode(' ', $uyari[(int)$r['id']]) . ')' : ' (folyo kalemi yok)');
+      $ayar = json_decode((string)$pdo->query('SELECT data FROM folyo_settings WHERE id = 1')->fetchColumn() ?: '{}', true);
+      $ayar = array_merge(['width' => 140, 'gap' => 3, 'margin' => 2, 'rotate' => true], is_array($ayar) ? $ayar : []);
+      $cik(['ok' => true, 'isler' => $isler, 'eksik' => $eksik, 'ayar' => ['width' => (float)$ayar['width'], 'gap' => (float)$ayar['gap'], 'margin' => (float)$ayar['margin'], 'rotate' => (bool)$ayar['rotate']]]);
+    }
     if ($id <= 0) $cik(['ok' => false, 'hata' => 'Sipariş yok.'], 400);
     $var = $pdo->prepare('SELECT oncelik, etkinlik_tarihi, detaylar, etiket_sayfa, ikas_urun_id FROM siparisler WHERE id = ?');
     $var->execute([$id]);
@@ -265,9 +293,9 @@ ky_ui_baslat('Siparişler', 'siparisler');
 <?php foreach ($bekle as $o) $satir($o); ?>
   </ol>
   <p class="bos-not" id="sp-bos" hidden>Bu grupta sipariş yok.</p>
-  <div class="sp-secim" id="sp-secim" hidden data-folyo-url="<?= $app('ac.php?m=folyo-kesim') ?>" data-etiket-url="<?= $app('modules/atolye/api/etiket_zip_olustur.php') ?>">
+  <div class="sp-secim" id="sp-secim" hidden data-folyo-kok="<?= $app('modules/folyo-kesim/') ?>" data-etiket-url="<?= $app('modules/atolye/api/etiket_zip_olustur.php') ?>">
     <b id="sp-secim-say">0 seçili</b>
-    <button type="button" class="dg dg--kucuk dg--ana" data-secim="folyo" title="Seçili siparişlerin kuyruktaki folyo işleri folyo kesim modülünde seçili açılır (renge göre SVG)">Folyoları kes</button>
+    <button type="button" class="dg dg--kucuk dg--ana" data-secim="folyo" title="Seçili siparişlerin folyo yazıları tek SVG'de yerleşir (SignMaster). Gold ve gümüş ayrı dosya. İndirince 'folyo kesildi' işaretlenir; tekrar gerekirse yine seçip indirin.">Folyo SVG</button>
     <button type="button" class="dg dg--kucuk" data-secim="etiket" title="Seçili siparişlerin etiketleri, etiket şablonlarından, baskı tabakası PDF'i olarak (etiket sayfası kadar). İndirince 'etiket basıldı' işaretlenir.">Etiket PDF (tabaka)</button>
     <button type="button" class="dg dg--kucuk" data-secim="etiket-tek" title="Her siparişe tek etiket, etiket ölçüsünde sayfa (etiket yazıcısı)">Etiket PDF (tek tek)</button>
     <button type="button" class="dg dg--kucuk" data-secim="etiket-png" title="Tabaka PDF'i ile aynı yerleşim, PNG resim (300 dpi). Siparişe bir tabaka; birden çok siparişte ZIP.">Etiket PNG (tabaka)</button>

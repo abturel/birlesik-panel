@@ -85,6 +85,13 @@ if ($method === 'GET') {
                 $fonts[] = ['path'=>$rel, 'ad'=>basename($f)];
             }
         }
+        // Eski Etiket Sistemi fontlari (OFL; dosya adlari karisik, adlari fonts.css'ten)
+        $css = @file_get_contents(__DIR__ . '/../../etiket/fonts/fonts.css') ?: '';
+        if (preg_match_all('/@font-face\s*\{(.*?)\}/s', $css, $bl)) foreach ($bl[1] as $b) {
+            if (!preg_match("/font-family:\s*'?([^;']+)/", $b, $fa) || !preg_match('/url\(([^)]+)\)/', $b, $u)) continue;
+            $w = preg_match('/font-weight:\s*(\d+)/', $b, $wm) ? $wm[1] : '400'; $dosya = basename(trim($u[1], "'\" "));
+            if (is_file(__DIR__ . '/../../etiket/fonts/' . $dosya)) $fonts[] = ['path' => '../etiket/fonts/' . $dosya, 'ad' => trim($fa[1]) . ' ' . $w];
+        }
         jsonCevap($fonts);
     }
     if (isset($_GET['klasor'])) jsonCevap(ky_etiket_klasor_tara($pdo, false)); // tasarim/etiket-sablonlari: yalniz rapor

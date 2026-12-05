@@ -84,6 +84,15 @@ function ky_etiket_png_denetle(string $yol): array {
   return $r;
 }
 
+/** Ayar JSON'undaki konum/boyutlari oranla olcekler (tuval degisince yazilar ayni yerde kalsin). */
+function ky_etiket_ayar_olcekle(?string $json, float $oran): string {
+  $a = json_decode((string)$json, true);
+  if (!is_array($a) || abs($oran - 1) < 0.001) return (string)$json;
+  foreach ($a as &$v) if (is_array($v)) foreach (['x', 'y', 'size', 'max'] as $f) if (isset($v[$f]) && is_numeric($v[$f])) $v[$f] = (int)round($v[$f] * $oran);
+  unset($v);
+  return json_encode($a, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+}
+
 /** Yeni sablon tuvali: resim genisligi, en fazla 750. */
 function ky_etiket_tuval(int $w): int { return max(KY_ETIKET_EN_KUCUK, min(KY_ETIKET_TUVAL_UST, $w)); }
 
@@ -148,7 +157,8 @@ function ky_etiket_klasor_tara(PDO $pdo, bool $uygula = false, array $degistir =
       elseif ($bosSablon) { // arka plansiz yer tutucu: tuvali resme gore ayarla, konum elle ayarlanmadiysa olcekle
         $tv = ky_etiket_tuval($d['w']);
         $q = $pdo->prepare('SELECT ayarlar, genislik FROM etiket_sablonlari WHERE id = ?'); $q->execute([$id]); $r0 = $q->fetch(PDO::FETCH_ASSOC);
-        $ayar = ky_etiket_konum_durumu($r0['ayarlar'], (int)$r0['genislik']) === 'ozel' ? $r0['ayarlar'] : json_encode(ky_etiket_olcekli($tv));
+        $ayar = ky_etiket_konum_durumu($r0['ayarlar'], (int)$r0['genislik']) === 'ozel'
+          ? ky_etiket_ayar_olcekle($r0['ayarlar'], $tv / max(1, (int)$r0['genislik'])) : json_encode(ky_etiket_olcekli($tv));
         if ((int)$r0['genislik'] !== $tv || $ayar !== $r0['ayarlar'])
           $pdo->prepare('UPDATE etiket_sablonlari SET genislik = ?, yukseklik = ?, ayarlar = ? WHERE id = ?')->execute([$tv, $tv, $ayar, $id]);
       }

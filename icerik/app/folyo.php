@@ -130,3 +130,45 @@ function folyo_urun_uygula(PDO $pdo, int $sid, string $urunId, int $satirKayitId
     folyo_siparis_senkron($pdo, $sid);
   } catch (Throwable $e) { error_log('folyo_urun_uygula: ' . $e->getMessage()); }
 }
+
+/*
+ * Folyo kaydi birlesik (05.12.2026): iki kayit vardi -> kesim kuyrugundaki is (folyo_jobs.status) ve
+ * klasik ekrandaki elle "folyo basildi" isareti (siparis_isaretleri folyo_basildi). Artik birbirini gunceller.
+ * Hicbir satir silinmez: isaret geri alinirken deger '0' yazilir (yalniz otomatik yazilmissa).
+ */
+const FOLYO_OTO_KADI = 'folyo kesim';
+
+/** Is id'lerinden siparis id'leri. */
+function folyo_is_siparisleri(PDO $pdo, array $jobIds): array {
+  $jobIds = array_values(array_filter(array_map('intval', $jobIds)));
+  if (!$jobIds) return [];
+  $st = $pdo->prepare('SELECT DISTINCT siparis_id FROM folyo_jobs WHERE siparis_id IS NOT NULL AND id IN (' . implode(',', array_fill(0, count($jobIds), '?')) . ')');
+  $st->execute($jobIds);
+  return array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+}
+
+/** Kesim modulunde is kesildi / geri alindi -> siparisin "folyo basildi" isareti ve kalem durumu. */
+function folyo_isaret_esitle(PDO $pdo, array $sids): void {
+  $say = $pdo->prepare("SELECT COUNT(*) toplam, SUM(j.status = 'cut') kesik FROM siparis_folyo f JOIN folyo_jobs j ON j.id = f.job_id WHERE f.siparis_id = ?");
+  $oku = $pdo->prepare("SELECT deger, olusturan FROM siparis_isaretleri WHERE siparis_id = ? AND anahtar = 'folyo_basildi'");
+  $yaz = $pdo->prepare("INSERT INTO siparis_isaretleri (siparis_id, anahtar, deger, olusturan) VALUES (?, 'folyo_basildi', ?, ?)
+                        ON DUPLICATE KEY UPDATE deger = VALUES(deger), olusturan = VALUES(olusturan), guncelleme = CURRENT_TIMESTAMP");
+  foreach (array_unique(array_map('intval', $sids)) as $sid) {
+    if ($sid <= 0) continue;
+    folyo_siparis_senkron($pdo, $sid); // siparis_folyo.durum (kesildi / kuyrukta)
+    $say->execute([$sid]); $c = $say->fetch(PDO::FETCH_ASSOC);
+    if (!(int)$c['toplam']) continue;
+    $oku->execute([$sid]); $i = $oku->fetch(PDO::FETCH_ASSOC) ?: null;
+    if ((int)$c['kesik'] >= (int)$c['toplam']) { if (!$i || $i['deger'] !== '1') $yaz->execute([$sid, '1', FOLYO_OTO_KADI]); }
+    elseif ($i && $i['deger'] === '1' && $i['olusturan'] === FOLYO_OTO_KADI) $yaz->execute([$sid, '0', FOLYO_OTO_KADI]);
+  }
+}
+
+/** Klasik ekranda "folyo basildi" isaretlendi (true) / kaldirildi (false) -> siparisin kuyruktaki isleri kesildi / kuyruga geri. */
+function folyo_elle_isaret(PDO $pdo, int $sid, bool $basildi): int {
+  $sql = $basildi ? "UPDATE folyo_jobs SET status = 'cut', cut_at = UTC_TIMESTAMP() WHERE siparis_id = ? AND status = 'pending'"
+                  : "UPDATE folyo_jobs SET status = 'pending', cut_at = NULL WHERE siparis_id = ? AND status = 'cut'";
+  $st = $pdo->prepare($sql); $st->execute([$sid]);
+  folyo_siparis_senkron($pdo, $sid);
+  return $st->rowCount();
+}

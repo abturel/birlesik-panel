@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__.'/lib.php';folyo_login();
+require_once __DIR__.'/lib.php';require_once __DIR__.'/../../app/folyo.php';folyo_login();
 $action=$_GET['action']??'load';
 try {
  if($_SERVER['REQUEST_METHOD']==='POST')verify_csrf();
@@ -68,7 +68,10 @@ try {
  }
  if(in_array($action,['jobs_cut','jobs_restore','jobs_delete'],true)){
   $ids=array_values(array_unique(array_map('intval',$v['ids']??[])));if(!$ids||count($ids)>2000)throw new InvalidArgumentException('Kayıt seçin.');$in=implode(',',array_fill(0,count($ids),'?'));
-  $sql=$action==='jobs_cut'?"UPDATE folyo_jobs SET status='cut',cut_at=UTC_TIMESTAMP() WHERE status='pending' AND id IN ($in)":($action==='jobs_restore'?"UPDATE folyo_jobs SET status='pending',cut_at=NULL WHERE status='cut' AND id IN ($in)":"DELETE FROM folyo_jobs WHERE id IN ($in)");db()->prepare($sql)->execute($ids);folyo_out(['ok'=>true]);
+  $sipler=$action==='jobs_delete'?[]:folyo_is_siparisleri(db(),$ids); // siparise bagli isler: "folyo basildi" isareti esitlenir
+  $sql=$action==='jobs_cut'?"UPDATE folyo_jobs SET status='cut',cut_at=UTC_TIMESTAMP() WHERE status='pending' AND id IN ($in)":($action==='jobs_restore'?"UPDATE folyo_jobs SET status='pending',cut_at=NULL WHERE status='cut' AND id IN ($in)":"DELETE FROM folyo_jobs WHERE id IN ($in)");db()->prepare($sql)->execute($ids);
+  if($sipler){try{folyo_isaret_esitle(db(),$sipler);}catch(Throwable $e){error_log('folyo_isaret_esitle: '.$e->getMessage());}}
+  folyo_out(['ok'=>true]);
  }
  folyo_out(['ok'=>false,'error'=>'İşlem bulunamadı.'],404);
 } catch(Throwable $e) {

@@ -202,7 +202,7 @@ function ky_is_seridi(array $o, bool $etiketSablonu = false): array {
   $etiketGerek = ($o['etiket_sayfa'] ?? null) !== null || ($o['sablon_kod'] ?? '') !== '' || $etiketSablonu || !empty($o['etiket']);
   $fs = (int)($o['folyo_say'] ?? 0); $fk = (int)($o['folyo_kesildi'] ?? 0);
   $folyoGerek = $fs > 0 || !empty($o['folyo']);
-  $folyoTamam = $fs > 0 ? $fk >= $fs : !empty($o['folyo']);
+  $folyoTamam = !empty($o['folyo']) || ($fs > 0 && $fk >= $fs); // isaret ve kesim kuyrugu birlesik (app/folyo.php)
   $adim = [
     ['k' => 'etiket', 'ad' => 'Etiket', 'gerek' => $etiketGerek, 'tamam' => !empty($o['etiket']), 'bilgi' => ($o['etiket_sayfa'] ?? null) !== null ? $o['etiket_sayfa'] . ' sf' : ''],
     ['k' => 'folyo', 'ad' => 'Folyo', 'gerek' => $folyoGerek, 'tamam' => $folyoTamam, 'bilgi' => $fs > 0 ? $fk . '/' . $fs : ''],

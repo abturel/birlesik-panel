@@ -1,5 +1,6 @@
 <?php
 require_once '../config.php';
+require_once __DIR__ . '/../../../app/folyo.php';
 girisKontrol();
 
 $m = $_SERVER['REQUEST_METHOD'];
@@ -104,6 +105,9 @@ if($m === 'POST'){
         }
         $kayit++;
 
+        if($anahtar === 'folyo_basildi'){ // folyo kaydi birlesik: kesim kuyrugundaki isler de kesildi / geri
+            try { folyo_elle_isaret($pdo, $sipId, $deger === '1'); } catch(Throwable $e) { error_log('folyo_elle_isaret: '.$e->getMessage()); }
+        }
         if($anahtar === 'folyo_basildi') bildirimYaz($pdo, 'uretim', 'Folyo durumu güncellendi'.($deger==='1'?' ✓':' ↩'), $sipId);
         elseif(strpos($anahtar, 'kesim:') === 0) bildirimYaz($pdo, 'uretim', 'Kesim tiki güncellendi: '.substr($anahtar,6).($deger==='1'?' ✓':' ↩'), $sipId);
         elseif($anahtar === 'gecikme_gun') bildirimYaz($pdo, 'uyari', 'Gecikme günü '.$deger.' gün yapıldı', $sipId);

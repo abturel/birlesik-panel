@@ -21,9 +21,9 @@ Güncel durum, migration listesi ve canlı geçiş sırası: **docs/durum.md** (
 4. `php bin/migrate.php`, sonra http://localhost/birlesik/icerik/ (giriş: `ahmet`, yerel test şifresi — Ahmet biliyor).
 
 ## VPS geliştirme kopyası (bu klasör)
-Bu VPS kopyasıdır. Push öncesi HER ZAMAN Ahmet'e sor. Bu kopyada ikas çekme, Pinterest gönderimi, e-posta ve cron kapalıdır. OpenAI'ye ücretli istek atan işlemleri Ahmet'e sormadan çalıştırma. sql/, yedek/ ve gerçek müşteri görüntüleri asla web'e açılmaz, loglara yazılmaz.
+Bu VPS kopyasıdır. Push öncesi HER ZAMAN Ahmet'e sor. Bu kopyada Pinterest gönderimi, e-posta ve cron kapalıdır; ikas'tan yalnız OKUMA açık (Ahmet, 05.12.2026: gerçek veriyle test), ikas'a asla yazılmaz. OpenAI'ye ücretli istek atan işlemleri Ahmet'e sormadan çalıştırma. sql/, yedek/ ve gerçek müşteri görüntüleri asla web'e açılmaz, loglara yazılmaz.
 - Kurulum: `sudo bash ~/kurulum/birlesik-dev.sh` (Apache 127.0.0.1:8081 → tailscale serve :8444, yalnız /icerik/ ve /siparisler/ açık). DB: `bt_birlesik_dev`, bilgiler `~/.config/birlesik-dev/` (600); istemci: `mariadb --defaults-extra-file=~/.config/birlesik-dev/my.cnf`.
-- Kapatma: config'te `GELISTIRME_KOPYASI=true` (`ky_gelistirme()`: ikas_http, Pinterest token/pin/yayın, pnt_notify_error kapalı) + IKAS_* boş + Apache `sendmail_path=/bin/false`. Canlı config'e bu sabit girmez.
+- Kapatma: config'te `GELISTIRME_KOPYASI=true` (`ky_gelistirme()`: Pinterest token/pin/yayın, pnt_notify_error kapalı; ikas da kapalı) + Apache `sendmail_path=/bin/false`. ikas okuma yalnız `GELISTIRME_IKAS_OKU=true` + IKAS_* dolu iken açılır (`ikas_gelistirmede_kapali()`). Canlı config'e bu sabitler girmez. Elle çekim: `php bin/ikas-cek.php` (önce `--kuru`), `php bin/ikas-urun-cek.php`.
 - Satır sonu: `core.autocrlf input` (depo LF).
 - Canlı config yedekleri (`*.canli.bak.php`) web klasöründe tutulmaz; VPS'te `~/.config/birlesik-dev/` altında (600). Kod bunları yüklemez.
 

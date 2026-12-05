@@ -29,5 +29,7 @@ define('IKAS_CLIENT_SECRET', '');
 
 // YALNIZ VPS gelistirme kopyasinda: ikas cekme, Pinterest gonderimi ve e-posta kapanir (ky_gelistirme()). Canlida TANIMLAMAYIN.
 // define('GELISTIRME_KOPYASI', true);
+// Gelistirme kopyasinda ikas'tan yalniz OKUMAYI acar (IKAS_* doldurulmali). Pinterest/e-posta yine kapali.
+// define('GELISTIRME_IKAS_OKU', true);
 
 ?>

@@ -65,9 +65,13 @@ function ikas_ayar_yaz(string $k, ?string $v): void {
 
 /* ---------- HTTP ---------- */
 /** @return array{0:int,1:string,2:string,3:array} durum kodu, govde, curl hatasi, yanit basliklari */
+/** Gelistirme kopyasinda ikas kapali; yalniz config'te GELISTIRME_IKAS_OKU=true ise OKUMA acilir. Canlida etkisiz. */
+function ikas_gelistirmede_kapali(): bool {
+  return ky_gelistirme() && !(defined('GELISTIRME_IKAS_OKU') && GELISTIRME_IKAS_OKU === true);
+}
 function ikas_http(string $url, array $basliklar, string $govde, int $zamanAsimi = 30): array {
-  // Gelistirme kopyasi ikas'a hic baglanmaz (cagiranlar bunu ag hatasi olarak gosterir).
-  if (ky_gelistirme()) return [0, '', 'Gelistirme kopyasi: ikas baglantisi kapali.', []];
+  // Gelistirme kopyasi (okuma acik degilse) ikas'a hic baglanmaz (cagiranlar bunu ag hatasi olarak gosterir).
+  if (ikas_gelistirmede_kapali()) return [0, '', 'Gelistirme kopyasi: ikas baglantisi kapali.', []];
   $ch = curl_init($url);
   $yb = [];
   if (defined('IKAS_CA_FILE') && IKAS_CA_FILE !== '' && is_file((string)IKAS_CA_FILE)) curl_setopt($ch, CURLOPT_CAINFO, (string)IKAS_CA_FILE);

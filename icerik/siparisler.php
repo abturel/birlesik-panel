@@ -178,10 +178,9 @@ $satir = static function (array $o) use ($app, $rozet): void {
             <div class="sp-ad-m">
             <b><?= ky_e($ad) ?></b> <?php if ($o['ikas']): ?><span class="sp-kaynak sp-kaynak--ikas" title="ikas'tan geldi"><?= ky_ui_ikon('magaza') ?>ikas</span><?php else: ?><span class="sp-kaynak" title="Elle girildi<?= $o['kaynak'] !== '' ? ' (' . ky_e($o['kaynak']) . ')' : '' ?>"><?= ky_ui_ikon('kalem') ?>Elle</span><?php endif; ?><?php if ($sabit): ?> <span class="cip cip--marka">Sabit</span><?php endif; ?>
             <small><?= ky_e($o['kategori'] !== '' ? $o['kategori'] : $o['urun']) ?> · <?= ky_e($o['no']) ?><?php if ($o['uyari'] !== ''): ?> · <em class="sp-uyari"><?= ky_e(mb_strimwidth($o['uyari'], 0, 60, '…', 'UTF-8')) ?></em><?php endif; ?>
-            <?php if ($o['etiket_sayfa'] !== null): ?><span class="sp-mini" title="Çikolata etiketi: <?= (int)$o['cikolata'] ?> adet">Etiket <?= (int)$o['etiket_sayfa'] ?> sayfa<?= $o['etiket_sayfa_elle'] ? ' (elle)' : '' ?></span><?php endif; ?>
-            <?php if ($o['folyo_say'] > 0): ?><span class="sp-mini<?= $o['folyo_kesildi'] >= $o['folyo_say'] ? ' sp-mini--tamam' : '' ?>">Folyo <?= (int)$o['folyo_kesildi'] ?>/<?= (int)$o['folyo_say'] ?></span><?php endif; ?>
             <?php if ($o['parca_eksik']): ?><span class="sp-mini sp-mini--isaret" title="Üründen parça çıkmadı: Ürün eşleme ekranında parçalarını gir">Parça eşlenmemiş</span><?php endif; ?>
             <?php if ($o['folyo_eksik']): ?><span class="sp-mini sp-mini--isaret" title="Ürünün folyo eşlemesi yok: Ürün eşleme ekranında folyolarını gir">Folyo eşlenmemiş</span><?php endif; ?></small>
+            <?= ky_serit_html($o['serit']) ?>
             </div>
           </div>
           <div class="sp-tarih">

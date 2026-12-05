@@ -98,7 +98,7 @@ function ky_ana_veri(): array {
   }
 
   $sql = "SELECT s.id, s.siparis_no, s.musteri_adi, s.urun_tipi, s.detaylar, s.uyari_notu, s.durum_id, s.adimlar,
-                 s.atanan_kullanici_id, s.adim_kullanici, s.adim_tarih, s.oncelik, s.etkinlik_tarihi, s.manuel_sira, s.olusturma, s.metal_renk, s.beklemede, s.web_siparis_no, s.whatsapp_raw, s.etiket_kodu, s.parca_sirasi, s.etiket_sayfa, s.etiket_sayfa_elle, s.cikolata_adedi,
+                 s.atanan_kullanici_id, s.adim_kullanici, s.adim_tarih, s.oncelik, s.etkinlik_tarihi, s.manuel_sira, s.olusturma, s.metal_renk, s.beklemede, s.web_siparis_no, s.whatsapp_raw, s.etiket_kodu, s.parca_sirasi, s.etiket_sayfa, s.etiket_sayfa_elle, s.kargo_akis, s.etiket_sablon_id, s.cikolata_adedi,
                  (SELECT COUNT(*) FROM siparis_folyo f WHERE f.siparis_id = s.id) AS folyo_say,
                  (SELECT COUNT(*) FROM siparis_folyo f JOIN folyo_jobs j ON j.id = f.job_id AND j.status = 'cut' WHERE f.siparis_id = s.id) AS folyo_kesildi,
                  CASE WHEN EXISTS(SELECT 1 FROM ikas_siparis_satir x WHERE x.siparis_id = s.id) THEN s.notlar ELSE NULL END AS ikas_notlar,
@@ -164,7 +164,9 @@ function ky_ana_veri(): array {
       'etiket_sayfa' => $r['etiket_sayfa'] === null ? null : (int)$r['etiket_sayfa'], 'etiket_sayfa_elle' => (bool)$r['etiket_sayfa_elle'], 'cikolata' => $r['cikolata_adedi'] === null ? null : (int)$r['cikolata_adedi'],
       'folyo_say' => (int)$r['folyo_say'], 'folyo_kesildi' => (int)$r['folyo_kesildi'],
       'gorsel' => ky_gorsel_guvenli((string)$r['urun_gorsel']),
+      'kargo_akis' => (string)$r['kargo_akis'],
     ];
+    $sip[count($sip) - 1]['serit'] = ky_is_seridi($sip[count($sip) - 1], $r['etiket_sablon_id'] !== null);
   }
 
   // Tek siralama kurali (siparis_kural.php): sabitlenenler, aciliyet, tarih; beklemede olanlar sonda
@@ -186,6 +188,53 @@ function ky_ana_veri(): array {
   }
   $cache = ['sip' => $sip, 'ozet' => $ozet];
   return $cache;
+}
+
+/**
+ * Is seridi (yalniz gosterim; mevcut veriden): Etiket -> Folyo -> Hazir -> Paket -> Kargo.
+ * Her adim: ['k' => anahtar, 'ad' => yazi, 'durum' => 'tamam'|'sirada'|'bekliyor'|'yok', 'bilgi' => kisa ek].
+ * 'yok': siparis bu adimi gerektirmiyor (etiketi / folyosu yok). 'sirada': yapilmamis ilk gerekli adim.
+ * Paket: kargo ekranindaki "Paketlendi" (kargo_akis paketleme/onayli/magaza_teslim). Kargo: kargoya verilen siparis listeden duser.
+ */
+function ky_is_seridi(array $o, bool $etiketSablonu = false): array {
+  $ak = mb_strtolower(trim((string)($o['kargo_akis'] ?? '')), 'UTF-8');
+  $paket = in_array($ak, ['paketleme', 'paketlendi', 'onayli', 'onaylı', 'magaza_teslim'], true);
+  $etiketGerek = ($o['etiket_sayfa'] ?? null) !== null || ($o['sablon_kod'] ?? '') !== '' || $etiketSablonu || !empty($o['etiket']);
+  $fs = (int)($o['folyo_say'] ?? 0); $fk = (int)($o['folyo_kesildi'] ?? 0);
+  $folyoGerek = $fs > 0 || !empty($o['folyo']);
+  $folyoTamam = $fs > 0 ? $fk >= $fs : !empty($o['folyo']);
+  $adim = [
+    ['k' => 'etiket', 'ad' => 'Etiket', 'gerek' => $etiketGerek, 'tamam' => !empty($o['etiket']), 'bilgi' => ($o['etiket_sayfa'] ?? null) !== null ? $o['etiket_sayfa'] . ' sf' : ''],
+    ['k' => 'folyo', 'ad' => 'Folyo', 'gerek' => $folyoGerek, 'tamam' => $folyoTamam, 'bilgi' => $fs > 0 ? $fk . '/' . $fs : ''],
+    ['k' => 'hazir', 'ad' => 'Hazır', 'gerek' => true, 'tamam' => !empty($o['hazir']) || $paket, 'bilgi' => ($o['toplam'] ?? 0) > 0 && empty($o['hazir']) ? $o['biten'] . '/' . $o['toplam'] : ''],
+    ['k' => 'paket', 'ad' => 'Paket', 'gerek' => true, 'tamam' => $paket, 'bilgi' => ''],
+    ['k' => 'kargo', 'ad' => 'Kargo', 'gerek' => true, 'tamam' => false, 'bilgi' => ''],
+  ];
+  $out = []; $sira = false;
+  foreach ($adim as $a) {
+    $d = !$a['gerek'] ? 'yok' : ($a['tamam'] ? 'tamam' : ($sira ? 'bekliyor' : 'sirada'));
+    if ($d === 'sirada') $sira = true;
+    $out[] = ['k' => $a['k'], 'ad' => $a['ad'], 'durum' => $d, 'bilgi' => $a['bilgi']];
+  }
+  return $out;
+}
+
+/** Seridin siradaki adimi (yoksa null). */
+function ky_serit_siradaki(array $serit): ?array {
+  foreach ($serit as $a) if ($a['durum'] === 'sirada') return $a;
+  return null;
+}
+
+/** Is seridi HTML'i (Yeni Siparisler, personel). Kirmizi yok; tamam soluk, sirada vurgulu. */
+function ky_serit_html(array $serit, string $sinif = ''): string {
+  $h = '<ol class="serit' . ($sinif !== '' ? ' ' . $sinif : '') . '" aria-label="İş sırası">';
+  foreach ($serit as $a) {
+    if ($a['durum'] === 'yok') continue;
+    $ek = $a['durum'] === 'tamam' ? ' ✓' : ($a['bilgi'] !== '' ? ' ' . $a['bilgi'] : '');
+    $baslik = ['tamam' => 'tamam', 'sirada' => 'sıradaki iş', 'bekliyor' => 'bekliyor'][$a['durum']];
+    $h .= '<li class="serit-a serit-a--' . $a['durum'] . '" title="' . ky_e($a['ad'] . ': ' . $baslik) . '">' . ky_e($a['ad']) . ky_e($ek) . '</li>';
+  }
+  return $h . '</ol>';
 }
 
 /** Etiket bekleyenler: aktif, beklemede degil, folyosu/etiketi basilmamis (isaret yoksa), cift adi var. */

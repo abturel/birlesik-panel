@@ -87,6 +87,7 @@ if ($method === 'GET') {
         }
         jsonCevap($fonts);
     }
+    if (isset($_GET['klasor'])) jsonCevap(ky_etiket_klasor_tara($pdo, false)); // tasarim/etiket-sablonlari: yalniz rapor
     if (isset($_GET['eksik'])) {
         // ikas'tan gelen etiket kodu (ET-NN) olup sablonu olmayan acik siparisler: kod -> adet
         $esl = [];
@@ -94,7 +95,11 @@ if ($method === 'GET') {
         $out = [];
         foreach ($pdo->query("SELECT s.etiket_kodu, COUNT(*) n FROM siparisler s
             WHERE s.etiket_kodu IS NOT NULL AND s.etiket_sablon_id IS NULL GROUP BY s.etiket_kodu ORDER BY s.etiket_kodu") as $r)
-            if (preg_match('/(\d{1,3})$/', (string)$r['etiket_kodu'], $m) && empty($esl[(int)$m[1]])) $out[] = ['kod' => $r['etiket_kodu'], 'sablon' => sprintf('KY-%02d', (int)$m[1]), 'siparis' => (int)$r['n']];
+            if (preg_match('/(\d{1,3})$/', (string)$r['etiket_kodu'], $m) && empty($esl[(int)$m[1]])) $out[] = ['kod' => $r['etiket_kodu'], 'sablon' => sprintf('KY-%02d', (int)$m[1]), 'siparis' => (int)$r['n'], 'sebep' => 'sablon'];
+        // sablonu var ama arka plani yok: etiket cikmaz (hata vermez, uyari)
+        foreach ($pdo->query("SELECT t.kod, t.arka_plan_gold g, t.arka_plan_silver sv, COUNT(*) n FROM siparisler s JOIN etiket_sablonlari t ON t.id = s.etiket_sablon_id
+            GROUP BY t.id, t.kod, t.arka_plan_gold, t.arka_plan_silver ORDER BY t.kod") as $r)
+            if (!ky_etiket_bg_mutlak($r['g']) && !ky_etiket_bg_mutlak($r['sv'])) $out[] = ['kod' => 'ET-' . substr((string)$r['kod'], 3), 'sablon' => $r['kod'], 'siparis' => (int)$r['n'], 'sebep' => 'arka_plan'];
         jsonCevap($out);
     }
     $st = $pdo->query("SELECT * FROM etiket_sablonlari ORDER BY aktif DESC, sira ASC, id ASC");
@@ -106,7 +111,8 @@ if ($method === 'GET') {
         if ($konum === 'varsayilan' && (int)$r['genislik'] === 437) $konum = 'otomatik'; // 437: varsayilan zaten bu tuval icin
         $dosya = static fn($f) => $f !== null && $f !== '' && is_file($kok . '/' . ltrim($f, '/')) ? $kok . '/' . ltrim($f, '/') : null;
         $g = $dosya($r['arka_plan_gold']); $sv = $dosya($r['arka_plan_silver']);
-        $r['durum'] = ['konum' => $konum, 'konum_ayarli' => $konum === 'ozel', 'gold_var' => (bool)$g, 'gumus_ayri' => $g && $sv && md5_file($g) !== md5_file($sv)];
+        $r['durum'] = ['konum' => $konum, 'konum_ayarli' => $konum === 'ozel', 'gold_var' => (bool)$g, 'gumus_var' => (bool)$sv,
+            'arka_plan_eksik' => !$g && !$sv, 'gumus_ayri' => $g && $sv && md5_file($g) !== md5_file($sv)];
         $ayar = json_decode($r['ayarlar'] ?: 'null', true);
         $r['ayarlar'] = is_array($ayar) ? array_replace_recursive(kyDefaults(), $ayar) : kyDefaults();
         if (empty($r['isim_font_dosya']) && !empty($r['font_dosya'])) $r['isim_font_dosya'] = $r['font_dosya'];
@@ -116,8 +122,30 @@ if ($method === 'GET') {
     jsonCevap($rows);
 }
 
+if ($method === 'POST' && (kyReq()['eylem'] ?? '') === 'klasorden_al') {
+    ky_origin_guard();
+    $deg = kyReq()['degistir'] ?? [];
+    $deg = is_array($deg) ? array_values(array_map(static fn($v) => basename((string)$v), $deg)) : [];
+    jsonCevap(ky_etiket_klasor_tara($pdo, true, $deg));
+}
+
 if ($method === 'POST' || $method === 'PUT') {
     $in = kyReq();
+    // Arka plan resmi denetimi (PNG, kare, en az 437 px): hatali resim kaydedilmez
+    foreach (['arka_plan_gold_file' => 'Altın', 'arka_plan_silver_file' => 'Gümüş'] as $alan => $etk)
+        if (!empty($_FILES[$alan]['tmp_name']) && is_uploaded_file($_FILES[$alan]['tmp_name'])) {
+            $d = ky_etiket_png_denetle($_FILES[$alan]['tmp_name']);
+            if (!$d['ok']) jsonCevap(['hata' => "$etk arka plan: " . $d['hata']], 400);
+            $bgOlcu = $bgOlcu ?? $d['w'];
+        }
+    if (($nk = ky_etiket_kod((string)($in['kod'] ?? ''))) !== null) $in['kod'] = $nk; // ky17 -> KY-17
+    if (trim((string)($in['ad'] ?? '')) === '') $in['ad'] = $in['kod'] ?? ''; // ad zorunlu degil: kodu kullan
+    if (empty($in['id']) && isset($bgOlcu) && (int)($in['genislik'] ?? 0) <= 0) { // yeni sablon: tuval resimden
+        $in['genislik'] = $in['yukseklik'] = ky_etiket_tuval($bgOlcu);
+        $ay = is_string($in['ayarlar'] ?? null) ? $in['ayarlar'] : json_encode($in['ayarlar'] ?? null);
+        if (ky_etiket_konum_durumu($ay, 437) !== 'ozel') $in['ayarlar'] = json_encode(ky_etiket_olcekli((int)$in['genislik']));
+    }
+    if (empty($in['id']) && (int)($in['genislik'] ?? 0) <= 0) $in['genislik'] = $in['yukseklik'] = 437;
     $id = (int)($in['id'] ?? 0);
     $kod = trim($in['kod'] ?? ''); $ad = trim($in['ad'] ?? '');
     if (!$kod || !$ad) jsonCevap(['hata' => 'Kod ve ad zorunlu'], 400);
@@ -137,7 +165,9 @@ if ($method === 'POST' || $method === 'PUT') {
             (kod,ad,aciklama,aktif,genislik,yukseklik,arka_plan_gold,arka_plan_silver,font_dosya,font_bold,yazi_rengi_gold,yazi_rengi_silver,ayarlar,sira,layout_mode,show_date,isim_font_dosya,tarih_font_dosya,isim_font_bold,tarih_font_bold,isim_stroke_width,tarih_stroke_width)
             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
             ->execute([$kod,$ad,$in['aciklama']??'',(int)($in['aktif']??1),(int)($in['genislik']??437),(int)($in['yukseklik']??437),$gold?:($in['arka_plan_gold']??null),$silver?:($in['arka_plan_silver']??null),$isimFont,(int)($in['isim_font_bold']??$in['font_bold']??0),$in['yazi_rengi_gold']??'#111111',$in['yazi_rengi_silver']??'#111111',json_encode($ayarlar,JSON_UNESCAPED_UNICODE),(int)($in['sira']??99),$layout,$showDate,$isimFont,$tarihFont,(int)($in['isim_font_bold']??$in['font_bold']??0),(int)($in['tarih_font_bold']??0),(int)($in['isim_stroke_width']??0),(int)($in['tarih_stroke_width']??0)]);
-        jsonCevap(['basarili'=>true, 'id'=>$pdo->lastInsertId()]);
+        $yid = (int)$pdo->lastInsertId();
+        $bag = ky_etiket_kod($kod) !== null ? ky_etiket_siparis_bagla($pdo, $yid, $kod) : 0; // bekleyen ET-NN siparisleri
+        jsonCevap(['basarili'=>true, 'id'=>$yid, 'siparis_baglandi'=>$bag]);
     }
     if (!$id) jsonCevap(['hata' => 'ID eksik'], 400);
     $cur = $pdo->prepare("SELECT * FROM etiket_sablonlari WHERE id=?"); $cur->execute([$id]); $old = $cur->fetch(PDO::FETCH_ASSOC); if (!$old) jsonCevap(['hata'=>'Şablon bulunamadı'],404);

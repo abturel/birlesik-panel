@@ -224,7 +224,7 @@ foreach($ids as $id){
     if(!$tpl){$errors[]=($s['siparis_no']??$id).': etiket şablonu yok'; continue;} if(!(int)$tpl['aktif']){$errors[]=($s['siparis_no']??$id).': şablon pasif'; continue;}
     $metal=ky_metal($s); $bgRel=$metal==='silver'?($tpl['arka_plan_silver']?:$tpl['arka_plan_gold']):($tpl['arka_plan_gold']?:$tpl['arka_plan_silver']); $bgPath=kyAbs($bgRel);
     if(!$bgRel||!file_exists($bgPath)){ $legacy=__DIR__.'/../uploads/etiket-sablonlari/'.$tpl['kod'].'-'.$metal.'.png'; if(!file_exists($legacy))$legacy=__DIR__.'/../uploads/etiket-sablonlari/'.$tpl['kod'].'.png'; $bgPath=file_exists($legacy)?$legacy:''; }
-    if(!$bgPath||!file_exists($bgPath)){ $errors[]=($s['siparis_no']??$id).': arka plan bulunamadı'; continue; }
+    if(!$bgPath||!file_exists($bgPath)){ $errors[]=($s['siparis_no']??$id).': '.$tpl['kod'].' arka plan eksik (Etiket Şablonları\'ndan resim yükleyin)'; continue; }
     $p=ky_parse_detay($s['detaylar']??''); $isim1=$p['isim1']; $isim2=$p['isim2']; $tarih=$p['tarih']; if($isim1===''&&!empty($s['musteri_adi']))$isim1=$s['musteri_adi'];
     $bg=@imagecreatefrompng($bgPath); if(!$bg){$errors[]=($s['siparis_no']??$id).': PNG okunamadı'; continue;} $w=(int)($tpl['genislik']?:437); $h=(int)($tpl['yukseklik']?:437);
     // Daha kaliteli çıktı: büyük çiz, sonra gerçek ölçüye küçült. İnce font ve küçük Ana Hat değerleri daha temiz çıkar.

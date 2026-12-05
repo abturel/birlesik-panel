@@ -17,9 +17,10 @@
   function etiketSablon(e) {
     if (!e.sablonlar) return null;
     var sec = h('select', { 'aria-label': 'Etiket şablonu' }, [h('option', { value: '', text: '— şablon seçilmedi —' })].concat(e.sablonlar.map(function (t) {
-      var o = h('option', { value: String(t.id), text: t.kod + (t.ad && t.ad !== t.kod ? ' · ' + t.ad : '') }); if (e.sablon_id === t.id) o.selected = true; return o; })));
+      var o = h('option', { value: String(t.id), text: t.kod + (t.ad && t.ad !== t.kod ? ' · ' + t.ad : '') + (t.bg_eksik ? ' (arka plan eksik)' : '') }); if (e.sablon_id === t.id) o.selected = true; return o; })));
     sec.addEventListener('change', function () { islem({ eylem: 'etiket_sablon', sablon_id: sec.value }, sec.value ? 'Etiket şablonu kaydedildi.' : 'Şablon kaldırıldı.'); });
-    var not = !e.sablon_id ? (e.kod ? e.kod + ' kodu için şablon yok: Etiket Şablonları ekranında ' + e.kod.replace('ET-', 'KY-') + ' eklenmeli ya da buradan seçin.' : 'Şablon seçilmezse bu siparişin etiketi PDF\'e çıkmaz.') : '';
+    var secili = e.sablonlar.filter(function (t) { return t.id === e.sablon_id; })[0];
+    var not = secili && secili.bg_eksik ? secili.kod + ' şablonunun arka plan resmi henüz yüklenmedi; resim gelene kadar bu siparişin etiketi PDF\'e çıkmaz.' : !e.sablon_id ? (e.kod ? e.kod + ' kodu için şablon yok: Etiket Şablonları ekranında ' + e.kod.replace('ET-', 'KY-') + ' eklenmeli ya da buradan seçin.' : 'Şablon seçilmezse bu siparişin etiketi PDF\'e çıkmaz.') : '';
     return h('div', {}, [h('div', { class: 'fy-satir' }, [h('label', {}, [h('span', { text: 'Etiket şablonu' }), sec])]), not ? h('p', { class: 'fy-not', text: not }) : null]);
   }
   function gonder(veri) {

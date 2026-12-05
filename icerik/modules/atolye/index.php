@@ -1274,6 +1274,7 @@ body.ky-pay-hidden .ky-top-open-pay{
 .etk-card.passive{opacity:.58}.etk-card-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:8px}
 .etk-kod{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--acc);font-weight:900;background:var(--acc2);border:1px solid var(--b2);border-radius:999px;padding:3px 8px;display:inline-block;margin-bottom:6px}
 .etk-rozetler{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px}.etk-rozet{font-size:11px;padding:2px 8px;border-radius:999px;border:1px dashed var(--b1);color:var(--t2)}.etk-rozet.ok{border-style:solid;color:var(--t3)}
+.ekl-liste{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:60vh;overflow:auto}.ekl-liste li{border:1px solid var(--b1);border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}.ekl-liste li.ekl-hata{border-style:dashed}.ekl-liste li.ekl-baglandi,.ekl-liste li.ekl-hazir{border-color:var(--b3)}
 .etk-ozet{font-size:13px;color:var(--t2);margin:0 0 10px}.etk-eksik{font-size:12.5px;line-height:1.6;color:var(--t2);background:var(--s2);border:1px dashed var(--b1);border-radius:12px;padding:10px 12px;margin:0 0 12px}
 .etk-title{font-size:15px;font-weight:900;color:var(--t1)}.etk-meta{font-size:11px;color:var(--t3);line-height:1.55}
 .etk-preview{display:flex;gap:8px;margin-top:10px;align-items:center}.etk-preview img{width:120px;height:120px;object-fit:contain;border-radius:10px;border:1px solid var(--b1);background:#fff}
@@ -2454,7 +2455,7 @@ body.ky-pay-hidden .ky-top-open-pay{
   </div>
 </div>
 <div class="sekme" id="sek-etiketler">
-  <div class="tb"><button class="btn prime" onclick="etiketSablonModalAc()">+ Yeni Etiket Şablonu</button><button class="btn" onclick="etiketGorselEditorAc()">🎨 Görsel Editör</button><button class="btn" onclick="etiketSablonlariYukle(true)">Yenile</button></div>
+  <div class="tb"><button class="btn prime" onclick="etiketSablonModalAc()">+ Yeni Etiket Şablonu</button><button class="btn" onclick="etiketKlasorAc()" title="tasarim/etiket-sablonlari klasöründeki KY-NN-altin.png / KY-NN-gumus.png resimlerini bağlar">📂 Klasörden al</button><button class="btn" onclick="etiketGorselEditorAc()">🎨 Görsel Editör</button><button class="btn" onclick="etiketSablonlariYukle(true)">Yenile</button></div>
   <div class="panel"><div style="font-size:12px;color:var(--t3);margin-bottom:10px">Her siparişe ayrı etiket şablonu atanabilir. Gold/Gümüş arka planlar siparişteki konsept rengine göre otomatik seçilir.</div><div id="etiket-sablon-panel"><div class="yukluyor">yükleniyor...</div></div></div>
 </div>
 
@@ -2636,14 +2637,19 @@ body.ky-pay-hidden .ky-top-open-pay{
 
 <div class="overlay" id="etiket-sablon-modal" style="display:none"><div class="modal" style="max-width:900px"><h2 id="etm-bas">Yeni Etiket Şablonu</h2><input type="hidden" id="etm-id">
   <div class="etk-form-grid">
-    <div class="fg"><label class="fl">Kod</label><input class="fi" id="etm-kod" placeholder="KY-01"></div><div class="fg"><label class="fl">Ad</label><input class="fi" id="etm-ad" placeholder="Klasik Yuvarlak"></div>
+    <div class="fg"><label class="fl">Kod</label><input class="fi" id="etm-kod" placeholder="KY-01"></div><div class="fg"><label class="fl">Ad</label><input class="fi" id="etm-ad" placeholder="Boş bırakılırsa kod"></div>
     <div class="fg"><label class="fl">Sıra</label><input class="fi" id="etm-sira" type="number" value="99"></div><div class="fg"><label class="fl">Aktif</label><select class="fsel" id="etm-aktif"><option value="1">Aktif</option><option value="0">Pasif</option></select></div>
-    <div class="fg"><label class="fl">Genişlik px</label><input class="fi" id="etm-genislik" type="number" value="437"></div><div class="fg"><label class="fl">Yükseklik px</label><input class="fi" id="etm-yukseklik" type="number" value="437"></div>
+    <div class="fg"><label class="fl">Genişlik px</label><input class="fi" id="etm-genislik" type="number" placeholder="resimden"></div><div class="fg"><label class="fl">Yükseklik px</label><input class="fi" id="etm-yukseklik" type="number" placeholder="resimden"></div>
     <div class="fg"><label class="fl">Gold Arka Plan PNG</label><input class="fi" id="etm-bg-gold" type="file" accept="image/png"><input type="hidden" id="etm-bg-gold-old"></div><div class="fg"><label class="fl">Gümüş/Siyah Arka Plan PNG</label><input class="fi" id="etm-bg-silver" type="file" accept="image/png"><input type="hidden" id="etm-bg-silver-old"></div>
     <div class="fg full"><label class="fl">Font</label><select class="fsel" id="etm-font"><option value="">Varsayılan font</option></select></div>
     <div class="fg"><label class="fl">Gold Yazı Rengi</label><input class="fi" id="etm-color-gold" value="#111111"></div><div class="fg"><label class="fl">Gümüş Yazı Rengi</label><input class="fi" id="etm-color-silver" value="#111111"></div>
     <div class="fg full"><label class="fl">Yazı Alanları</label><table class="etk-mini-table"><thead><tr><th>Alan</th><th>X</th><th>Y</th><th>Font</th><th>Max</th><th>Hizalama</th></tr></thead><tbody id="etm-ayarlar"></tbody></table></div>
   </div><div class="modal-btns"><button class="btn-iptl" onclick="etiketSablonModalKapat()">İptal</button><button class="btn-kaydet" onclick="etiketSablonKaydet()">Kaydet</button></div>
+</div></div>
+
+<div class="overlay" id="etiket-klasor-modal" style="display:none"><div class="modal" style="max-width:820px"><h2>📂 Klasörden al: tasarim/etiket-sablonlari</h2>
+  <div id="ekl-govde"></div>
+  <div class="modal-btns"><button class="btn-iptl" onclick="document.getElementById('etiket-klasor-modal').style.display='none'">Kapat</button><button class="btn-kaydet" id="ekl-uygula" onclick="etiketKlasorUygula()">Bağla</button></div>
 </div></div>
 
 <!-- KY HOME: Etiket Görsel Editör Modalı -->
@@ -7668,18 +7674,19 @@ function etiketSablonPanelRender(){
   const list=Array.isArray(_etiketSablonlari)?_etiketSablonlari:[];
   if(!list.length){ box.innerHTML='<div class="pkart">Henüz etiket şablonu yok. + Yeni Etiket Şablonu ile başlayın.</div>'; return; }
   apiFetch('GET','api/etiket_sablonlari.php?eksik=1').then(ek=>{const el=document.getElementById('etiket-eksik'); if(!el) return;
-    el.innerHTML=Array.isArray(ek)&&ek.length?'<div class="etk-eksik">Şablonu olmayan etiket kodları (bu siparişlerin etiketi çıkmaz): '+ek.map(e=>`<b>${esc(e.kod)}</b> → ${esc(e.sablon)} gerekli (${Number(e.siparis)} sipariş)`).join(' · ')+'. <b>+ Yeni Etiket Şablonu</b> ile bu kodla ekleyin.</div>':'';}).catch(()=>{});
-  const tamam=list.filter(s=>s.durum&&s.durum.konum_ayarli&&s.durum.gumus_ayri).length;
-  box.innerHTML='<div class="etk-ozet">'+tamam+' / '+list.length+' şablon tamam (konum ayarlı + gümüş resmi var). Önizlemede örnek isim ve tarih var; yazı yanlış yerdeyse 🎨 ile düzeltin.</div><div id="etiket-eksik"></div><div class="etk-grid">'+list.map(s=>{
+    const ekS=(Array.isArray(ek)?ek:[]).filter(e=>e.sebep!=='arka_plan'), ekB=(Array.isArray(ek)?ek:[]).filter(e=>e.sebep==='arka_plan');
+    el.innerHTML=(ekB.length?'<div class="etk-eksik">Arka planı eksik şablonu seçilmiş siparişler (resim gelene kadar etiketi çıkmaz): '+ekB.map(e=>`<b>${esc(e.sablon)}</b> (${Number(e.siparis)} sipariş)`).join(' · ')+'. Resmi <b>✏️</b> ile ya da <b>📂 Klasörden al</b> ile yükleyin.</div>':'')+(ekS.length?'<div class="etk-eksik">Şablonu olmayan etiket kodları (bu siparişlerin etiketi çıkmaz): '+ekS.map(e=>`<b>${esc(e.kod)}</b> → ${esc(e.sablon)} gerekli (${Number(e.siparis)} sipariş)`).join(' · ')+'. <b>+ Yeni Etiket Şablonu</b> ile bu kodla ekleyin.</div>':'');}).catch(()=>{});
+  const tamam=list.filter(s=>s.durum&&s.durum.konum_ayarli&&s.durum.gumus_ayri).length, bgEksik=list.filter(s=>s.durum&&s.durum.arka_plan_eksik).length;
+  box.innerHTML='<div class="etk-ozet">'+tamam+' / '+list.length+' şablon tamam (konum ayarlı + gümüş resmi var)'+(bgEksik?' · <b>'+bgEksik+' şablonun arka planı eksik</b> (📂 Klasörden al ya da ✏️ ile yükleyin)':'')+'. Önizlemede örnek isim ve tarih var; yazı yanlış yerdeyse 🎨 ile düzeltin.</div><div id="etiket-eksik"></div><div class="etk-grid">'+list.map(s=>{
     // Onizleme: ornek isim + tarihle gercek cikti (altin / gumus); arka plan yoksa bos.
     const v=encodeURIComponent(s.guncelleme||'');
     const on=r=>`<img loading="lazy" src="api/etiket_zip_olustur.php?onizleme=1&template_id=${Number(s.id)}&renk=${r}&v=${v}" title="${r==='silver'?'Gümüş':'Altın'} önizleme" alt="">`;
     const du=s.durum||{};
-    const g=(s.arka_plan_gold||s.arka_plan_silver)?on('gold'):'';
-    const si=s.arka_plan_silver?on('silver'):'';
-    const rozet=[du.konum==='ozel'?'<span class="etk-rozet ok">Konum ayarlı</span>':(du.konum==='otomatik'?'<span class="etk-rozet">Otomatik konum: önizlemeden kontrol et</span>':'<span class="etk-rozet">Konum ayarlanmadı</span>'),
+    const g=(du.gold_var||du.gumus_var)?on('gold'):'';
+    const si=du.gumus_var?on('silver'):'';
+    const rozet=du.arka_plan_eksik?'<span class="etk-rozet">Arka plan eksik</span>':[du.konum==='ozel'?'<span class="etk-rozet ok">Konum ayarlı</span>':(du.konum==='otomatik'?'<span class="etk-rozet">Otomatik konum: önizlemeden kontrol et</span>':'<span class="etk-rozet">Konum ayarlanmadı</span>'),
       du.gumus_ayri?'<span class="etk-rozet ok">Gümüş resmi var</span>':'<span class="etk-rozet">Gümüş resmi yok</span>'].join('');
-    return `<div class="etk-card ${String(s.aktif)==='1'?'':'passive'}"><div class="etk-card-head"><div><span class="etk-kod">${esc(s.kod||'')}</span><div class="etk-title">${esc(s.ad||'')}</div><div class="etk-meta">${s.genislik||437}×${s.yukseklik||437}px · ${String(s.aktif)==='1'?'Aktif':'Pasif'}<br>Font: ${esc((s.font_dosya||'Varsayılan').split('/').pop())}</div></div><div style="display:flex;gap:6px"><button class="btn" title="Görsel Editör" onclick='etiketGorselEditorAc(${JSON.stringify(s).replace(/'/g,"&#39;")})'>🎨</button><button class="btn" onclick='etiketSablonModalAc(${JSON.stringify(s).replace(/'/g,"&#39;")})'>✏️</button><button class="del-btn" onclick="etiketSablonSil(${Number(s.id)})">×</button></div></div><div class="etk-rozetler">${rozet}</div><div class="etk-preview">${g}${si}${(!g&&!si)?'<span class="etk-meta">Arka plan bekliyor</span>':''}</div></div>`;
+    return `<div class="etk-card ${String(s.aktif)==='1'?'':'passive'}"><div class="etk-card-head"><div><span class="etk-kod">${esc(s.kod||'')}</span><div class="etk-title">${esc(s.ad||'')}</div><div class="etk-meta">${s.genislik||437}×${s.yukseklik||437}px · ${String(s.aktif)==='1'?'Aktif':'Pasif'}<br>Font: ${esc((s.font_dosya||'Varsayılan').split('/').pop())}</div></div><div style="display:flex;gap:6px"><button class="btn" title="Görsel Editör" onclick='etiketGorselEditorAc(${JSON.stringify(s).replace(/'/g,"&#39;")})'>🎨</button><button class="btn" onclick='etiketSablonModalAc(${JSON.stringify(s).replace(/'/g,"&#39;")})'>✏️</button><button class="del-btn" onclick="etiketSablonSil(${Number(s.id)})">×</button></div></div><div class="etk-rozetler">${rozet}</div><div class="etk-preview">${g}${si}${(!g&&!si)?`<span class="etk-meta">Arka plan eksik: ${esc(s.kod||'')}-altin.png ve ${esc(s.kod||'')}-gumus.png yükleyin</span>`:''}</div></div>`;
   }).join('')+'</div>';
 }
 function etiketAyarSatirlariRender(ayarlar){
@@ -7691,13 +7698,36 @@ function etiketAyarSatirlariRender(ayarlar){
 async function etiketSablonModalAc(s=null){
   await etiketFontlariYukle();
   document.getElementById('etm-bas').textContent=s?'Etiket Şablonunu Düzenle':'Yeni Etiket Şablonu';
-  document.getElementById('etm-id').value=s?.id||''; document.getElementById('etm-kod').value=s?.kod||'KY-01'; document.getElementById('etm-ad').value=s?.ad||'';
-  document.getElementById('etm-sira').value=s?.sira||99; document.getElementById('etm-aktif').value=String(s?.aktif??1); document.getElementById('etm-genislik').value=s?.genislik||437; document.getElementById('etm-yukseklik').value=s?.yukseklik||437;
+  document.getElementById('etm-id').value=s?.id||''; document.getElementById('etm-kod').value=s?.kod||etiketSonrakiKod(); document.getElementById('etm-ad').value=s?.ad||'';
+  document.getElementById('etm-sira').value=s?.sira||99; document.getElementById('etm-aktif').value=String(s?.aktif??1); document.getElementById('etm-genislik').value=s?.genislik||''; document.getElementById('etm-yukseklik').value=s?.yukseklik||'';
   document.getElementById('etm-bg-gold-old').value=s?.arka_plan_gold||''; document.getElementById('etm-bg-silver-old').value=s?.arka_plan_silver||''; document.getElementById('etm-color-gold').value=s?.yazi_rengi_gold||'#111111'; document.getElementById('etm-color-silver').value=s?.yazi_rengi_silver||'#111111';
   const fs=document.getElementById('etm-font'); fs.innerHTML='<option value="">Varsayılan font</option>'+(_etiketFontlari||[]).map(f=>`<option value="${esc(f.path)}" ${s?.font_dosya===f.path?'selected':''}>${esc(f.ad)}</option>`).join('');
   ['etm-bg-gold','etm-bg-silver'].forEach(id=>{const e=document.getElementById(id); if(e) e.value='';});
   etiketAyarSatirlariRender(s?.ayarlar||_ETK_DEFAULTS);
   document.getElementById('etiket-sablon-modal').style.display='flex';
+}
+function etiketSonrakiKod(){const n=(_etiketSablonlari||[]).map(x=>parseInt(String(x.kod||'').replace(/\D+/g,''),10)||0);return 'KY-'+String((n.length?Math.max(...n):0)+1).padStart(2,'0');}
+/* Klasorden al: tasarim/etiket-sablonlari icindeki KY-NN-altin.png / KY-NN-gumus.png (once rapor, sonra onayla bagla) */
+async function etiketKlasorAc(){
+  const m=document.getElementById('etiket-klasor-modal'); m.style.display='flex';
+  const b=document.getElementById('ekl-govde'); b.innerHTML='Klasör okunuyor…';
+  try{ const r=await apiFetch('GET','api/etiket_sablonlari.php?klasor=1'); if(r&&r.hata) throw new Error(r.hata); etiketKlasorCiz(r,false); }catch(e){ b.textContent='Okunamadı: '+(e.message||e); }
+}
+const _EKL_DURUM={hazir:'Bağlanacak',bagli:'Zaten bağlı',farkli:'Şablonda başka resim var',hata:'Uygun değil',baglandi:'Bağlandı ✓'};
+function etiketKlasorCiz(r,uygulandi){
+  const b=document.getElementById('ekl-govde'), sat=r.satirlar||[], o=r.ozet||{};
+  if(!r.var||!sat.length){ b.innerHTML='<p class="etk-meta">Klasörde resim yok. Canva\'dan PNG indirip panelin Dosyalar sekmesinden <b>tasarim/etiket-sablonlari/</b> klasörüne yükleyin. Ad: <b>KY-17-altin.png</b>, <b>KY-17-gumus.png</b> (kare, en az 437 px).</p>'; document.getElementById('ekl-uygula').style.display='none'; return; }
+  b.innerHTML=(uygulandi?`<p class="etk-ozet">${Number(o.baglandi||0)} resim bağlandı, ${Number(o.sablon_acildi||0)} yeni şablon, ${Number(o.siparis_baglandi||0)} sipariş şablona bağlandı.</p>`:'')+
+   '<ul class="ekl-liste">'+sat.map(x=>`<li class="ekl-${esc(x.durum)}"><div><b>${esc(x.dosya)}</b> <span class="etk-meta">${[x.kod,x.renk==='gold'?'Altın':(x.renk==='silver'?'Gümüş':''),x.w?Number(x.w)+'×'+Number(x.h)+' px':''].filter(Boolean).map(esc).join(' · ')}</span></div><div><b>${esc(_EKL_DURUM[x.durum]||x.durum)}</b> <span class="etk-meta">${esc(x.mesaj||'')}</span>${x.durum==='farkli'?` <label class="etk-meta"><input type="checkbox" data-degistir="${esc(x.dosya)}"> bununla değiştir</label>`:''}</div></li>`).join('')+'</ul>';
+  const bekleyen=sat.some(x=>x.durum==='hazir'||x.durum==='farkli');
+  document.getElementById('ekl-uygula').style.display=bekleyen?'':'none';
+}
+async function etiketKlasorUygula(){
+  const deg=[...document.querySelectorAll('#ekl-govde [data-degistir]:checked')].map(x=>x.dataset.degistir);
+  const btn=document.getElementById('ekl-uygula'); btn.disabled=true;
+  try{ const r=await apiFetch('POST','api/etiket_sablonlari.php',{eylem:'klasorden_al',degistir:deg}); if(r&&r.hata) throw new Error(r.hata); etiketKlasorCiz(r,true); await etiketSablonlariYukle(true); }
+  catch(e){ bil('Bağlanamadı: '+(e.message||e),'hata'); }
+  btn.disabled=false;
 }
 function etiketSablonModalKapat(){document.getElementById('etiket-sablon-modal').style.display='none'}
 function etiketAyarTopla(){
@@ -7705,13 +7735,13 @@ function etiketAyarTopla(){
 }
 async function etiketSablonKaydet(){
   const fd=new FormData(); const id=document.getElementById('etm-id').value; if(id) fd.append('id',id);
-  const kod=document.getElementById('etm-kod').value.trim(), ad=document.getElementById('etm-ad').value.trim(); if(!kod||!ad){bil('Kod ve ad zorunlu','hata');return;}
-  [['kod',kod],['ad',ad],['sira',document.getElementById('etm-sira').value||99],['aktif',document.getElementById('etm-aktif').value],['genislik',document.getElementById('etm-genislik').value||437],['yukseklik',document.getElementById('etm-yukseklik').value||437],['font_dosya',document.getElementById('etm-font').value],['arka_plan_gold',document.getElementById('etm-bg-gold-old').value],['arka_plan_silver',document.getElementById('etm-bg-silver-old').value],['yazi_rengi_gold',document.getElementById('etm-color-gold').value||'#111111'],['yazi_rengi_silver',document.getElementById('etm-color-silver').value||'#111111'],['ayarlar',JSON.stringify(etiketAyarTopla())]].forEach(x=>fd.append(x[0],x[1]));
+  const kod=document.getElementById('etm-kod').value.trim(), ad=document.getElementById('etm-ad').value.trim(); if(!kod){bil('Kod zorunlu (ör. KY-28)','hata');return;}
+  [['kod',kod],['ad',ad],['sira',document.getElementById('etm-sira').value||99],['aktif',document.getElementById('etm-aktif').value],['genislik',document.getElementById('etm-genislik').value||(id?437:'')],['yukseklik',document.getElementById('etm-yukseklik').value||(id?437:'')],['font_dosya',document.getElementById('etm-font').value],['arka_plan_gold',document.getElementById('etm-bg-gold-old').value],['arka_plan_silver',document.getElementById('etm-bg-silver-old').value],['yazi_rengi_gold',document.getElementById('etm-color-gold').value||'#111111'],['yazi_rengi_silver',document.getElementById('etm-color-silver').value||'#111111'],['ayarlar',JSON.stringify(etiketAyarTopla())]].forEach(x=>fd.append(x[0],x[1]));
   const gf=document.getElementById('etm-bg-gold').files[0]; if(gf) fd.append('arka_plan_gold_file',gf);
   const sf=document.getElementById('etm-bg-silver').files[0]; if(sf) fd.append('arka_plan_silver_file',sf);
   const r=await fetch('api/etiket_sablonlari.php',{method:id?'POST':'POST',body:fd,credentials:'same-origin'}); const j=await r.json().catch(()=>({hata:'Kayıt cevabı okunamadı'}));
   if(!r.ok||j.hata){bil(j.hata||'Kaydedilemedi','hata');return;}
-  etiketSablonModalKapat(); await etiketSablonlariYukle(true); bil('Etiket şablonu kaydedildi ✓');
+  etiketSablonModalKapat(); await etiketSablonlariYukle(true); bil('Etiket şablonu kaydedildi ✓'+(j.siparis_baglandi?' · '+j.siparis_baglandi+' sipariş bu şablona bağlandı':''));
 }
 async function etiketSablonSil(id){if(!confirm('Etiket şablonu silinsin mi?'))return;const r=await apiFetch('DELETE','api/etiket_sablonlari.php?id='+encodeURIComponent(id));await etiketSablonlariYukle(true);bil('Etiket şablonu silindi ✓')}
 document.addEventListener('DOMContentLoaded',()=>{etiketSablonlariYukle().catch(()=>{});});

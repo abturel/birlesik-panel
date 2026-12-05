@@ -7,6 +7,7 @@ require __DIR__ . '/app/ui.php';
 require __DIR__ . '/app/parca.php';
 require __DIR__ . '/app/folyo.php';
 require_once __DIR__ . '/app/ikas.php';
+require_once __DIR__ . '/app/etiket_sablon.php';
 
 /** Folyo + etiket sayfasi penceresi icin siparis durumu. */
 function sp_folyo_yanit(PDO $pdo, int $sid, array $uyari = []): array {
@@ -24,7 +25,9 @@ function sp_folyo_yanit(PDO $pdo, int $sid, array $uyari = []): array {
   return ['ok' => true, 'cift' => $cift, 'renk' => ky_renk_etiketi($s['metal_renk']), 'tarih' => $tarih, 'kalemler' => $kalem, 'turler' => $tur, 'uyari' => array_values($uyari),
           'etiket' => ['cikolata' => $s['cikolata_adedi'] === null ? null : (int)$s['cikolata_adedi'], 'sayfa' => $s['etiket_sayfa'] === null ? null : (int)$s['etiket_sayfa'], 'elle' => (bool)$s['etiket_sayfa_elle'], 'kapasite' => ikas_etiket_kapasite(),
           'sablon_id' => $s['etiket_sablon_id'] === null ? null : (int)$s['etiket_sablon_id'], 'kod' => (string)$s['etiket_kodu'],
-          'sablonlar' => array_map(static fn($r) => ['id' => (int)$r['id'], 'kod' => (string)$r['kod'], 'ad' => (string)$r['ad']], $pdo->query('SELECT id, kod, ad FROM etiket_sablonlari WHERE aktif = 1 ORDER BY sira, id')->fetchAll())]];
+          'sablonlar' => array_map(static fn($r) => ['id' => (int)$r['id'], 'kod' => (string)$r['kod'], 'ad' => (string)$r['ad'],
+            'bg_eksik' => !ky_etiket_bg_mutlak($r['arka_plan_gold']) && !ky_etiket_bg_mutlak($r['arka_plan_silver'])],
+            $pdo->query('SELECT id, kod, ad, arka_plan_gold, arka_plan_silver FROM etiket_sablonlari WHERE aktif = 1 ORDER BY sira, id')->fetchAll())]];
 }
 
 /* ---------- Yazma islemleri: yalniz POST + CSRF, parametreli sorgu ---------- */

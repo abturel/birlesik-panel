@@ -21,3 +21,7 @@ icerik/storage/
 
 # gercek musteri verili ekran goruntuleri
 tasarim/ekran/gercek/
+
+# etiket arka plan resimleri (Canva PNG; panelden "Klasorden al" ile baglanir)
+tasarim/etiket-sablonlari/*.png
+tasarim/etiket-sablonlari/*.PNG

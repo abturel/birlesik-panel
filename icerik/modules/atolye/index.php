@@ -4286,7 +4286,7 @@ function renderTbl(){const tbody=document.getElementById('tbody');if(!tbody)retu
 
   <!-- ÜRÜN / SVG / KESİM -->
   <td class="td-urun">
-    <span class="c-urun"${o.kategori_ad&&o.kategori_ad!==o.urun_tipi?` title="Üretim şablonu: ${esc(o.urun_tipi||'')}"`:''}>${esc(urunGorunen(o))}</span>${+o.parca_eksik?'<span class="sm-isaret" title="Üründen parça çıkmadı: Ürün eşleme ekranında parçalarını gir">Parça eşlenmemiş</span>':''}
+    <span class="c-urun"${o.kategori_ad&&o.kategori_ad!==o.urun_tipi?` title="Üretim şablonu: ${esc(o.urun_tipi||'')}"`:''}>${esc(urunGorunen(o))}</span>${+o.parca_eksik?'<span class="sm-isaret" title="Üründen parça çıkmadı: Ürün eşleme ekranında parçalarını gir">Parça eşlenmemiş</span>':''}${+o.folyo_eksik?'<span class="sm-isaret" title="Ürünün folyo eşlemesi yok: Ürün eşleme ekranında folyolarını gir">Folyo eşlenmemiş</span>':''}
   </td>
 
   <!-- ÖNCELİK / DURUM / GÖNDERİ -->

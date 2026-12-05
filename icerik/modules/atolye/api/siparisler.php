@@ -154,7 +154,8 @@ function sipFetch($pdo, $where, $params = []) {
             d.listeden_dus, u.ad_soyad as atanan_ad, ik.ad as kategori_ad,
             iu.ad as ikas_urun_ad,
             (SELECT x.urun_ad FROM ikas_siparis_satir x WHERE x.siparis_id = s.id ORDER BY x.id LIMIT 1) as ikas_kaynak_urun,
-            " . KY_PARCA_EKSIK_SQL . " as parca_eksik
+            " . KY_PARCA_EKSIK_SQL . " as parca_eksik,
+            " . KY_FOLYO_EKSIK_SQL . " as folyo_eksik
             FROM siparisler s
             LEFT JOIN durumlar d ON s.durum_id = d.id
             LEFT JOIN kullanicilar u ON s.atanan_kullanici_id = u.id

@@ -105,14 +105,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 }
 
 /* ---------- Liste ---------- */
-$f = in_array($_GET['f'] ?? '', ['eslenmedi', 'eslendi', 'tum'], true) ? $_GET['f'] : 'eslenmedi';
+$f = in_array($_GET['f'] ?? '', ['eslenmedi', 'eslendi', 'folyosuz', 'tum'], true) ? $_GET['f'] : 'eslenmedi';
 $q = trim(mb_substr((string)($_GET['q'] ?? ''), 0, 80));
 $sayfa = max(1, (int)($_GET['s'] ?? 1));
-$say = $pdo->query('SELECT SUM(esleme_tarihi IS NULL) yok, SUM(esleme_tarihi IS NOT NULL) var, COUNT(*) tum FROM ikas_urun WHERE aktif = 1')->fetch();
-$kos = ['aktif = 1']; $par = [];
-if ($f === 'eslenmedi') $kos[] = 'esleme_tarihi IS NULL'; elseif ($f === 'eslendi') $kos[] = 'esleme_tarihi IS NOT NULL';
-if ($q !== '') { $kos[] = '(ad LIKE ? OR sku LIKE ?)'; $par[] = '%' . addcslashes($q, '%_\\') . '%'; $par[] = '%' . addcslashes($q, '%_\\') . '%'; }
-$st = $pdo->prepare('SELECT u.*, (SELECT COUNT(*) FROM ikas_siparis_satir x WHERE x.urun_id = u.id) siparis_adet FROM ikas_urun u WHERE ' . implode(' AND ', $kos) . ' ORDER BY siparis_adet DESC, ad');
+$say = $pdo->query('SELECT SUM(u.esleme_tarihi IS NULL) yok, SUM(u.esleme_tarihi IS NOT NULL) var, SUM(' . ky_folyo_eksik_urun_sql('u') . ') folyosuz, COUNT(*) tum FROM ikas_urun u WHERE u.aktif = 1')->fetch();
+$kos = ['u.aktif = 1']; $par = [];
+if ($f === 'eslenmedi') $kos[] = 'u.esleme_tarihi IS NULL'; elseif ($f === 'eslendi') $kos[] = 'u.esleme_tarihi IS NOT NULL'; elseif ($f === 'folyosuz') $kos[] = ky_folyo_eksik_urun_sql('u'); // folyo eslemesi olmayan (uretimsizler haric)
+if ($q !== '') { $kos[] = '(u.ad LIKE ? OR u.sku LIKE ?)'; $par[] = '%' . addcslashes($q, '%_\\') . '%'; $par[] = '%' . addcslashes($q, '%_\\') . '%'; }
+$st = $pdo->prepare('SELECT u.*, (SELECT COUNT(*) FROM ikas_siparis_satir x WHERE x.urun_id = u.id) siparis_adet FROM ikas_urun u WHERE ' . implode(' AND ', $kos) . ' ORDER BY siparis_adet DESC, u.ad');
 $st->execute($par); $hepsi = $st->fetchAll();
 
 /* Gruplar: ad kurallari (ikas_urun_grup_kural) + sanal "Tek ürün" (hicbir set grubunda degil). Ayni turde VEYA, turler arasi VE. */
@@ -187,7 +187,7 @@ ky_ui_baslat('Ürün eşleme', 'urun', ['alt_aktif' => 'ikas-urun']);
 
   <div class="iku-arac">
     <nav class="iku-sekme" aria-label="Süzgeç">
-<?php foreach (['eslenmedi' => ['Eşlenmedi', (int)$say['yok']], 'eslendi' => ['Eşlendi', (int)$say['var']], 'tum' => ['Tümü', (int)$say['tum']]] as $k => $s): ?>
+<?php foreach (['eslenmedi' => ['Eşlenmedi', (int)$say['yok']], 'eslendi' => ['Eşlendi', (int)$say['var']], 'folyosuz' => ['Folyo eşlenmemiş', (int)$say['folyosuz']], 'tum' => ['Tümü', (int)$say['tum']]] as $k => $s): ?>
       <a href="<?= $link(['f' => $k, 's' => '']) ?>" class="<?= $f === $k ? 'on' : '' ?>"<?= $f === $k ? ' aria-current="true"' : '' ?>><?= ky_e($s[0]) ?> <b><?= $s[1] ?></b></a>
 <?php endforeach; ?>
     </nav>

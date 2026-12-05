@@ -162,3 +162,15 @@ const KY_PARCA_EKSIK_SQL = "((s.ikas_urun_id IS NOT NULL OR EXISTS(SELECT 1 FROM
   AND (s.adimlar IS NULL OR TRIM(s.adimlar) IN ('', '{}', '[]', 'null'))
   AND NOT EXISTS(SELECT 1 FROM urun_sablonlari pus WHERE pus.urun_tipi = s.urun_tipi)
   AND NOT EXISTS(SELECT 1 FROM ikas_urun piu WHERE piu.id = s.ikas_urun_id AND piu.esleme_tarihi IS NOT NULL AND piu.uretim_gerekmez = 1))";
+
+/** "Folyo eslenmemis" urun kosulu (SQL; $u = ikas_urun takma adi): uretim isteyen urunun aktif folyo eslemesi yok. */
+function ky_folyo_eksik_urun_sql(string $u): string {
+  return "(NOT ($u.esleme_tarihi IS NOT NULL AND $u.uretim_gerekmez = 1)
+    AND NOT ($u.esleme_tarihi IS NOT NULL AND EXISTS(SELECT 1 FROM ikas_urun_folyo ff JOIN folyo_tur ft ON ft.id = ff.tur_id AND ft.aktif = 1 WHERE ff.urun_id = $u.id)))";
+}
+/**
+ * "Folyo eslenmemis" siparis (SQL, takma ad s): siparisin ikas urunu (elle secilen ya da ikas satirindaki) var ve o urunun folyo eslemesi yok.
+ * Eski (urunsuz) siparislerde cikmaz. Siparise elle folyo eklenmis olsa da gorunur: isaret urunun eslemesi icindir.
+ */
+define('KY_FOLYO_EKSIK_SQL', "EXISTS(SELECT 1 FROM ikas_urun fu WHERE fu.id = COALESCE(s.ikas_urun_id,
+    (SELECT fx.urun_id FROM ikas_siparis_satir fx WHERE fx.siparis_id = s.id ORDER BY fx.id LIMIT 1)) AND " . ky_folyo_eksik_urun_sql('fu') . ")");

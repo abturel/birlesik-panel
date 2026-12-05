@@ -104,6 +104,7 @@ function ky_ana_veri(): array {
                  CASE WHEN EXISTS(SELECT 1 FROM ikas_siparis_satir x WHERE x.siparis_id = s.id) THEN s.notlar ELSE NULL END AS ikas_notlar,
                  EXISTS(SELECT 1 FROM ikas_siparis_satir x WHERE x.siparis_id = s.id) AS ikas_var,
                  " . KY_PARCA_EKSIK_SQL . " AS parca_eksik,
+                 " . KY_FOLYO_EKSIK_SQL . " AS folyo_eksik,
                  (SELECT iu.gorsel_url FROM ikas_siparis_satir x JOIN ikas_urun iu ON iu.id = x.urun_id WHERE x.siparis_id = s.id AND CHAR_LENGTH(iu.gorsel_url) > 0 ORDER BY x.id LIMIT 1) AS urun_gorsel,
                  d.ad AS durum_ad, u.ad_soyad AS atanan, es.kod AS sablon_kod, ik.ad AS kategori_ad,
                  EXISTS(SELECT 1 FROM siparis_isaretleri i WHERE i.siparis_id = s.id AND i.anahtar = 'folyo_basildi' AND i.deger = '1') AS folyo,
@@ -154,7 +155,8 @@ function ky_ana_veri(): array {
       'geciken' => !$hazir && $fark !== null && $fark < 0,
       'atanan' => (string)$r['atanan'], 'atanan_id' => (int)$r['atanan_kullanici_id'],
       'kategori' => (string)($r['kategori_ad'] ?? ''), // gorunen urun cesidi (ikas kategorisi); bos ise 'urun' (uretim sablonu) gosterilir
-      'parca_eksik' => (bool)$r['parca_eksik'], // ikas urunlu siparis uretim istiyor ama parcasi yok (Urun esleme ekraninda girilir)
+      'parca_eksik' => (bool)$r['parca_eksik'],
+      'folyo_eksik' => (bool)$r['folyo_eksik'], // siparisin ikas urununun folyo eslemesi yok (Urun esleme ekraninda girilir) // ikas urunlu siparis uretim istiyor ama parcasi yok (Urun esleme ekraninda girilir)
       'ikas' => (bool)$r['ikas_var'], // siparis ikas aktarimindan mi acildi (degilse elle girildi)
       'kaynak' => trim((string)$r['whatsapp_raw']) !== '' ? 'WhatsApp' : (trim((string)$r['web_siparis_no']) !== '' ? 'Web' : ''),
       'not' => ky_ikas_not_satirlari((string)$r['ikas_notlar']),

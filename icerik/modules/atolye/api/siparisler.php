@@ -568,6 +568,10 @@ switch ($m) {
 
         $p[] = $id;
         $pdo->prepare("UPDATE siparisler SET " . implode(',', $g) . " WHERE id=?")->execute($p);
+        // Folyo isinde kullanilan alan degistiyse kuyruktaki (kesilmemis) folyo isleri guncellensin: isim, tarih, renk, etiket;
+        // isimde N kurali (Nova -> Italiano) da isim duzeltilince yeniden secilir.
+        foreach (['musteri_adi', 'etkinlik_tarihi', 'metal_renk', 'etiket_kodu', 'etiket_sayfa'] as $ff)
+            if ($eski && array_key_exists($ff, $i) && (string)($eski[$ff] ?? '') !== (string)($i[$ff] ?? '')) { folyo_siparis_senkron($pdo, $id); break; }
 
         $urunSonuc = null;
         if ($yeniUrun !== '' && $eski && (string)($eski['ikas_urun_id'] ?? '') !== $yeniUrun) {

@@ -27,6 +27,23 @@ function folyo_turler(PDO $pdo, bool $yalnizAktif = true): array {
   return $pdo->query('SELECT t.*, a.title sablon_ad, b.title sablon_tarihsiz_ad FROM folyo_tur t LEFT JOIN folyo_templates a ON a.id = t.sablon_id LEFT JOIN folyo_templates b ON b.id = t.sablon_tarihsiz_id' . ($yalnizAktif ? ' WHERE t.aktif = 1' : '') . ' ORDER BY t.sira, t.id')->fetchAll();
 }
 
+/** Metinde N ile baslayan kelime var mi (Nova el yazisinda N sorunlu; Ahmet 05.12.2026). "Ayse Nur", "nazli" da sayilir. */
+function folyo_n_var(string $metin): bool {
+  return (bool)preg_match('/(?:^|[^\p{L}])[Nn]/u', trim($metin));
+}
+
+/**
+ * Turun bu kalem icin sablonu: tarihsiz istenip tarihsiz sablon varsa o; isimde N varsa ve N sablonu tanimliysa N sablonu
+ * (tarihsizde once tarihsiz N sablonu, yoksa N sablonu yalniz tarihsiz sablon da tanimli degilse).
+ */
+function folyo_tur_sablonu(array $tur, bool $tarihsiz, bool $nVar): int {
+  $normal = $tarihsiz && $tur['sablon_tarihsiz_id'] ? (int)$tur['sablon_tarihsiz_id'] : (int)$tur['sablon_id'];
+  if (!$nVar) return $normal;
+  if ($tarihsiz && !empty($tur['sablon_tarihsiz_n_id'])) return (int)$tur['sablon_tarihsiz_n_id'];
+  if (!empty($tur['sablon_n_id']) && (!$tarihsiz || !$tur['sablon_tarihsiz_id'])) return (int)$tur['sablon_n_id'];
+  return $normal;
+}
+
 /** @return array{ok:bool,durum:string,uyari:string} */
 function folyo_kalem_senkron(PDO $pdo, int $kalemId): array {
   $st = $pdo->prepare('SELECT * FROM siparis_folyo WHERE id = ?'); $st->execute([$kalemId]); $k = $st->fetch();
@@ -35,7 +52,13 @@ function folyo_kalem_senkron(PDO $pdo, int $kalemId): array {
   if (!$s) return ['ok' => false, 'durum' => '', 'uyari' => 'Sipariş yok.'];
   $tur = null;
   if ($k['tur_id']) { $st = $pdo->prepare('SELECT * FROM folyo_tur WHERE id = ?'); $st->execute([(int)$k['tur_id']]); $tur = $st->fetch() ?: null; }
-  $sablonId = $tur ? ((string)$k['metin_mod'] === 'isim' && $tur['sablon_tarihsiz_id'] ? (int)$tur['sablon_tarihsiz_id'] : (int)$tur['sablon_id']) : 0;
+  // Yazilacak metin (sablon secimi N kuralina gore buna bakar)
+  if ($k['metin_mod'] === 'ozel') { $n1 = mb_substr((string)$k['ozel_metin'], 0, 200); $n2 = ''; $tarih = ''; }
+  else {
+    [$n1, $n2] = folyo_isimler((string)$s['musteri_adi']);
+    $tarih = $k['metin_mod'] === 'isim_tarih' && $s['etkinlik_tarihi'] ? date('d.m.Y', strtotime((string)$s['etkinlik_tarihi'])) : '';
+  }
+  $sablonId = $tur ? folyo_tur_sablonu($tur, (string)$k['metin_mod'] === 'isim', folyo_n_var($n1 . ' ' . $n2)) : 0;
   $yaz = static function (string $durum, ?int $job) use ($pdo, $kalemId): void { $pdo->prepare('UPDATE siparis_folyo SET durum = ?, job_id = ? WHERE id = ?')->execute([$durum, $job, $kalemId]); };
   $job = null;
   if ($k['job_id']) { $st = $pdo->prepare('SELECT * FROM folyo_jobs WHERE id = ?'); $st->execute([(int)$k['job_id']]); $job = $st->fetch() ?: null; }
@@ -46,11 +69,6 @@ function folyo_kalem_senkron(PDO $pdo, int $kalemId): array {
     if ($job) { $pdo->prepare("DELETE FROM folyo_jobs WHERE id = ? AND status = 'pending'")->execute([(int)$job['id']]); }
     $yaz('bekliyor', null);
     return ['ok' => true, 'durum' => 'bekliyor', 'uyari' => 'Bu tür için folyo şablonu seçilmemiş (Folyo türleri ekranı); iş kuyruğuna düşmedi.'];
-  }
-  if ($k['metin_mod'] === 'ozel') { $n1 = mb_substr((string)$k['ozel_metin'], 0, 200); $n2 = ''; $tarih = ''; }
-  else {
-    [$n1, $n2] = folyo_isimler((string)$s['musteri_adi']);
-    $tarih = $k['metin_mod'] === 'isim_tarih' && $s['etkinlik_tarihi'] ? date('d.m.Y', strtotime((string)$s['etkinlik_tarihi'])) : '';
   }
   if ($n1 === '') return ['ok' => true, 'durum' => 'bekliyor', 'uyari' => 'Yazılacak metin boş.'];
   $d = json_decode((string)$tm['data'], true) ?: [];

@@ -297,6 +297,8 @@ CREATE TABLE IF NOT EXISTS `folyo_tur` (
   `ad` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
   `sablon_id` int DEFAULT NULL,
   `sablon_tarihsiz_id` int DEFAULT NULL,
+  `sablon_n_id` int DEFAULT NULL,
+  `sablon_tarihsiz_n_id` int DEFAULT NULL,
   `sira` int NOT NULL DEFAULT '10',
   `aktif` tinyint(1) NOT NULL DEFAULT '1',
   PRIMARY KEY (`id`),

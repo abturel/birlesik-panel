@@ -20,13 +20,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       $ad = trim(mb_substr((string)($_POST['ad'] ?? ''), 0, 80));
       if ($ad === '') throw new RuntimeException('Tür adı boş olamaz.');
       $sa = $sablonVar((int)($_POST['sablon_id'] ?? 0)); $st = $sablonVar((int)($_POST['sablon_tarihsiz_id'] ?? 0));
+      $sn = $sablonVar((int)($_POST['sablon_n_id'] ?? 0)); $stn = $sablonVar((int)($_POST['sablon_tarihsiz_n_id'] ?? 0)); // isimde N varsa
       $sira = max(0, min(999, (int)($_POST['sira'] ?? 10)));
       if ($e === 'ekle') {
-        $pdo->prepare('INSERT INTO folyo_tur (ad, sablon_id, sablon_tarihsiz_id, sira) VALUES (?,?,?,?)')->execute([$ad, $sa, $st, $sira]);
+        $pdo->prepare('INSERT INTO folyo_tur (ad, sablon_id, sablon_tarihsiz_id, sablon_n_id, sablon_tarihsiz_n_id, sira) VALUES (?,?,?,?,?,?)')->execute([$ad, $sa, $st, $sn, $stn, $sira]);
         $m = 'Tür eklendi.';
       } else {
         $id = (int)($_POST['id'] ?? 0);
-        $pdo->prepare('UPDATE folyo_tur SET ad = ?, sablon_id = ?, sablon_tarihsiz_id = ?, sira = ?, aktif = ? WHERE id = ?')->execute([$ad, $sa, $st, $sira, !empty($_POST['aktif']) ? 1 : 0, $id]);
+        $pdo->prepare('UPDATE folyo_tur SET ad = ?, sablon_id = ?, sablon_tarihsiz_id = ?, sablon_n_id = ?, sablon_tarihsiz_n_id = ?, sira = ?, aktif = ? WHERE id = ?')->execute([$ad, $sa, $st, $sn, $stn, $sira, !empty($_POST['aktif']) ? 1 : 0, $id]);
         // sablon degistiyse kuyruktaki isler yeni sablonla guncellensin
         $k = $pdo->prepare('SELECT DISTINCT siparis_id FROM siparis_folyo WHERE tur_id = ?'); $k->execute([$id]);
         foreach ($k->fetchAll(PDO::FETCH_COLUMN) as $sid) folyo_siparis_senkron($pdo, (int)$sid);
@@ -71,13 +72,16 @@ ky_ui_baslat('Folyo türleri', 'etiket', ['alt_aktif' => 'folyo-turler']);
 
   <section class="iku-kutu">
     <h2>Türler</h2>
-    <p class="iku-not">Şablonlar Folyo Kesim modülündeki şablonlardır. “Tarihsiz” şablon seçilmezse tarihsiz istendiğinde aynı şablon tarih boş yazılır.</p>
+    <p class="iku-not">Şablonlar Folyo Kesim modülündeki şablonlardır. “Tarihsiz” şablon seçilmezse tarihsiz istendiğinde aynı şablon tarih boş yazılır.
+      <b>İsimde N varsa:</b> çiftin isimlerinden bir kelime N ile başlıyorsa (Nazlı, Ayşe Nur…) bu şablon kullanılır, örneğin Nova yerine Italiano.</p>
 <?php foreach ($turler as $t): $tid = (int)$t['id']; ?>
     <form method="post" class="iku-tur">
       <?= csrf_field() ?><input type="hidden" name="eylem" value="kaydet"><input type="hidden" name="id" value="<?= $tid ?>">
       <div><label for="a<?= $tid ?>">Tür adı</label><input id="a<?= $tid ?>" type="text" name="ad" required maxlength="80" value="<?= ky_e($t['ad']) ?>"></div>
       <div><label for="s<?= $tid ?>">Folyo şablonu (isim + tarih)</label><select id="s<?= $tid ?>" name="sablon_id"><?= $secenek($sablonlar, $t['sablon_id'] ? (int)$t['sablon_id'] : null, '— seçilmedi —') ?></select></div>
       <div><label for="t<?= $tid ?>">Tarihsiz şablon (isteğe bağlı)</label><select id="t<?= $tid ?>" name="sablon_tarihsiz_id"><?= $secenek($sablonlar, $t['sablon_tarihsiz_id'] ? (int)$t['sablon_tarihsiz_id'] : null, '— aynı şablon —') ?></select></div>
+      <div><label for="n<?= $tid ?>">İsimde N varsa</label><select id="n<?= $tid ?>" name="sablon_n_id"><?= $secenek($sablonlar, !empty($t['sablon_n_id']) ? (int)$t['sablon_n_id'] : null, '— aynı şablon —') ?></select></div>
+      <div><label for="m<?= $tid ?>">İsimde N varsa, tarihsiz</label><select id="m<?= $tid ?>" name="sablon_tarihsiz_n_id"><?= $secenek($sablonlar, !empty($t['sablon_tarihsiz_n_id']) ? (int)$t['sablon_tarihsiz_n_id'] : null, '— yukarıdaki kural —') ?></select></div>
       <div><label for="r<?= $tid ?>">Sıra</label><input id="r<?= $tid ?>" type="number" name="sira" min="0" max="999" value="<?= (int)$t['sira'] ?>"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <label class="iku-yok" style="margin:0"><input type="checkbox" name="aktif" value="1"<?= (int)$t['aktif'] ? ' checked' : '' ?>> Kullanımda</label>
@@ -91,6 +95,8 @@ ky_ui_baslat('Folyo türleri', 'etiket', ['alt_aktif' => 'folyo-turler']);
       <div><label for="na">Yeni tür</label><input id="na" type="text" name="ad" required maxlength="80" placeholder="örn. Ayna yazısı"></div>
       <div><label for="ns">Folyo şablonu</label><select id="ns" name="sablon_id"><?= $secenek($sablonlar, null, '— seçilmedi —') ?></select></div>
       <div><label for="nt">Tarihsiz şablon</label><select id="nt" name="sablon_tarihsiz_id"><?= $secenek($sablonlar, null, '— aynı şablon —') ?></select></div>
+      <div><label for="nn">İsimde N varsa</label><select id="nn" name="sablon_n_id"><?= $secenek($sablonlar, null, '— aynı şablon —') ?></select></div>
+      <div><label for="nm">İsimde N varsa, tarihsiz</label><select id="nm" name="sablon_tarihsiz_n_id"><?= $secenek($sablonlar, null, '— yukarıdaki kural —') ?></select></div>
       <div><label for="nr">Sıra</label><input id="nr" type="number" name="sira" min="0" max="999" value="40"></div>
       <div><button class="dg dg--ana dg--kucuk" type="submit">Ekle</button></div>
     </form>

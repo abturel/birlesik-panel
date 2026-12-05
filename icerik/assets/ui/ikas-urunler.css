@@ -92,3 +92,8 @@ fieldset:disabled.iku-alan { opacity: .45; }
 .iku-diger summary::before { content: "+"; display: inline-block; width: 16px; font-weight: 700; }
 .iku-diger[open] summary::before { content: "‘2"; }
 .iku-bilgi small.iku-kategori { color: var(--soluk); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+/* Folyo turleri: 7 alan (ad, sablon, tarihsiz, N, N tarihsiz, sira, dugmeler) -> iki satir; "Kalemi olmayan sablonlar" tek satir kalir */
+@media (min-width: 861px) {
+  .iku-tur:has(select[name="sablon_n_id"]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .iku-tur:has(select[name="sablon_n_id"]) > div:last-child { grid-column: 1 / -1; }
+}

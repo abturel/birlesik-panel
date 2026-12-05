@@ -114,7 +114,7 @@ $alanEsleme = $pdo->query('SELECT * FROM ikas_alan_esleme ORDER BY id')->fetchAl
 $kurallar = ikas_parca_kurallari($pdo);
 $parcaSon = (string)ikas_ayar('parca_son', 'Ambalaj');
 $siparisler = $pdo->query("SELECT x.ikas_order_id, x.siparis_no_ikas, x.urun_ad, x.eslesti, x.uretim_gerekir, x.iptal, x.ikas_guncelleme, x.son_cekim,
-    s.id sid, s.siparis_no, s.musteri_adi, s.etkinlik_tarihi, d.ad durum
+    s.id sid, s.siparis_no, s.musteri_adi, s.alici_adi, s.etkinlik_tarihi, d.ad durum
   FROM ikas_siparis_satir x LEFT JOIN siparisler s ON s.id = x.siparis_id LEFT JOIN durumlar d ON d.id = s.durum_id
   ORDER BY CAST(x.siparis_no_ikas AS UNSIGNED) DESC, x.id ASC LIMIT 30")->fetchAll(); // kontrol icin: en son gelen ikas siparisi ustte (son_cekim her cekimde yenilenir, sira icin kullanilmaz); ayni siparisin satirlari kendi sirasinda
 $app = static fn(string $p) => ky_e(ky_app_url($p));
@@ -198,7 +198,7 @@ ky_ui_baslat('ikas siparişleri', 'urun', ['alt_aktif' => 'ikas-siparis']);
 <?php foreach ($siparisler as $s): ?>
     <div class="ik-satir">
       <b>ikas <?= ky_e($s['siparis_no_ikas']) ?> · <?= ky_e($s['urun_ad']) ?></b>
-<?php if ($s['sid']): ?><span><?= ky_e($s['siparis_no']) ?> · <?= ky_e($s['musteri_adi']) ?><?= $s['etkinlik_tarihi'] ? ' · ' . ky_e(date('d.m.Y', strtotime($s['etkinlik_tarihi']))) : '' ?> · <?= ky_e($s['durum']) ?></span>
+<?php if ($s['sid']): ?><span><?= ky_e($s['siparis_no']) ?> · <?= ky_e($s['musteri_adi']) ?><?= trim((string)$s['alici_adi']) !== '' ? ' · Alıcı: ' . ky_e($s['alici_adi']) : '' ?><?= $s['etkinlik_tarihi'] ? ' · ' . ky_e(date('d.m.Y', strtotime($s['etkinlik_tarihi']))) : '' ?> · <?= ky_e($s['durum']) ?></span>
 <?php else: ?><span><?= $s['iptal'] ? 'iptal (sipariş açılmadı)' : (!(int)$s['uretim_gerekir'] ? 'üretim gerekmez' : 'sipariş yok') ?></span><?php endif; ?>
 <?php if (!(int)$s['eslesti']): ?><span class="cip cip--bugun">eşleşmedi</span><?php endif; ?>
 <?php if ($s['iptal']): ?><span class="cip cip--gec">iptal</span><?php endif; ?>

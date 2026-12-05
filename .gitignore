@@ -25,3 +25,7 @@ tasarim/ekran/gercek/
 # etiket arka plan resimleri (Canva PNG; panelden "Klasorden al" ile baglanir)
 tasarim/etiket-sablonlari/*.png
 tasarim/etiket-sablonlari/*.PNG
+
+# bos tabaka kalip dosyalari
+tasarim/tabaka/*
+!tasarim/tabaka/BENIOKU.md

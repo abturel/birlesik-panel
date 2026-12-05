@@ -7,7 +7,12 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'
 function message(text,error=false,persistent=false){clearTimeout(noticeTimer);$('notice').textContent=text;$('notice').className=(error?'error ':'')+(persistent?'persistent':'');$('notice').style.display='block';if(error){const d=document.querySelector('dialog[open]');if(d){d.querySelector('.modal-alert')?.remove();const a=document.createElement('div');a.className='modal-alert';a.textContent=text;d.appendChild(a);setTimeout(()=>a.remove(),6500);}}if(!persistent)noticeTimer=setTimeout(()=>$('notice').style.display='none',6500);}
 async function api(action,data=null){const opts=data===null?{}:{method:'POST',headers:{'X-CSRF-Token':window.FOLYO_CSRF},body:data instanceof FormData?data:JSON.stringify(data)};if(data!==null&&!(data instanceof FormData))opts.headers['Content-Type']='application/json';const r=await fetch('api.php?action='+action,opts);let v;try{v=await r.json();}catch(e){throw new Error('Sunucudan geçerli yanıt alınamadı. PHP ve kurulumu kontrol edin.');}if(!r.ok||!v.ok)throw new Error(v.error||'İşlem başarısız.');return v;}
 async function busy(button,fn){if(button?.disabled)return;const old=button?.textContent;if(button){button.disabled=true;button.textContent='Hazırlanıyor…';}try{return await fn();}catch(e){message(e.message,true);}finally{if(button){button.disabled=false;button.textContent=old;}}}
-async function load(){state=await api('load');selectedJobs=new Set([...selectedJobs].filter(id=>state.jobs.some(j=>String(j.id)===id&&j.status==='pending')));renderAll();}
+// KY: Siparisler listesinden "Folyolari kes" -> ?sip=1,2,3: ilk yuklemede bu siparislerin bekleyen isleri secilir.
+let kySip=(new URLSearchParams(location.search).get('sip')||'').split(',').filter(x=>/^\d+$/.test(x));
+async function load(){state=await api('load');selectedJobs=new Set([...selectedJobs].filter(id=>state.jobs.some(j=>String(j.id)===id&&j.status==='pending')));
+ if(kySip.length){const set=new Set(kySip);kySip=[];const js=state.jobs.filter(j=>j.status==='pending'&&set.has(String(j.siparis_id)));selectedJobs=new Set(js.map(j=>String(j.id)));
+  setTimeout(()=>message(js.length?(set.size+' siparişin '+js.length+' folyo işi seçildi. Renk seçip "Oluştur" ile SVG alın; kesince "Kesildi" deyin.'):'Seçilen siparişlerin kuyrukta bekleyen folyo işi yok (zaten kesilmiş ya da folyosu yok).',!js.length,true),0);}
+ renderAll();}
 function invalidate(){generated=null;$('result').hidden=true;}
 function fontOptions(){return [{id:'great',name:'Great Vibes · el yazısı'},{id:'serif',name:'Noto Serif · düz yazı'},...state.fonts];}
 const colors={gold:'Gold',silver:'Gümüş',black:'Siyah',white:'Beyaz','':'Renk seçilmedi'};

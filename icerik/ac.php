@@ -50,6 +50,8 @@ $kanca = ['ara' => $ara, 'yeni' => !empty($_GET['yeni']) && $m === 'siparisler',
           'duzenle' => $m === 'siparisler' ? max(0, (int)($_GET['duzenle'] ?? 0)) : 0];
 $kancaJson = json_encode($kanca, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
 $src = ky_app_url($hedefler[$m][1]);
+// Siparisler listesinden secili siparislerin folyosu: ?m=folyo-kesim&sip=1,2,3 (yalniz rakam ve virgul)
+if ($m === 'folyo-kesim' && preg_match('/^\d{1,9}(,\d{1,9}){0,199}$/', (string)($_GET['sip'] ?? ''))) $src .= (str_contains($src, '?') ? '&' : '?') . 'sip=' . $_GET['sip'];
 
 ky_ui_baslat($hedefler[$m][0], $menuId, ['cerceve' => true, 'alt_aktif' => $m]);
 ?>

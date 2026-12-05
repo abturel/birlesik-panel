@@ -150,3 +150,10 @@
 .gl img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: var(--k-sm, 10px); background: var(--zemin-2); }
 .gl p { margin: 10px 0; font-size: var(--fs-sm); color: var(--yazi-2); }
 .gl form { display: flex; flex-direction: column; align-items: stretch; }
+/* Toplu secim: satirda kutu, altta yapiskan islem cubugu (Folyolari kes / Etiket PDF) */
+.sp-sec { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 44px; margin: -10px -6px -10px -4px; cursor: pointer; flex: none; }
+.sp-sec input { width: 18px; height: 18px; accent-color: var(--marka); cursor: pointer; }
+.sp-secim { position: sticky; bottom: 12px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; padding: 10px 14px;
+  background: var(--yuzey); border: 1px solid var(--marka-200); border-radius: var(--k-lg); box-shadow: 0 8px 24px rgba(28, 25, 23, .12); }
+.sp-secim[hidden] { display: none; }
+.sp-secim b { margin-right: auto; font-size: var(--fs-sm); }

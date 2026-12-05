@@ -174,6 +174,7 @@ $satir = static function (array $o) use ($app, $rozet): void {
         <li class="sp sp--<?= (int)$o['sev'] ?><?= $sabit ? ' sp--sabit' : '' ?><?= ($o['fark'] !== null && $o['fark'] < 0 && !$o['hazir']) ? ' sp--gec' : '' ?>" data-id="<?= (int)$o['id'] ?>" data-sabit="<?= $sabit ? 1 : 0 ?>" data-sev="<?= (int)$o['sev'] ?>" draggable="false">
           <button type="button" class="sp-tut" data-tut aria-label="Sürükleyerek sırala: <?= ky_e($ad) ?>" title="Sürükleyerek sırala"><span></span><span></span><span></span></button>
           <div class="sp-ad">
+            <label class="sp-sec" title="Seç (toplu folyo / etiket)"><input type="checkbox" data-sec value="<?= (int)$o['id'] ?>" aria-label="Seç: <?= ky_e($ad) ?>"></label>
             <?= ky_urun_gorsel($o['gorsel'], $o['urun'], 44, 'ug--sp') ?>
             <div class="sp-ad-m">
             <b><?= ky_e($ad) ?></b> <?php if ($o['ikas']): ?><span class="sp-kaynak sp-kaynak--ikas" title="ikas'tan geldi"><?= ky_ui_ikon('magaza') ?>ikas</span><?php else: ?><span class="sp-kaynak" title="Elle girildi<?= $o['kaynak'] !== '' ? ' (' . ky_e($o['kaynak']) . ')' : '' ?>"><?= ky_ui_ikon('kalem') ?>Elle</span><?php endif; ?><?php if ($sabit): ?> <span class="cip cip--marka">Sabit</span><?php endif; ?>
@@ -246,10 +247,18 @@ ky_ui_baslat('Siparişler', 'siparisler');
 <?php foreach ($bekle as $o) $satir($o); ?>
   </ol>
   <p class="bos-not" id="sp-bos" hidden>Bu grupta sipariş yok.</p>
+  <div class="sp-secim" id="sp-secim" hidden data-folyo-url="<?= $app('ac.php?m=folyo-kesim') ?>" data-etiket-url="<?= $app('modules/atolye/api/etiket_zip_olustur.php') ?>">
+    <b id="sp-secim-say">0 seçili</b>
+    <button type="button" class="dg dg--kucuk dg--ana" data-secim="folyo" title="Seçili siparişlerin kuyruktaki folyo işleri folyo kesim modülünde seçili açılır (renge göre SVG)">Folyoları kes</button>
+    <button type="button" class="dg dg--kucuk" data-secim="etiket" title="Seçili siparişlerin etiketleri, etiket şablonlarından, baskı tabakası PDF'i olarak (etiket sayfası kadar). İndirince 'etiket basıldı' işaretlenir.">Etiket PDF (tabaka)</button>
+    <button type="button" class="dg dg--kucuk" data-secim="etiket-tek" title="Her siparişe tek etiket, etiket ölçüsünde sayfa (etiket yazıcısı)">Etiket PDF (tek tek)</button>
+    <button type="button" class="dg dg--kucuk dg--sade" data-secim="temizle">Seçimi temizle</button>
+  </div>
   <p class="sp-alt-link"><a href="<?= $app('ac.php?m=siparisler') ?>">Klasik görünüm</a></p>
   <script src="<?= $app('assets/ui/gorsel.js') ?>"></script>
   <script src="<?= $app('assets/ui/siparisler.js') . $v('siparisler.js') ?>"></script>
   <dialog class="gl" id="gl-dlg" aria-label="Ürün görseli"><form method="dialog"><img id="gl-img" alt="" width="360" height="360"><p id="gl-ad"></p><button class="dg dg--kucuk">Kapat</button></form></dialog>
   <dialog class="fy" id="fy-dlg" aria-labelledby="fy-baslik"><div class="fy-ic" id="fy-ic"></div></dialog>
   <script src="<?= $app('assets/ui/siparis-folyo.js') . $v('siparis-folyo.js') ?>"></script>
+  <script src="<?= $app('assets/ui/siparis-secim.js') . $v('siparis-secim.js') ?>"></script>
 <?php ky_ui_bitir('siparisler');

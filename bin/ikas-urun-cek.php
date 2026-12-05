@@ -11,4 +11,8 @@ if (ikas_gelistirmede_kapali()) { fwrite(STDERR, "Gelistirme kopyasi: ikas cekme
 if (!ikas_yapilandirildi()) { fwrite(STDERR, "ikas tanimli degil (IKAS_STORE/IKAS_CLIENT_ID/IKAS_CLIENT_SECRET bos).\n"); exit(0); }
 $r = ikas_urunleri_cek();
 echo date('Y-m-d H:i:s') . ' ' . ($r['ok'] ? 'TAMAM' : 'HATA') . ' (' . $r['kaynak'] . '): ' . $r['mesaj'] . "\n";
+if ($r['ok']) { // urune kategori yeni geldiyse kategorisi bos ikas siparisleri dolsun (yalniz bos olanlar; hicbir sey silinmez)
+  try { $k = ky_kategori_doldur(db(), false, true); if ($k['ikas']) echo "  kategori doldurulan ikas siparisi: {$k['ikas']}\n"; }
+  catch (Throwable $e) { fwrite(STDERR, 'kategori: ' . $e->getMessage() . "\n"); }
+}
 exit($r['ok'] ? 0 : 1);

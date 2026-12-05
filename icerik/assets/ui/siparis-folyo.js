@@ -13,6 +13,15 @@
     (kids || []).forEach(function (c) { if (c) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
     return e;
   }
+  /* Etiket sablonu secimi (etiket PDF'i bu sablondan cikar). ikas'ta secilmis kod sablonsuzsa uyari. */
+  function etiketSablon(e) {
+    if (!e.sablonlar) return null;
+    var sec = h('select', { 'aria-label': 'Etiket şablonu' }, [h('option', { value: '', text: '— şablon seçilmedi —' })].concat(e.sablonlar.map(function (t) {
+      var o = h('option', { value: String(t.id), text: t.kod + (t.ad && t.ad !== t.kod ? ' · ' + t.ad : '') }); if (e.sablon_id === t.id) o.selected = true; return o; })));
+    sec.addEventListener('change', function () { islem({ eylem: 'etiket_sablon', sablon_id: sec.value }, sec.value ? 'Etiket şablonu kaydedildi.' : 'Şablon kaldırıldı.'); });
+    var not = !e.sablon_id ? (e.kod ? e.kod + ' kodu için şablon yok: Etiket Şablonları ekranında ' + e.kod.replace('ET-', 'KY-') + ' eklenmeli ya da buradan seçin.' : 'Şablon seçilmezse bu siparişin etiketi PDF\'e çıkmaz.') : '';
+    return h('div', {}, [h('div', { class: 'fy-satir' }, [h('label', {}, [h('span', { text: 'Etiket şablonu' }), sec])]), not ? h('p', { class: 'fy-not', text: not }) : null]);
+  }
   function gonder(veri) {
     var f = new URLSearchParams(); veri.id = sid; for (var k in veri) f.append(k, veri[k]);
     return fetch(location.pathname, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': csrf, 'Accept': 'application/json' }, body: f })
@@ -75,7 +84,8 @@
     ic.appendChild(h('section', { class: 'fy-bolum' }, [
       h('h3', { text: 'Çikolata etiketi' }),
       h('p', { class: 'fy-not', text: e.cikolata ? 'Toplam ' + e.cikolata + ' çikolata ÷ ' + e.kapasite + ' = ' + Math.ceil(e.cikolata / e.kapasite) + ' sayfa (otomatik hesap).' : 'Çikolata adedi bilinmiyor (ürün eşlemede çikolata adedi girilmemiş) ya da çikolata yok.' }),
-      h('div', { class: 'fy-satir' }, [h('label', {}, [h('span', { text: 'Etiket sayfası' }), sayfa]), kb, ot, e.elle ? h('span', { class: 'cip cip--marka', text: 'elle girildi' }) : null])
+      h('div', { class: 'fy-satir' }, [h('label', {}, [h('span', { text: 'Etiket sayfası' }), sayfa]), kb, ot, e.elle ? h('span', { class: 'cip cip--marka', text: 'elle girildi' }) : null]),
+      etiketSablon(e)
     ]));
 
     /* folyo kalemleri */

@@ -10,7 +10,7 @@ require_once __DIR__ . '/app/ikas.php';
 
 /** Folyo + etiket sayfasi penceresi icin siparis durumu. */
 function sp_folyo_yanit(PDO $pdo, int $sid, array $uyari = []): array {
-  $st = $pdo->prepare('SELECT musteri_adi, etkinlik_tarihi, metal_renk, cikolata_adedi, etiket_sayfa, etiket_sayfa_elle FROM siparisler WHERE id = ?');
+  $st = $pdo->prepare('SELECT musteri_adi, etkinlik_tarihi, metal_renk, cikolata_adedi, etiket_sayfa, etiket_sayfa_elle, etiket_sablon_id, etiket_kodu FROM siparisler WHERE id = ?');
   $st->execute([$sid]); $s = $st->fetch();
   [$n1, $n2] = folyo_isimler((string)$s['musteri_adi']);
   $cift = trim($n1 . ($n2 !== '' ? ' & ' . $n2 : ''));
@@ -22,7 +22,9 @@ function sp_folyo_yanit(PDO $pdo, int $sid, array $uyari = []): array {
   }
   $tur = array_map(static fn($t) => ['id' => (int)$t['id'], 'ad' => $t['ad']], folyo_turler($pdo));
   return ['ok' => true, 'cift' => $cift, 'renk' => ky_renk_etiketi($s['metal_renk']), 'tarih' => $tarih, 'kalemler' => $kalem, 'turler' => $tur, 'uyari' => array_values($uyari),
-          'etiket' => ['cikolata' => $s['cikolata_adedi'] === null ? null : (int)$s['cikolata_adedi'], 'sayfa' => $s['etiket_sayfa'] === null ? null : (int)$s['etiket_sayfa'], 'elle' => (bool)$s['etiket_sayfa_elle'], 'kapasite' => ikas_etiket_kapasite()]];
+          'etiket' => ['cikolata' => $s['cikolata_adedi'] === null ? null : (int)$s['cikolata_adedi'], 'sayfa' => $s['etiket_sayfa'] === null ? null : (int)$s['etiket_sayfa'], 'elle' => (bool)$s['etiket_sayfa_elle'], 'kapasite' => ikas_etiket_kapasite(),
+          'sablon_id' => $s['etiket_sablon_id'] === null ? null : (int)$s['etiket_sablon_id'], 'kod' => (string)$s['etiket_kodu'],
+          'sablonlar' => array_map(static fn($r) => ['id' => (int)$r['id'], 'kod' => (string)$r['kod'], 'ad' => (string)$r['ad']], $pdo->query('SELECT id, kod, ad FROM etiket_sablonlari WHERE aktif = 1 ORDER BY sira, id')->fetchAll())]];
 }
 
 /* ---------- Yazma islemleri: yalniz POST + CSRF, parametreli sorgu ---------- */
@@ -85,6 +87,19 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       $gecmis($id, 'etkinlik_tarihi', $eski['etkinlik_tarihi'], $t);
       folyo_siparis_senkron($pdo, $id); // kuyruktaki folyo islerinin tarihi de degissin
       $cik(['ok' => true]);
+    }
+    if ($eylem === 'etiket_sablon') { // etiket sablonu (Etiket Sablonlari); bos = sablonsuz. Etiket kodu (ET-NN) da sablon numarasiyla guncellenir.
+      $tid = (int)($_POST['sablon_id'] ?? 0); $kod = null;
+      if ($tid > 0) {
+        $t = $pdo->prepare('SELECT kod FROM etiket_sablonlari WHERE id = ? AND aktif = 1'); $t->execute([$tid]); $tk = $t->fetchColumn();
+        if ($tk === false) $cik(['ok' => false, 'hata' => 'Etiket şablonu bulunamadı.'], 400);
+        if (preg_match('/(\d{1,3})\s*$/', (string)$tk, $m)) $kod = sprintf('ET-%02d', (int)$m[1]);
+      }
+      $o = $pdo->prepare('SELECT etiket_sablon_id, etiket_kodu FROM siparisler WHERE id = ?'); $o->execute([$id]); $ok = $o->fetch();
+      $pdo->prepare('UPDATE siparisler SET etiket_sablon_id = ?, etiket_kodu = ? WHERE id = ?')->execute([$tid > 0 ? $tid : null, $tid > 0 ? $kod : $ok['etiket_kodu'], $id]);
+      $gecmis($id, 'etiket_sablon_id', (string)$ok['etiket_sablon_id'], $tid > 0 ? (string)$tid : '');
+      folyo_siparis_senkron($pdo, $id); // folyo isi etiket kodunu tasir
+      $cik(sp_folyo_yanit($pdo, $id));
     }
     if (in_array($eylem, ['folyo', 'folyo_ekle', 'folyo_guncelle', 'folyo_sil', 'etiket_sayfa'], true)) {
       $uyari = [];

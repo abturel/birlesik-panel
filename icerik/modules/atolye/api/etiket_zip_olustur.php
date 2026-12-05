@@ -55,7 +55,9 @@ function ky_initial($name){
 }
 function ky_parse_detay($detay){ $detay=trim((string)$detay); $tarih=''; if(preg_match('/(\d{1,2}[.\-\/]\d{1,2}[.\-\/]\d{2,4})/u',$detay,$m)){ $tarih=str_replace(['/','-'],'.',$m[1]); $detay=trim(str_replace($m[1],'',$detay)); } $detay=trim($detay," \t\n\r\0\x0B,;-–"); $isim1=''; $isim2=''; if(strpos($detay,'&')!==false){$p=array_map('trim',explode('&',$detay,2));$isim1=$p[0]??'';$isim2=$p[1]??'';} elseif(strpos($detay,'+')!==false){$p=array_map('trim',explode('+',$detay,2));$isim1=$p[0]??'';$isim2=$p[1]??'';} elseif(preg_match('/\s+ve\s+/iu',$detay)){ $p=preg_split('/\s+ve\s+/iu',$detay,2);$isim1=trim($p[0]??'');$isim2=trim($p[1]??''); } else $isim1=$detay; return ['isim1'=>$isim1,'isim2'=>$isim2,'tarih'=>$tarih]; }
 function ky_filename($s){ $s=trim((string)$s); $s=strtr($s,['ı'=>'i','İ'=>'I','ğ'=>'g','Ğ'=>'G','ü'=>'u','Ü'=>'U','ş'=>'s','Ş'=>'S','ö'=>'o','Ö'=>'O','ç'=>'c','Ç'=>'C']); $s=preg_replace('/[^A-Za-z0-9_-]+/','-',$s); return trim($s,'-') ?: 'etiket'; }
-function ky_font($row,$kind='isim'){ $c=[]; if($kind==='tarih'&&!empty($row['tarih_font_dosya']))$c[]=kyAbs($row['tarih_font_dosya']); if($kind==='isim'&&!empty($row['isim_font_dosya']))$c[]=kyAbs($row['isim_font_dosya']); if(!empty($row['font_dosya']))$c[]=kyAbs($row['font_dosya']); $c=array_merge($c,[__DIR__.'/../font/etiket.ttf',__DIR__.'/../fonts/etiket.ttf',__DIR__.'/../uretim/fonts/NovaQuinta_PERSONAL_USE_ONLY.otf','/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf']); foreach($c as $f) if($f && file_exists($f)) return $f; return null; }
+function ky_font($row,$kind='isim'){ $c=[]; if($kind==='tarih'&&!empty($row['tarih_font_dosya']))$c[]=kyAbs($row['tarih_font_dosya']); if($kind==='isim'&&!empty($row['isim_font_dosya']))$c[]=kyAbs($row['isim_font_dosya']); if(!empty($row['font_dosya']))$c[]=kyAbs($row['font_dosya']); $c=array_merge($c,[__DIR__.'/../font/etiket.ttf',__DIR__.'/../fonts/etiket.ttf'],$kind==='tarih'?[__DIR__.'/../uretim/fonts/AGaramondPro-Regular.otf']:[],[__DIR__.'/../uretim/fonts/NovaQuinta_PERSONAL_USE_ONLY.otf','/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf']);
+    // Tarih: "PERSONAL USE ONLY" demo fontunda rakam yok (rakam yerine lisans yazisi basar) -> tarihte atlanir
+    foreach($c as $f) if($f && file_exists($f) && !($kind==='tarih' && stripos($f,'PERSONAL_USE')!==false)) return $f; return null; }
 function ky_font_field($row,$cfg,$kind='isim'){ if(!empty($cfg['font'])){ $f=kyAbs($cfg['font']); if($f && file_exists($f)) return $f; } return ky_font($row,$kind); }
 function ky_scaled_cfg($cfg, $scale){
     $out=$cfg;
@@ -298,7 +300,8 @@ foreach($ids as $id){
     }
     $out=imagecreatetruecolor($w,$h); imagealphablending($out,true); imagesavealpha($out,true); $trans2=imagecolorallocatealpha($out,255,255,255,127); imagefill($out,0,0,$trans2); imagecopyresampled($out,$img,0,0,0,0,$w,$h,$rw,$rh);
     ob_start(); imagepng($out,null,6); $png=ob_get_clean(); $basarili[]=$id;
-    if($bicim!=='zip'){ ob_start(); $jw=imagecreatetruecolor($w,$h); imagefill($jw,0,0,imagecolorallocate($jw,255,255,255)); imagecopy($jw,$out,0,0,0,0,$w,$h); imagejpeg($jw,null,92); imagedestroy($jw); $cikti[]=['jpg'=>ob_get_clean(),'png'=>$bicim==='png'?$png:'','w'=>$w,'h'=>$h,'sayfa'=>max(1,min(20,(int)($s['etiket_sayfa']??1)))]; } $base=trim(($isim1?:'siparis').($isim2?'-'.$isim2:'')); $zip->addFromString(ky_filename(($s['siparis_no']??('siparis-'.$id)).'-'.$base).'.png',$png); $created++; imagedestroy($out); imagedestroy($img); imagedestroy($bg);
+    $dosyaAd=ky_filename(($s['siparis_no']??('siparis-'.$id)).'-'.trim(($isim1?:'siparis').($isim2?'-'.$isim2:'')));
+    if($bicim!=='zip'){ ob_start(); $jw=imagecreatetruecolor($w,$h); imagefill($jw,0,0,imagecolorallocate($jw,255,255,255)); imagecopy($jw,$out,0,0,0,0,$w,$h); imagejpeg($jw,null,92); imagedestroy($jw); $cikti[]=['jpg'=>ob_get_clean(),'png'=>$bicim==='png'?$png:'','ad'=>$dosyaAd,'w'=>$w,'h'=>$h,'sayfa'=>max(1,min(20,(int)($s['etiket_sayfa']??1)))]; } $base=trim(($isim1?:'siparis').($isim2?'-'.$isim2:'')); $zip->addFromString(ky_filename(($s['siparis_no']??('siparis-'.$id)).'-'.$base).'.png',$png); $created++; imagedestroy($out); imagedestroy($img); imagedestroy($bg);
 }
 if($bicim!=='zip'){
     $zip->close(); @unlink($tmpZip);
@@ -307,8 +310,22 @@ if($bicim!=='zip'){
     header('Cache-Control: no-store');
     if($errors) header('X-Etiket-Hata: '.rawurlencode(implode(' | ',$errors)));
     header('X-Etiket-Adet: '.count($basarili));
-    if($bicim==='png'){ header('Content-Type: image/png'); echo $cikti[0]['png']; exit; }
     require_once __DIR__.'/etiket_pdf.inc.php';
+    if($bicim==='png'){
+        $tabaka=ky_etiket_tabaka($pdo);
+        if($onizleme){ header('Content-Type: image/png'); echo $cikti[0]['png']; exit; } // sablon onizlemesi: ham PNG
+        // tek tek: siparis basina etiket olcusunde PNG (37 mm dpi'li); tabaka: siparis basina bir tabaka PNG'si (300 dpi, PDF ile ayni yerlesim)
+        $dosyalar=[];
+        foreach($cikti as $c){
+            if($duzen==='tek') $dosyalar[$c['ad'].'.png']=ky_etiket_tek_png($c,$tabaka);
+            else $dosyalar[$c['ad'].'-tabaka'.($c['sayfa']>1?'-'.$c['sayfa'].'-adet-bas':'').'.png']=ky_etiket_tabaka_png($c,$tabaka);
+        }
+        if(count($dosyalar)===1){ $ad=array_key_first($dosyalar); header('Content-Type: image/png'); header('Content-Disposition: attachment; filename="'.$ad.'"'); echo $dosyalar[$ad]; exit; }
+        $tz=tempnam(sys_get_temp_dir(),'ky_etpng_'); $z=new ZipArchive(); $z->open($tz,ZipArchive::CREATE|ZipArchive::OVERWRITE);
+        foreach($dosyalar as $ad=>$b) $z->addFromString($ad,$b);
+        if($errors) $z->addFromString('_cikmayanlar.txt',implode("\n",$errors));
+        $z->close(); header('Content-Type: application/zip'); header('Content-Disposition: attachment; filename="etiketler-png-'.date('Ymd-Hi').'.zip"'); header('Content-Length: '.filesize($tz)); readfile($tz); @unlink($tz); exit;
+    }
     $pdf=ky_etiket_pdf($cikti, ky_etiket_tabaka($pdo), $duzen);
     header('Content-Type: application/pdf'); header('Content-Disposition: attachment; filename="etiketler-'.date('Ymd-Hi').'.pdf"'); header('Content-Length: '.strlen($pdf)); echo $pdf; exit;
 }

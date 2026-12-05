@@ -162,3 +162,8 @@
 .sp-sirala .sp > .sp-serit { margin-left: 106px; }
 @media (max-width: 860px) { .sp > .sp-serit, .sp-sirala .sp > .sp-serit { margin-left: 0; } }
 .sp-sec { width: 22px; margin: -10px -4px -10px -2px; }
+/* Telefonda secim cubugu alt menunun ustunde durur; dugmeler iki sutun */
+@media (max-width: 860px) {
+  .sp-secim { bottom: calc(84px + env(safe-area-inset-bottom)); padding: 8px 10px; gap: 6px; }
+  .sp-secim .dg { flex: 1 1 calc(50% - 6px); }
+}

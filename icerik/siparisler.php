@@ -270,6 +270,8 @@ ky_ui_baslat('Siparişler', 'siparisler');
     <button type="button" class="dg dg--kucuk dg--ana" data-secim="folyo" title="Seçili siparişlerin kuyruktaki folyo işleri folyo kesim modülünde seçili açılır (renge göre SVG)">Folyoları kes</button>
     <button type="button" class="dg dg--kucuk" data-secim="etiket" title="Seçili siparişlerin etiketleri, etiket şablonlarından, baskı tabakası PDF'i olarak (etiket sayfası kadar). İndirince 'etiket basıldı' işaretlenir.">Etiket PDF (tabaka)</button>
     <button type="button" class="dg dg--kucuk" data-secim="etiket-tek" title="Her siparişe tek etiket, etiket ölçüsünde sayfa (etiket yazıcısı)">Etiket PDF (tek tek)</button>
+    <button type="button" class="dg dg--kucuk" data-secim="etiket-png" title="Tabaka PDF'i ile aynı yerleşim, PNG resim (300 dpi). Siparişe bir tabaka; birden çok siparişte ZIP.">Etiket PNG (tabaka)</button>
+    <button type="button" class="dg dg--kucuk" data-secim="etiket-png-tek" title="Her siparişe tek etiket PNG'si (37 mm ölçüsü dosyada kayıtlı). Birden çok siparişte ZIP.">Etiket PNG (tek tek)</button>
     <button type="button" class="dg dg--kucuk dg--sade" data-secim="temizle">Seçimi temizle</button>
   </div>
   <p class="sp-alt-link"><a href="<?= $app('ac.php?m=siparisler') ?>">Klasik görünüm</a></p>

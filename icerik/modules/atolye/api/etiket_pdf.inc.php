@@ -69,3 +69,47 @@ function ky_etiket_pdf(array $cikti, array $t, string $duzen = 'tabaka'): string
   foreach ($ofs as $o) $out .= sprintf("%010d 00000 n \n", $o);
   return $out . "trailer\n<< /Size " . (count($obj) + 1) . " /Root $katalog 0 R >>\nstartxref\n$x\n%%EOF\n";
 }
+
+/** PNG'ye fiziksel olcu (dpi) yazar: "gercek boyut" baskida dogru mm cikar. */
+function ky_png_dpi(string $png, float $dpi): string {
+  if (substr($png, 0, 8) !== "\x89PNG\r\n\x1a\n" || substr($png, 12, 4) !== 'IHDR') return $png;
+  $ppm = (int)round($dpi / 0.0254);
+  $veri = 'pHYs' . pack('NNC', $ppm, $ppm, 1);
+  $parca = pack('N', 9) . $veri . pack('N', crc32($veri));
+  $i = strpos($png, 'pHYs', 33);
+  if ($i !== false && $i < 200) return substr($png, 0, $i - 4) . $parca . substr($png, $i + 4 + 9 + 4); // GD'nin yazdigi (96 dpi) degisir
+  return substr($png, 0, 33) . $parca . substr($png, 33); // yoksa IHDR'den hemen sonra
+}
+
+/** Tek etiket PNG: etiket olcusu (cell mm) icin dpi yazilir. */
+function ky_etiket_tek_png(array $c, array $t): string {
+  return ky_png_dpi($c['png'], $c['w'] / ($t['cell'] / 25.4));
+}
+
+/**
+ * Tabaka PNG (PDF tabakasiyla ayni yerlesim: etiket_store kyhome_sheet_v1), $dpi cozunurlukte, beyaz zemin, kesim isaretleri.
+ * Yerlesim ayari degisince bu da degisir (Ahmet tabaka/yerlesim olculerini sonra verecek).
+ */
+function ky_etiket_tabaka_png(array $c, array $t, int $dpi = 300): string {
+  @ini_set('memory_limit', '768M'); // 329x483 mm @300 dpi ~ 3886x5705 px
+  $px = static fn(float $mm): int => (int)round($mm / 25.4 * $dpi);
+  $W = $px($t['pw']); $H = $px($t['ph']); $cs = $px($t['cell']);
+  $sheet = imagecreatetruecolor($W, $H); imagefill($sheet, 0, 0, imagecolorallocate($sheet, 255, 255, 255));
+  $lbl = imagecreatefromstring($c['png']);
+  $tek = imagecreatetruecolor($cs, $cs); imagefill($tek, 0, 0, imagecolorallocate($tek, 255, 255, 255)); imagealphablending($tek, true);
+  imagecopyresampled($tek, $lbl, 0, 0, 0, 0, $cs, $cs, imagesx($lbl), imagesy($lbl)); imagedestroy($lbl);
+  $adim = $t['cell'] + $t['gap'];
+  for ($r = 0; $r < $t['rows']; $r++) for ($k = 0; $k < $t['cols']; $k++)
+    imagecopy($sheet, $tek, $px($t['mx'] + $k * $adim), $px($t['my'] + $r * $adim), 0, 0, $cs, $cs);
+  imagedestroy($tek);
+  if ($t['marks']) { // PDF ile ayni: izgara disinda her kolon/satir sinirinda 4 mm cizgi (1 mm bosluk)
+    $siyah = imagecolorallocate($sheet, 0, 0, 0); imagesetthickness($sheet, max(1, (int)round($dpi / 300)));
+    $gw = $t['cols'] * $t['cell'] + ($t['cols'] - 1) * $t['gap']; $gh = $t['rows'] * $t['cell'] + ($t['rows'] - 1) * $t['gap'];
+    for ($k = 0; $k <= $t['cols']; $k++) { $x = $px($t['mx'] + $k * $adim - ($k === $t['cols'] ? $t['gap'] : 0));
+      imageline($sheet, $x, $px($t['my'] - 5), $x, $px($t['my'] - 1), $siyah); imageline($sheet, $x, $px($t['my'] + $gh + 1), $x, $px($t['my'] + $gh + 5), $siyah); }
+    for ($r = 0; $r <= $t['rows']; $r++) { $y = $px($t['my'] + $r * $adim - ($r === $t['rows'] ? $t['gap'] : 0));
+      imageline($sheet, $px($t['mx'] - 5), $y, $px($t['mx'] - 1), $y, $siyah); imageline($sheet, $px($t['mx'] + $gw + 1), $y, $px($t['mx'] + $gw + 5), $y, $siyah); }
+  }
+  ob_start(); imagepng($sheet, null, 6); $png = ob_get_clean(); imagedestroy($sheet);
+  return ky_png_dpi($png, $dpi);
+}

@@ -10,18 +10,21 @@
   document.addEventListener('change', function (e) { if (e.target.matches && e.target.matches('input[data-sec]')) tazele(); });
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.sp-sec')) e.stopPropagation(); }, true);
 
-  function etiket(duzen, btn) {
+  function etiket(duzen, btn, bicim) {
+    bicim = bicim === 'png' ? 'png' : 'pdf';
     var ids = secili(); if (!ids.length) return;
     btn.disabled = true; var eski = btn.textContent; btn.textContent = 'Hazırlanıyor…';
     fetch(cubuk.dataset.etiketUrl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ids: ids.map(Number), bicim: 'pdf', duzen: duzen, sablon_zorunlu: 1, isaretle: 1 }) })
+      body: JSON.stringify({ ids: ids.map(Number), bicim: bicim, duzen: duzen, sablon_zorunlu: 1, isaretle: 1 }) })
       .then(function (r) {
         var hata = r.headers.get('X-Etiket-Hata'), adet = r.headers.get('X-Etiket-Adet');
-        if (!r.ok || (r.headers.get('Content-Type') || '').indexOf('application/pdf') < 0)
+        var tur = r.headers.get('Content-Type') || '';
+        if (!r.ok || !/application\/pdf|image\/png|application\/zip/.test(tur))
           return r.json().catch(function () { return {}; }).then(function (j) { throw new Error((j.hata || 'Etiket oluşturulamadı.') + (j.hatalar && j.hatalar.length ? ' ' + j.hatalar.join(' · ') : '')); });
         return r.blob().then(function (b) {
           var a = document.createElement('a'); a.href = URL.createObjectURL(b);
-          a.download = 'etiketler-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.pdf';
+          var ad = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '');
+          a.download = ad ? ad[1] : 'etiketler-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + (tur.indexOf('zip') >= 0 ? '.zip' : tur.indexOf('png') >= 0 ? '.png' : '.pdf');
           document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
           bildir(adet + ' siparişin etiketi indirildi ve "etiket basıldı" işaretlendi.' + (hata ? ' Çıkmayanlar: ' + decodeURIComponent(hata) : '') + ' Sayfayı yenileyince şerit güncellenir.');
         });
@@ -38,6 +41,8 @@
     if (k === 'folyo') { location.href = cubuk.dataset.folyoUrl + '&sip=' + ids.join(','); return; }
     if (k === 'etiket') etiket('tabaka', b);
     if (k === 'etiket-tek') etiket('tek', b);
+    if (k === 'etiket-png') etiket('tabaka', b, 'png');
+    if (k === 'etiket-png-tek') etiket('tek', b, 'png');
   });
   tazele();
 })();

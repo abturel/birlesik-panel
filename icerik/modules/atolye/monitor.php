@@ -969,8 +969,7 @@ function bitmekUzereBilgi(o, steps){
   let realSteps = Array.isArray(steps) ? steps : [];
 
   if(!realSteps.length && typeof sablonlar !== 'undefined'){
-    const sablon = sablonlar.find(s => s.urun_tipi === o.urun_tipi);
-    realSteps = sablon && Array.isArray(sablon.asamalar) ? sablon.asamalar : [];
+    realSteps = kyAsamaListesi(o);
   }
 
   const toplam = realSteps.length;
@@ -1123,6 +1122,20 @@ function beklemedeBadge(o){
   return siparisBeklemedeMi(o) ? '<div class="gecikme-bekle-badge">⏸️ Beklemede</div>' : '';
 }
 
+/* Siparisin parca/asama listesi: eski siparis -> urun sablonu; sablonsuz (ikas / urunlu elle) -> siparisin kendi parcalari
+   (parca_sirasi sirasiyla, sonra adimlar anahtarlari). Yeni ekrandaki ky_parca_idleri ile ayni kural. */
+function kyAsamaListesi(o){
+  const sl=(typeof sablonlar!=='undefined'&&Array.isArray(sablonlar))?sablonlar:[];
+  const s=sl.find(x=>x.urun_tipi===o.urun_tipi);
+  if(s&&Array.isArray(s.asamalar)&&s.asamalar.length)return s.asamalar;
+  let sira=o.parca_sirasi;if(typeof sira==='string'){try{sira=JSON.parse(sira)}catch(e){sira=null}}
+  let adm=o.adimlar;if(typeof adm==='string'){try{adm=JSON.parse(adm)}catch(e){adm={}}}
+  const anahtar=Object.keys(adm&&typeof adm==='object'?adm:{});
+  const out=[];
+  (Array.isArray(sira)?sira:[]).forEach(k=>{k=String(k);if(anahtar.includes(k)&&!out.includes(k))out.push(k);});
+  anahtar.forEach(k=>{if(!out.includes(k))out.push(k);});
+  return out.map(k=>({id:k,label:k,icon:'•'}));
+}
 function getSablon(urunTipi){
   return sablonlar.find(s => s.urun_tipi === urunTipi) || null;
 }
@@ -1332,8 +1345,7 @@ function renderTable(){
 
   tbody.innerHTML = siparisler.map(o => {
     const det = parseDetay(o.detaylar || '');
-    const sablon = getSablon(o.urun_tipi);
-    const steps = sablon ? (sablon.asamalar || []) : [];
+    const steps = kyAsamaListesi(o);
     const adimlar = o.adimlar || {};
     const adimKullanici = o.adim_kullanici || {};
     const durum = getDurum(o.durum_id);
@@ -1579,8 +1591,7 @@ function handleReadySounds(newList){
   const yeniHazirlar = [];
 
   newList.forEach(item => {
-    const sablon = getSablon(item.urun_tipi);
-    const steps = sablon ? (sablon.asamalar || []) : [];
+    const steps = kyAsamaListesi(item);
     const ready = isSiparisReady(item, steps);
 
     newMap[item.id] = ready;

@@ -1258,7 +1258,7 @@ async function adimToggle(sipId, stepId){
   if(eskiVal&&eskiSahibi&&eskiSahibi!==SESS.kadi){
     bil(`Bu aşamayı ${eskiSahibi} işaretledi. Sadece ${eskiSahibi} kaldırabilir.`,'hata'); return;
   }
-  const r=await apiFetch('PUT','api/siparisler.php',{id:sipId,adimlar:{[stepId]:!eskiVal}});
+  const r=await apiFetch('PUT','api/siparisler.php',{id:sipId,adimlar:{[stepId]:!eskiVal},tum_asamalar:kyAsamaListesi(sip).map(a=>a.id)});
   if(r.hata){ bil(r.hata,'hata'); return; }
   // Lokal güncelle
   if(!sip.adimlar) sip.adimlar={};
@@ -1275,8 +1275,7 @@ function bitmekUzereBilgi(o, steps){
   let realSteps = Array.isArray(steps) ? steps : [];
 
   if(!realSteps.length && typeof sablonlar !== 'undefined'){
-    const sablon = sablonlar.find(s => s.urun_tipi === o.urun_tipi);
-    realSteps = sablon && Array.isArray(sablon.asamalar) ? sablon.asamalar : [];
+    realSteps = kyAsamaListesi(o);
   }
 
   const toplam = realSteps.length;
@@ -1388,8 +1387,7 @@ async function gOnayla(){
 }
 
 function kartHtml(o){
-  const sablon=getSablon(o.urun_tipi);
-  const steps=sablon?sablon.asamalar:[];
+  const steps=kyAsamaListesi(o);
   const ad=o.adimlar||{}, ak=o.adim_kullanici||{};
   const durum=getDurum(o.durum_id);
   const hasUyari=o.uyari_notu&&o.uyari_notu.trim();

@@ -312,12 +312,21 @@ function hazirMi(o){
 function getSablon(urunTipi){
   return (sablonlar||[]).find(s=>s.urun_tipi===urunTipi) || null;
 }
-function asamaListesi(o){
-  const sablon=getSablon(o.urun_tipi);
-  if(sablon && Array.isArray(sablon.asamalar) && sablon.asamalar.length) return sablon.asamalar;
-  const ad=o.adimlar||{};
-  return Object.keys(ad).map(k=>({id:k,label:k,icon:''}));
+/* Siparisin parca/asama listesi: eski siparis -> urun sablonu; sablonsuz (ikas / urunlu elle) -> siparisin kendi parcalari
+   (parca_sirasi sirasiyla, sonra adimlar anahtarlari). Yeni ekrandaki ky_parca_idleri ile ayni kural. */
+function kyAsamaListesi(o){
+  const sl=(typeof sablonlar!=='undefined'&&Array.isArray(sablonlar))?sablonlar:[];
+  const s=sl.find(x=>x.urun_tipi===o.urun_tipi);
+  if(s&&Array.isArray(s.asamalar)&&s.asamalar.length)return s.asamalar;
+  let sira=o.parca_sirasi;if(typeof sira==='string'){try{sira=JSON.parse(sira)}catch(e){sira=null}}
+  let adm=o.adimlar;if(typeof adm==='string'){try{adm=JSON.parse(adm)}catch(e){adm={}}}
+  const anahtar=Object.keys(adm&&typeof adm==='object'?adm:{});
+  const out=[];
+  (Array.isArray(sira)?sira:[]).forEach(k=>{k=String(k);if(anahtar.includes(k)&&!out.includes(k))out.push(k);});
+  anahtar.forEach(k=>{if(!out.includes(k))out.push(k);});
+  return out.map(k=>({id:k,label:k,icon:'•'}));
 }
+function asamaListesi(o){ return kyAsamaListesi(o); }
 function escJs(s){return String(s??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,'\\n').replace(/\r/g,'');}
 function asamalarHtml(o){
   const steps=asamaListesi(o);

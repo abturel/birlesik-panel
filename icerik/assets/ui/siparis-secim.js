@@ -34,26 +34,8 @@
   }
 
   /* ---- Folyo SVG: secili siparislerin folyo isleri -> folyo kesim modulunun motoru (paper.js + opentype) -> renk basina bir SVG ---- */
-  var kok = cubuk.dataset.folyoKok, motor = null;
-  function betik(src) { return new Promise(function (ok, red) { var s = document.createElement('script'); s.src = kok + src; s.onload = ok; s.onerror = function () { red(new Error('Folyo motoru yüklenemedi.')); }; document.head.appendChild(s); }); }
-  function motorYukle() {
-    if (!motor) motor = betik('vendor/opentype.min.js').then(function () { return betik('vendor/paper-core.min.js'); })
-      .then(function () { return betik('engine.js?v=1.4.0'); }).then(function () { return window.FolyoEngine; });
-    return motor;
-  }
-  function fontYukle(E, ids) { // motor fontlari sayfaya gore goreli adresten alir; burada modul adresinden onceden yuklenir
-    return Promise.all(ids.map(function (id) {
-      var url = id === 'great' ? 'fonts/GreatVibes-Regular.ttf' : id === 'serif' ? 'fonts/NotoSerif-Regular.ttf' : 'api.php?action=font&id=' + encodeURIComponent(id);
-      return fetch(kok + url, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('Font yüklenemedi: ' + id); return r.arrayBuffer(); })
-        .then(function (b) { E.setFont(id, opentype.parse(b)); });
-    }));
-  }
-  function post(veri) {
-    var f = new FormData(); Object.keys(veri).forEach(function (k) { f.append(k, veri[k]); });
-    f.append('csrf', (document.getElementById('sp-aktif') || {}).dataset ? document.getElementById('sp-aktif').dataset.csrf : '');
-    return fetch(location.pathname, { method: 'POST', credentials: 'same-origin', body: f }).then(function (r) { return r.json(); })
-      .then(function (j) { if (!j.ok) throw new Error(j.hata || 'İşlem yapılamadı.'); return j; });
-  }
+  var kyF = window.kyFolyo; // ortak motor yukleyici: siparis-folyo-svg.js
+  function post(veri) { return kyF.post(veri); }
   var RENK = { gold: 'Gold', silver: 'Gümüş', black: 'Siyah', white: 'Beyaz', '': 'Renksiz' };
   function folyo(btn) {
     var ids = secili(); if (!ids.length) return;
@@ -61,11 +43,9 @@
     var cevap, E;
     post({ eylem: 'folyo_cikti', ids: ids.join(',') }).then(function (j) {
       cevap = j; if (!j.isler.length) throw new Error('Seçili siparişlerde kesilecek folyo yok.' + (j.eksik.length ? ' ' + j.eksik.join(' · ') : ''));
-      return motorYukle();
+      return kyF.motor();
     }).then(function (e) {
-      E = e; var f = {};
-      cevap.isler.forEach(function (j) { (j.template_data.nodes || []).forEach(function (n) { if (n.type === 'text') f[String(n.font)] = 1; }); });
-      return fontYukle(E, Object.keys(f));
+      E = e; return kyF.fontlar(E, cevap.isler.map(function (j) { return j.template_data; }));
     }).then(function () {
       var gruplar = {}; cevap.isler.forEach(function (j) { var r = j.template_data.color || ''; (gruplar[r] = gruplar[r] || []).push(j); });
       var renkler = Object.keys(gruplar), sonuc = [], tarih = new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
@@ -73,9 +53,7 @@
         return p.then(function () {
           btn.textContent = 'Yerleşiyor ' + (i + 1) + '/' + renkler.length + '…';
           return E.batch(gruplar[r], cevap.ayar).then(function (res) {
-            var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([res.svg], { type: 'image/svg+xml;charset=utf-8' }));
-            a.download = 'folyo-' + (r || 'renksiz') + '-' + tarih + '.svg'; document.body.appendChild(a); a.click();
-            setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
+            kyF.indir(res.svg, 'folyo-' + (r || 'renksiz') + '-' + tarih + '.svg');
             sonuc.push(RENK[r] + ': ' + res.count + ' parça, ' + cevap.ayar.width + ' × ' + res.length.toFixed(0) + ' mm');
             return new Promise(function (ok) { setTimeout(ok, 600); }); // art arda indirmeler tarayicida karismasin
           });

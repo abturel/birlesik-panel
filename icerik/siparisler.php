@@ -132,6 +132,34 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       folyo_siparis_senkron($pdo, $id); // folyo isi etiket kodunu tasir
       $cik(sp_folyo_yanit($pdo, $id));
     }
+    if ($eylem === 'folyo_sablonlar') {
+      // Tek siparis "Folyo SVG" penceresi: tum folyo sablonlari bu siparisin isim/tarihiyle tarayicida cizilir; secilenler tek SVG.
+      $st = $pdo->prepare('SELECT siparis_no, musteri_adi, etkinlik_tarihi, metal_renk FROM siparisler WHERE id = ?'); $st->execute([$id]); $s = $st->fetch();
+      if (!$s) $cik(['ok' => false, 'hata' => 'Sipariş yok.'], 404);
+      folyo_siparis_senkron($pdo, $id); // siparisin kalemleri guncel sablonla (N kurali dahil)
+      [$n1, $n2] = folyo_isimler((string)$s['musteri_adi']);
+      $sablonlar = [];
+      foreach ($pdo->query('SELECT id, title, data FROM folyo_templates ORDER BY title')->fetchAll() as $t) {
+        $d = json_decode((string)$t['data'], true); if (!is_array($d) || empty($d['nodes'])) continue;
+        if (($d['model'] ?? 1) !== 2) { $d['model'] = 2; $d['scope'] = 'natural'; $d['groups'] = []; }
+        $sablonlar[] = ['id' => (int)$t['id'], 'ad' => (string)$t['title'], 'grup' => (string)($d['category'] ?? ''), 'sira' => (int)($d['rank'] ?? 999999), 'data' => $d];
+      }
+      usort($sablonlar, static fn($a, $b) => [$a['grup'] === '' ? 1 : 0, $a['grup'], $a['sira'], $a['ad']] <=> [$b['grup'] === '' ? 1 : 0, $b['grup'], $b['sira'], $b['ad']]);
+      $kalem = []; // siparisin folyo kalemleri: hangi sablon, kac adet, bekleyen is
+      $q = $pdo->prepare("SELECT f.tur, f.adet, f.metin_mod, j.id job_id, j.status, j.template_data FROM siparis_folyo f LEFT JOIN folyo_jobs j ON j.id = f.job_id WHERE f.siparis_id = ? ORDER BY f.id");
+      $q->execute([$id]);
+      foreach ($q->fetchAll() as $k) {
+        $d = json_decode((string)$k['template_data'], true);
+        $kalem[] = ['tur' => (string)$k['tur'], 'sablon_id' => (int)($d['source_id'] ?? 0), 'adet' => (int)$k['adet'], 'tarihsiz' => $k['metin_mod'] === 'isim',
+          'job_id' => $k['job_id'] ? (int)$k['job_id'] : null, 'kesildi' => $k['status'] === 'cut'];
+      }
+      $ayar = json_decode((string)$pdo->query('SELECT data FROM folyo_settings WHERE id = 1')->fetchColumn() ?: '{}', true);
+      $ayar = array_merge(['width' => 140, 'gap' => 3, 'margin' => 2, 'rotate' => true], is_array($ayar) ? $ayar : []);
+      $cik(['ok' => true, 'no' => (string)$s['siparis_no'], 'isim1' => $n1, 'isim2' => $n2,
+        'tarih' => $s['etkinlik_tarihi'] ? date('d.m.Y', strtotime((string)$s['etkinlik_tarihi'])) : '', 'renk' => folyo_renk_esle($s['metal_renk']),
+        'sablonlar' => $sablonlar, 'kalemler' => $kalem,
+        'ayar' => ['width' => (float)$ayar['width'], 'gap' => (float)$ayar['gap'], 'margin' => (float)$ayar['margin'], 'rotate' => (bool)$ayar['rotate']]]);
+    }
     if (in_array($eylem, ['folyo', 'folyo_ekle', 'folyo_guncelle', 'folyo_sil', 'etiket_sayfa'], true)) {
       $uyari = [];
       if ($eylem !== 'folyo') {
@@ -258,6 +286,7 @@ $satir = static function (array $o) use ($app, $rozet): void {
             <button type="button" class="dg dg--kucuk sp-yon" data-yon="1" aria-label="Aşağı taşı">Aşağı</button>
             <button type="button" class="dg dg--kucuk <?= $sabit ? '' : 'dg--yumusak' ?>" data-sabit-btn><?= $sabit ? 'Sabiti kaldır' : 'En üste sabitle' ?></button>
             <button type="button" class="dg dg--kucuk dg--yumusak" data-folyo data-ad="<?= ky_e($ad) ?>">Folyo &amp; etiket</button>
+            <button type="button" class="dg dg--kucuk dg--yumusak" data-folyo-svg data-ad="<?= ky_e($ad) ?>" title="Bütün folyo şablonları bu siparişin isimleriyle görünür; seçtiklerin tek SVG'de iner">Folyo SVG</button>
             <a class="dg dg--kucuk" href="<?= $app('ac.php?m=siparisler&duzenle=' . (int)$o['id']) ?>">Düzenle</a>
           </div>
           <?= ky_serit_html($o['serit'], 'sp-serit') ?>
@@ -307,6 +336,8 @@ ky_ui_baslat('Siparişler', 'siparisler');
   <script src="<?= $app('assets/ui/siparisler.js') . $v('siparisler.js') ?>"></script>
   <dialog class="gl" id="gl-dlg" aria-label="Ürün görseli"><form method="dialog"><img id="gl-img" alt="" width="360" height="360"><p id="gl-ad"></p><button class="dg dg--kucuk">Kapat</button></form></dialog>
   <dialog class="fy" id="fy-dlg" aria-labelledby="fy-baslik"><div class="fy-ic" id="fy-ic"></div></dialog>
+  <dialog class="fy fs" id="fs-dlg" aria-labelledby="fs-baslik"><div class="fy-ic" id="fs-ic"></div></dialog>
   <script src="<?= $app('assets/ui/siparis-folyo.js') . $v('siparis-folyo.js') ?>"></script>
+  <script src="<?= $app('assets/ui/siparis-folyo-svg.js') . $v('siparis-folyo-svg.js') ?>"></script>
   <script src="<?= $app('assets/ui/siparis-secim.js') . $v('siparis-secim.js') ?>"></script>
 <?php ky_ui_bitir('siparisler');

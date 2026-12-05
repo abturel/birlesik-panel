@@ -227,12 +227,12 @@ function ky_serit_siradaki(array $serit): ?array {
 
 /** Is seridi HTML'i (Yeni Siparisler, personel). Kirmizi yok; tamam soluk, sirada vurgulu. */
 function ky_serit_html(array $serit, string $sinif = ''): string {
-  $h = '<ol class="serit' . ($sinif !== '' ? ' ' . $sinif : '') . '" aria-label="İş sırası">';
+  $h = '<ol class="is-serit' . ($sinif !== '' ? ' ' . $sinif : '') . '" aria-label="İş sırası">';
   foreach ($serit as $a) {
     if ($a['durum'] === 'yok') continue;
     $ek = $a['durum'] === 'tamam' ? ' ✓' : ($a['bilgi'] !== '' ? ' ' . $a['bilgi'] : '');
     $baslik = ['tamam' => 'tamam', 'sirada' => 'sıradaki iş', 'bekliyor' => 'bekliyor'][$a['durum']];
-    $h .= '<li class="serit-a serit-a--' . $a['durum'] . '" title="' . ky_e($a['ad'] . ': ' . $baslik) . '">' . ky_e($a['ad']) . ky_e($ek) . '</li>';
+    $h .= '<li class="is-serit-a is-serit-a--' . $a['durum'] . '" title="' . ky_e($a['ad'] . ': ' . $baslik) . '">' . ky_e($a['ad']) . ky_e($ek) . '</li>';
   }
   return $h . '</ol>';
 }

@@ -97,3 +97,9 @@ body { background: var(--m-zemin); color: var(--m-yazi); font-size: 20px; overfl
 .gv { display: flex; align-items: center; gap: 20px; }
 .gv-m { min-width: 0; flex: 1; }
 .ug--mn { background: var(--m-zemin); border-color: var(--m-cizgi); color: var(--m-soluk); border-radius: 14px; }
+/* Is seridi (koyu): Etiket > Folyo > Hazir > Paket > Kargo. Kirmizi yok. */
+.is-serit--mn { margin-top: 8px; gap: 6px; }
+.is-serit--mn .is-serit-a { font-size: 15px; padding: 5px 12px; background: transparent; border-color: var(--m-cizgi); color: var(--m-soluk-2); }
+.is-serit--mn .is-serit-a--tamam { background: var(--m-tamam-zemin); border-color: transparent; color: var(--m-tamam); }
+.is-serit--mn .is-serit-a--sirada { background: var(--m-marka-zemin); border-color: var(--m-marka); color: var(--m-marka); }
+.is-serit--mn .is-serit-a + .is-serit-a::before { color: var(--m-cizgi); }

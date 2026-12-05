@@ -154,8 +154,8 @@ button { font: inherit; color: inherit; }
 .ug[data-buyuk] { cursor: zoom-in; }
 
 /* İş şeridi: Etiket → Folyo → Hazır → Paket → Kargo (app/ana_veri.php ky_serit_html). Kırmızı yok. */
-.serit { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 6px 0 0; padding: 0; counter-reset: serit; }
-.serit-a { font-size: 11.5px; font-weight: 600; line-height: 1; padding: 4px 9px; border-radius: var(--hap); white-space: nowrap; border: 1px solid var(--cizgi); color: var(--soluk); background: var(--yuzey); }
-.serit-a--tamam { background: var(--tamam-50); border-color: var(--tamam-200); color: var(--tamam); }
-.serit-a--sirada { background: var(--marka-50); border-color: var(--marka-200); color: var(--marka); font-weight: 800; }
-.serit-a + .serit-a::before { content: "›"; margin-right: 6px; color: var(--cizgi-2); font-weight: 400; }
+.is-serit { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 6px 0 0; padding: 0; }
+.is-serit-a { font-size: 11.5px; font-weight: 600; line-height: 1; padding: 4px 9px; border-radius: var(--hap); white-space: nowrap; border: 1px solid var(--cizgi); color: var(--soluk); background: var(--yuzey); }
+.is-serit-a--tamam { background: var(--tamam-50); border-color: var(--tamam-200); color: var(--tamam); }
+.is-serit-a--sirada { background: var(--marka-50); border-color: var(--marka-200); color: var(--marka); font-weight: 800; }
+.is-serit-a + .is-serit-a::before { content: "›"; margin-right: 6px; color: var(--cizgi-2); font-weight: 400; }

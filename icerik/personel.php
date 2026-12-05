@@ -82,6 +82,7 @@ $kart = static function (array $o, bool $benimki) use ($cip, $dugme, $ben): void
         <div class="pk-baslik-m"><h3><?= ky_e($ad) ?></h3>
         <p class="pk-urun"><?= ky_e($o['urun']) ?></p></div>
       </div>
+      <?= ky_serit_html($o['serit'] ?? [], 'is-serit--pk') ?>
 <?php if ($o['uyari'] !== ''): ?>
       <div class="pk-uyari"><svg class="i"><use href="#i-not"/></svg><span><?= ky_e($o['uyari']) ?></span></div>
 <?php endif; ?>

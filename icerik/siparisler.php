@@ -181,7 +181,6 @@ $satir = static function (array $o) use ($app, $rozet): void {
             <small><?= ky_e($o['kategori'] !== '' ? $o['kategori'] : $o['urun']) ?> · <?= ky_e($o['no']) ?><?php if ($o['uyari'] !== ''): ?> · <em class="sp-uyari"><?= ky_e(mb_strimwidth($o['uyari'], 0, 60, '…', 'UTF-8')) ?></em><?php endif; ?>
             <?php if ($o['parca_eksik']): ?><span class="sp-mini sp-mini--isaret" title="Üründen parça çıkmadı: Ürün eşleme ekranında parçalarını gir">Parça eşlenmemiş</span><?php endif; ?>
             <?php if ($o['folyo_eksik']): ?><span class="sp-mini sp-mini--isaret" title="Ürünün folyo eşlemesi yok: Ürün eşleme ekranında folyolarını gir">Folyo eşlenmemiş</span><?php endif; ?></small>
-            <?= ky_serit_html($o['serit']) ?>
             </div>
           </div>
           <div class="sp-tarih">
@@ -215,6 +214,7 @@ $satir = static function (array $o) use ($app, $rozet): void {
             <button type="button" class="dg dg--kucuk dg--yumusak" data-folyo data-ad="<?= ky_e($ad) ?>">Folyo &amp; etiket</button>
             <a class="dg dg--kucuk" href="<?= $app('ac.php?m=siparisler&duzenle=' . (int)$o['id']) ?>">Düzenle</a>
           </div>
+          <?= ky_serit_html($o['serit'], 'sp-serit') ?>
         </li>
 <?php
 };

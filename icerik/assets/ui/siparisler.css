@@ -157,3 +157,8 @@
   background: var(--yuzey); border: 1px solid var(--marka-200); border-radius: var(--k-lg); box-shadow: 0 8px 24px rgba(28, 25, 23, .12); }
 .sp-secim[hidden] { display: none; }
 .sp-secim b { margin-right: auto; font-size: var(--fs-sm); }
+/* Is seridi satirin altinda, tum genislikte (isim sutununu daraltmaz) */
+.sp > .sp-serit { grid-column: 1 / -1; margin: 0 0 0 68px; }
+.sp-sirala .sp > .sp-serit { margin-left: 106px; }
+@media (max-width: 860px) { .sp > .sp-serit, .sp-sirala .sp > .sp-serit { margin-left: 0; } }
+.sp-sec { width: 22px; margin: -10px -4px -10px -2px; }

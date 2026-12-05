@@ -116,7 +116,7 @@ $parcaSon = (string)ikas_ayar('parca_son', 'Ambalaj');
 $siparisler = $pdo->query("SELECT x.ikas_order_id, x.siparis_no_ikas, x.urun_ad, x.eslesti, x.uretim_gerekir, x.iptal, x.ikas_guncelleme, x.son_cekim,
     s.id sid, s.siparis_no, s.musteri_adi, s.etkinlik_tarihi, d.ad durum
   FROM ikas_siparis_satir x LEFT JOIN siparisler s ON s.id = x.siparis_id LEFT JOIN durumlar d ON d.id = s.durum_id
-  ORDER BY x.son_cekim DESC, x.id DESC LIMIT 30")->fetchAll();
+  ORDER BY CAST(x.siparis_no_ikas AS UNSIGNED) DESC, x.id ASC LIMIT 30")->fetchAll(); // kontrol icin: en son gelen ikas siparisi ustte (son_cekim her cekimde yenilenir, sira icin kullanilmaz); ayni siparisin satirlari kendi sirasinda
 $app = static fn(string $p) => ky_e(ky_app_url($p));
 
 ky_ui_baslat('ikas siparişleri', 'urun', ['alt_aktif' => 'ikas-siparis']);

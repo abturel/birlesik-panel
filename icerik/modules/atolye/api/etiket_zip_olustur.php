@@ -206,7 +206,7 @@ if ($testMode) {
         ['Elif Naz','Caner Alp','19.06.2026','silver'],
         ['Merve','Kaan','31.12.2026','gold']
     ];
-    if ($onizleme) $sampleNames = [['Ayşe Nur', 'Mehmet Ali', '14.02.2027', $data['renk']]];
+    if ($onizleme) $sampleNames = [['Elif', 'Mehmet', '14.02.2027', $data['renk']]];
     $ids=[]; $rows=[]; $fakeId=-1;
     foreach($tplRows as $tplTest){
         for($i=0; $i<$testCount; $i++){

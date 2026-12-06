@@ -26,6 +26,16 @@ $data = json_decode(file_get_contents('php://input'), true); if (!is_array($data
 // Onizleme (Etiket Sablonlari ekrani): GET ?onizleme=1&template_id=N&renk=gold|silver -> tek ornek PNG (yazma yok).
 $onizleme = ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && isset($_GET['onizleme']);
 if ($onizleme) $data = ['test_mode' => 1, 'template_id' => (int)($_GET['template_id'] ?? 0), 'count' => 1, 'bicim' => 'png', 'renk' => (($_GET['renk'] ?? '') === 'silver' ? 'silver' : 'gold')];
+// Onizleme onbellegi: sablon satiri + renk + bu dosya degismedikce ayni PNG diskten verilir (liste 54 onizleme ister; her biri 1-3 sn suruyordu).
+$onizCache = null;
+if ($onizleme) {
+    $oq = $pdo->prepare('SELECT * FROM etiket_sablonlari WHERE id = ?'); $oq->execute([$data['template_id']]); $orow = $oq->fetch(PDO::FETCH_ASSOC);
+    if ($orow) {
+        $odir = __DIR__ . '/../uploads/etiket-sablonlari/onizleme';
+        $onizCache = $odir . '/' . md5(json_encode($orow) . '|' . $data['renk'] . '|' . filemtime(__FILE__)) . '.png';
+        if (is_file($onizCache)) { header('Content-Type: image/png'); header('Cache-Control: private, max-age=86400'); readfile($onizCache); exit; }
+    }
+}
 // bicim: zip (eski davranis) | pdf (baski tabakasi, etiket_store kyhome_sheet_v1) | png (ilk etiket, tek dosya)
 $bicim = in_array($data['bicim'] ?? 'zip', ['zip', 'pdf', 'png'], true) ? ($data['bicim'] ?? 'zip') : 'zip';
 $duzen = ($data['duzen'] ?? 'tabaka') === 'tek' ? 'tek' : 'tabaka';
@@ -98,14 +108,14 @@ function ky_draw($img,$text,$cfg,$font,$color,$stroke=0,$bold=0,$strokeColor=nul
         else                         $baseY = $y; // baseline: eski şablonları bozmaz
         $drawX=(int)round($baseX); $drawY=(int)round($baseY);
         if($stroke>0){
-            $r=(int)max(1,ceil($stroke));
-            for($ox=-$r;$ox<=$r;$ox++){
-                for($oy=-$r;$oy<=$r;$oy++){
-                    if(!$ox && !$oy) continue;
-                    if(sqrt($ox*$ox+$oy*$oy) > ($stroke + 0.35)) continue;
-                    @imagettftext($img,$size,0,$drawX+$ox,$drawY+$oy,$strokeColor,$font,$text);
-                }
+            // Kontur = yaziyi kaydirarak tekrar cizmek. Dolu disk yerine 2.5 px aralikli halkalar (ayni kalinlik, ~3 kat az cizim):
+            // 750 px sablonda 4x cizimde dolu disk 250+ kez ciziyordu; onizleme/toplu cikti yavasliyordu.
+            $ofs=[];
+            for($rho=$stroke+0.35;$rho>0.5;$rho-=2.5){
+                $n=max(6,(int)ceil(2*M_PI*$rho/1.6));
+                for($i=0;$i<$n;$i++){ $ox=(int)round($rho*cos(2*M_PI*$i/$n)); $oy=(int)round($rho*sin(2*M_PI*$i/$n)); if($ox||$oy) $ofs["$ox,$oy"]=[$ox,$oy]; }
             }
+            foreach($ofs as [$ox,$oy]) @imagettftext($img,$size,0,$drawX+$ox,$drawY+$oy,$strokeColor,$font,$text);
         }
         if($bold){ @imagettftext($img,$size,0,$drawX+1,$drawY,$color,$font,$text); @imagettftext($img,$size,0,$drawX,$drawY+1,$color,$font,$text); }
         @imagettftext($img,$size,0,$drawX,$drawY,$color,$font,$text);
@@ -323,7 +333,7 @@ if($bicim!=='zip'){
     require_once __DIR__.'/etiket_pdf.inc.php';
     if($bicim==='png'){
         $tabaka=ky_etiket_tabaka($pdo);
-        if($onizleme){ header('Content-Type: image/png'); echo $cikti[0]['png']; exit; } // sablon onizlemesi: ham PNG
+        if($onizleme){ if($onizCache){ @mkdir(dirname($onizCache),0775,true); @file_put_contents($onizCache,$cikti[0]['png'],LOCK_EX); } header('Content-Type: image/png'); echo $cikti[0]['png']; exit; } // sablon onizlemesi: ham PNG
         // tek tek: siparis basina etiket olcusunde PNG (37 mm dpi'li); tabaka: siparis basina bir tabaka PNG'si (300 dpi, PDF ile ayni yerlesim)
         $dosyalar=[];
         foreach($cikti as $c){

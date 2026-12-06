@@ -401,7 +401,9 @@ function normDate(s){return (s||"").trim().replace(/[\s._\/\-]+/g,'.').replace(/
 function fitFont(ctx,text,font,w,startPx,maxW){let s=startPx;do{ctx.font=`${w} ${s}px "${font}"`;if(ctx.measureText(text).width<=maxW)break;s-=2;}while(s>8);return s;}
 function drawLine(ctx,S,zn,txt,ov){if(!zn||!txt)return;const col=ov||zn.color;const maxW=(zn.maxW||0.8)*S;ctx.textAlign='center';ctx.textBaseline='middle';const ft=fitFont(ctx,txt,zn.font,zn.weight,zn.size*S,maxW);ctx.fillStyle=col;ctx.font=`${zn.weight} ${ft}px "${zn.font}"`;ctx.fillText(txt,S*(0.5+(zn.dx||0)),S*zn.y);}
 const bgCache={};
-function getBg(url){if(!url)return null;if(bgCache[url])return bgCache[url];const i=new Image();i.src=url;bgCache[url]=i;return i;}
+function getBg(url){if(!url)return null;if(bgCache[url])return bgCache[url];const i=new Image();i.onload=()=>{clearTimeout(getBg._t);getBg._t=setTimeout(()=>{try{drawSingle();}catch(e){}try{drawEditor();}catch(e){}},60);};i.src=url;bgCache[url]=i;return i;}
+/* KY sablonlari (tpl.ky): altin/otomatik -> tpl.bg + bolge renkleri; gumus -> tpl.bgS + tpl.renkS. Kontur: bolge.stroke (S orani, yaricap). */
+function kyStroke(ctx,z,txt,x,y,S){if(z&&z.stroke){ctx.save();ctx.lineJoin='round';ctx.lineWidth=z.stroke*S*2;ctx.strokeStyle=ctx.fillStyle;ctx.strokeText(txt,x,y);ctx.restore();}ctx.fillText(txt,x,y);}
 let tintCache={};
 function tintedBg(url,color){const key=url+"|"+color;if(tintCache[key])return tintCache[key];const img=getBg(url);if(!img||!img.complete||!img.naturalWidth)return null;
   const c=document.createElement("canvas");c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext("2d");x.drawImage(img,0,0);
@@ -414,19 +416,21 @@ function drawTpl(ctx,tpl,data,opts){
   opts=opts||{}; const S=SIZE;
   ctx.clearRect(0,0,S,S);
   if(!opts.transparent){ctx.fillStyle="#fff";ctx.fillRect(0,0,S,S);}
-  const bg=getBg(tpl.bg);
+  let ov=(data.color&&data.color!=="auto")?data.color:null, bgUrl=tpl.bg;
+  if(tpl.ky){const c=String(data.color||'auto').toLowerCase();if(c==='#8a8d92'){if(tpl.bgS)bgUrl=tpl.bgS;ov=tpl.renkS||ov;}else if(c==='auto'||c==='#b0892c'){ov=null;}}
+  const bg=getBg(bgUrl);
   if(bg&&bg.complete&&bg.naturalWidth){
     if(tpl.mono){const tc=(data.color&&data.color!=="auto")?data.color:((tpl.zones.names&&tpl.zones.names.color)||"#1d1d1d");const tnt=tintedBg(tpl.bg,tc);ctx.drawImage(tnt||bg,0,0,S,S);}
     else ctx.drawImage(bg,0,0,S,S);
   }
   ctx.textAlign="center";ctx.textBaseline="middle";
-  const ov=(data.color&&data.color!=="auto")?data.color:null;
   const z=tpl.zones;
   const dn1=titleName(data.n1),dn2=titleName(data.n2),dd=normDate(data.dt);
   const names=`${dn1} & ${dn2}`.trim();
   const i1=dn1?dn1[0]:"", i2=dn2?dn2[0]:"";
-  if(z.init1){const z1=z.init1,col=ov||z1.color;ctx.fillStyle=col;ctx.font=`${z1.weight} ${z1.size*S}px "${z1.font}"`;ctx.fillText(i1,S*(0.5+(z1.dx||0)),S*z1.y);}
-  if(z.init2){const z2=z.init2,col=ov||z2.color;ctx.fillStyle=col;ctx.font=`${z2.weight} ${z2.size*S}px "${z2.font}"`;ctx.fillText(i2,S*(0.5+(z2.dx||0)),S*z2.y);}
+  const bosDy=(!dd&&z.date&&z.date.bosDy)?z.date.bosDy:0; // tarih yoksa isimler bosalan yere ortalanir
+  if(z.init1){const z1=z.init1,col=ov||z1.color;ctx.fillStyle=col;ctx.font=`${z1.weight} ${z1.maxW?fitFont(ctx,i1,z1.font,z1.weight,z1.size*S,z1.maxW*S):z1.size*S}px "${z1.font}"`;kyStroke(ctx,z1,i1,S*(0.5+(z1.dx||0)),S*z1.y,S);}
+  if(z.init2){const z2=z.init2,col=ov||z2.color;ctx.fillStyle=col;ctx.font=`${z2.weight} ${z2.maxW?fitFont(ctx,i2,z2.font,z2.weight,z2.size*S,z2.maxW*S):z2.size*S}px "${z2.font}"`;kyStroke(ctx,z2,i2,S*(0.5+(z2.dx||0)),S*z2.y,S);}
   if(tpl.monoDivider&&z.init1&&z.init2){const a=z.init1,b=z.init2;const mx=S*(0.5+(((a.dx||0)+(b.dx||0))/2)),my=S*((a.y+b.y)/2),hh=S*Math.max(a.size,b.size)*0.46;ctx.strokeStyle=ov||a.color;ctx.lineWidth=S*0.005;ctx.beginPath();ctx.moveTo(mx,my-hh);ctx.lineTo(mx,my+hh);ctx.stroke();}
   if(z.initials&&!z.init1){
     const zi=z.initials, col=ov||zi.color, px=zi.size*S, cx=S*(0.5+(zi.dx||0)), cy=S*zi.y;
@@ -439,12 +443,12 @@ function drawTpl(ctx,tpl,data,opts){
     if((zn.layout||"inline")==="stacked"){
       ctx.font=`${zn.weight} ${base}px "${zn.font}"`;
       const w1=ctx.measureText(dn1).width||1,w2=ctx.measureText(dn2).width||1;
-      const scale=Math.min(1,maxW/Math.max(w1,w2,1));const ls=base*scale,as=ls*0.62,gap=(zn.lh||1.05)*ls,cy=S*zn.y;
-      ctx.font=`${zn.weight} ${ls}px "${zn.font}"`;ctx.fillText(dn1,cx,cy-gap);
-      ctx.font=`${zn.weight} ${as}px "${zn.font}"`;ctx.fillText("&",cx,cy);
-      ctx.font=`${zn.weight} ${ls}px "${zn.font}"`;ctx.fillText(dn2,cx,cy+gap);
-    }else{const ft=fitFont(ctx,names,zn.font,zn.weight,base,maxW);ctx.font=`${zn.weight} ${ft}px "${zn.font}"`;ctx.fillText(names,cx,S*zn.y);}}
-  if(z.date&&dd){const zd=z.date,col=ov||zd.color;const ft=fitFont(ctx,dd,zd.font,zd.weight,zd.size*S,S*0.7);ctx.fillStyle=col;ctx.font=`${zd.weight} ${ft}px "${zd.font}"`;ctx.fillText(dd,S*(0.5+(zd.dx||0)),S*zd.y);}
+      const scale=Math.min(1,maxW/Math.max(w1,w2,1));const ls=base*scale,as=ls*(zn.ampR||0.62),gap=(zn.lh||1.05)*ls,cy=S*(zn.y+bosDy);
+      ctx.font=`${zn.weight} ${ls}px "${zn.font}"`;kyStroke(ctx,zn,dn1,cx,cy-gap,S);
+      ctx.font=`${zn.weight} ${as}px "${zn.font}"`;kyStroke(ctx,zn,"&",cx,cy,S);
+      ctx.font=`${zn.weight} ${ls}px "${zn.font}"`;kyStroke(ctx,zn,dn2,cx,cy+gap,S);
+    }else{const ft=fitFont(ctx,names,zn.font,zn.weight,base,maxW);ctx.font=`${zn.weight} ${ft}px "${zn.font}"`;kyStroke(ctx,zn,names,cx,S*(zn.y+bosDy),S);}}
+  if(z.date&&dd){const zd=z.date,col=ov||zd.color;const ft=fitFont(ctx,dd,zd.font,zd.weight,zd.size*S,S*(zd.maxW||0.7));ctx.fillStyle=col;ctx.font=`${zd.weight} ${ft}px "${zd.font}"`;kyStroke(ctx,zd,dd,S*(0.5+(zd.dx||0)),S*zd.y,S);}
   if(z.name1)drawLine(ctx,S,z.name1,dn1,ov);
   if(z.name2)drawLine(ctx,S,z.name2,dn2,ov);
   Object.keys(z).forEach(k=>{if(k.indexOf('text')===0)drawLine(ctx,S,z[k],z[k].text||'',ov);});

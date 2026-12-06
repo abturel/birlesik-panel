@@ -234,6 +234,16 @@ foreach($ids as $id){
     $img=imagecreatetruecolor($rw,$rh); imagealphablending($img,true); imagesavealpha($img,true); $trans=imagecolorallocatealpha($img,255,255,255,127); imagefill($img,0,0,$trans); imagecopyresampled($img,$bg,0,0,0,0,$rw,$rh,imagesx($bg),imagesy($bg));
     $color=kyHex($img,$metal==='silver'?($tpl['yazi_rengi_silver']??'#111111'):($tpl['yazi_rengi_gold']??'#111111'));
     $ayar=array_replace_recursive(kyDefaults(), json_decode($tpl['ayarlar']?:'null',true)?:[]); $layout=$tpl['layout_mode']??'inline'; $showDate=array_key_exists('show_date',$tpl)?(int)$tpl['show_date']:1; $fontIsim=ky_font($tpl,'isim'); $fontTarih=ky_font($tpl,'tarih'); $isimStroke=(int)($tpl['isim_stroke_width']??0); $tarihStroke=(int)($tpl['tarih_stroke_width']??0); $isimBold=(int)($tpl['isim_font_bold']??$tpl['font_bold']??0); $tarihBold=(int)($tpl['tarih_font_bold']??0); $fullName=trim($isim1.($isim2!==''?' & '.$isim2:''));
+    // Tarih basilmayacaksa (sipariste tarih yok / kapali) isim alanlari tarih.bos_dy kadar kayar: isimler bosalan yere ortalanir. Bas harfler yerinde kalir.
+    if (($tarih === '' || !$tarihVar || !$showDate) && is_array($ayar['tarih'] ?? null) && (float)($ayar['tarih']['bos_dy'] ?? 0) != 0) {
+        $bosDy = (float)$ayar['tarih']['bos_dy'];
+        foreach ($ayar as $kk => &$cc) {
+            if (!is_array($cc) || !isset($cc['y'])) continue;
+            if (preg_match('/tarih|date|initial|bas_harf|harf/', strtolower((string)$kk))) continue;
+            $cc['y'] = (float)$cc['y'] + $bosDy;
+        }
+        unset($cc);
+    }
     // Dağınık çıktı olmasın: aktif alan varsa sadece aktifler çizilir. Eski JSON'larda layout'a göre güvenli varsayılan kullanılır.
     $hasExplicitActive=false;
     foreach($ayar as $tmpCfg){ if(is_array($tmpCfg) && array_key_exists('active',$tmpCfg)){ $hasExplicitActive=true; break; } }

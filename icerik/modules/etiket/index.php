@@ -273,6 +273,7 @@ et06/Fikriye & Rahmi/16-11-2024/siyah</textarea>
         <div class="btnrow" style="margin-bottom:12px">
           <button class="act sm" id="bulkBg">Toplu Arka Plan Yükle</button>
           <button class="act ghost sm" id="addTpl">+ Yeni Şablon</button>
+          <button class="act ghost sm" id="kyAktar" title="Şablonlar sipariş etiketlerinde (Atölye) aynı ayarla kullanılır. Kaydedince otomatik aktarılır; bu düğme hepsini yeniden gönderir.">Atölye'ye aktar</button>
         </div>
         <div class="muted" style="margin-bottom:10px">Yeşil nokta = arka plan yüklü · Sarı = boş arka plan bekleniyor</div>
         <div class="tplgrid" id="tplGrid"></div>
@@ -391,6 +392,55 @@ function loadLib(){
 function saveLib(){
   try{ KV.setItem(KEY, JSON.stringify(LIB)); }
   catch(e){ toast("Kayıt sınırı doldu — .json yedek al"); }
+  try{ kySenkronPlanla(); }catch(e){}
+}
+/* ---------- Atolye senkronu (tek kaynak: Studyo, Ahmet 06.12.2026) ----------
+   etNN sablonu (arka plani olan) -> Atolye KY-NN: siparis etiket PDF/PNG'si ayni ayari kullanir.
+   Studyo y = em ortasi (canvas 'middle'); Atolye y = murekkep ortasi: ornek metinle olculup cevrilir. Boy: GD punto = canvas px / (4/3). */
+const KY_SNAP={}, KY_FAC=4/3;
+function kySnapAl(){LIB.forEach(t=>{KY_SNAP[t.code]=JSON.stringify(t);});}
+function kyKodu(t){const m=/^et(\d{1,3})$/i.exec((t&&t.code)||'');return m&&+m[1]>0?'KY-'+String(+m[1]).padStart(2,'0'):null;}
+function kyFontUrl(n){const f=(CUSTOM_FONTS||[]).find(x=>x.name===n);return f&&typeof f.url==='string'&&f.url.indexOf('data:')!==0?f.url:'';}
+let kyMc=null;
+function kyCorr(font,weight,px,txt){if(!kyMc)kyMc=document.createElement('canvas').getContext('2d');kyMc.textBaseline='middle';kyMc.font=`${weight} ${px}px "${font}"`;const m=kyMc.measureText(txt);return (m.actualBoundingBoxDescent-m.actualBoundingBoxAscent)/2;}
+function kyAtolyeIcin(t){const kod=kyKodu(t);if(!kod||!t.bg)return null;const T=437,S=SIZE,z=t.zones||{},alan={};let gold=null;
+  const b=zz=>{const o={x:218.5+(zz.dx||0)*T,size:zz.size*T/KY_FAC,font:zz.font,weight:zz.weight||400,font_url:kyFontUrl(zz.font)};if(zz.stroke)o.stroke=zz.stroke*T;return o;};
+  const yv=(zz,txt)=>(zz.y+kyCorr(zz.font,zz.weight||400,zz.size*S,txt)/S)*T;
+  if(z.names){const n=z.names,st=(n.layout||'inline')==='stacked',o=b(n);o.y=yv(n,'Mehmet');o.max=(n.maxW||0.78)*T;if(st){const ar=n.ampR||0.62;o.amp_ratio=ar;o.line_gap=Math.max(0,(n.lh||1.05)*KY_FAC-0.5-ar/2);}alan[st?'group_stacked':'group_inline']=o;gold=n.color;}
+  if(z.date){const d=z.date,o=b(d);o.y=yv(d,'14.02.2027');o.max=(d.maxW||0.7)*T;if(d.bosDy)o.bos_dy=d.bosDy*T;alan.tarih=o;gold=gold||d.color;}
+  [['init1','initial1','E'],['init2','initial2','M']].forEach(([a,g,ch])=>{if(z[a]){const o=b(z[a]);o.y=yv(z[a],ch);o.max=(z[a].maxW||0.9)*T;alan[g]=o;gold=gold||z[a].color;}});
+  [['name1','isim1'],['name2','isim2']].forEach(([a,g])=>{if(z[a]){const o=b(z[a]);o.y=yv(z[a],'Mehmet');o.max=(z[a].maxW||0.8)*T;alan[g]=o;gold=gold||z[a].color;}});
+  Object.keys(z).forEach(k=>{if(k==='sub'||k.indexOf('text')===0){const zz=z[k],o=b(zz);o.y=yv(zz,zz.text||'A');o.max=(zz.maxW||0.7)*T;o.text=zz.text||'';alan[k]=o;}});
+  return {kod,alan,gold:gold||'#111111',silver:t.renkS||gold||'#111111',bg:t.bg||null,bgS:t.bgS||null};}
+let kyST=null,kyBusy=false;
+function kySenkronPlanla(){clearTimeout(kyST);kyST=setTimeout(()=>kySenkron(false),1500);}
+async function kySenkron(hepsi){
+  if(kyBusy){kySenkronPlanla();return;}
+  const B=window.__ETIKET_BOOT;if(!B||B.err)return;
+  try{await document.fonts.ready;
+    await Promise.all((CUSTOM_FONTS||[]).map(f=>{if([...document.fonts].some(x=>x.family.replace(/["']/g,'')===f.name&&x.status==='loaded'))return null;const ff=new FontFace(f.name,'url("'+f.url+'")');return ff.load().then(x=>document.fonts.add(x)).catch(()=>{});}));
+    const kul=new Set();LIB.forEach(t=>Object.values(t.zones||{}).forEach(z=>{if(z&&z.font)kul.add((z.weight||400)+' 40px "'+z.font+'"');}));
+    await Promise.all([...kul].map(f=>document.fonts.load(f).catch(()=>{})));}catch(e){}
+  const items=[],snap={};
+  LIB.forEach(t=>{const j=JSON.stringify(t);if(!hepsi&&KY_SNAP[t.code]===j)return;const it=kyAtolyeIcin(t);if(it){items.push(it);snap[t.code]=j;}else if(!hepsi)KY_SNAP[t.code]=j;});
+  if(!items.length){if(hepsi)toast('Aktarılacak şablon yok');return;}
+  kyBusy=true;
+  try{
+    const r=await fetch(B.api+'?action=atolye_senkron',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':B.csrf},body:JSON.stringify({items})});
+    let j=null;try{j=await r.json();}catch(e){}
+    if(!r.ok||!j||!j.ok)throw new Error((j&&j.error)||('HTTP '+r.status));
+    let n=0,bgDeg=false;const hata=[];
+    j.sonuc.forEach(s=>{const t=LIB.find(x=>kyKodu(x)===s.kod);if(!t)return;
+      if(!s.ok){hata.push(s.kod+': '+s.error);return;}
+      if(s.bg&&String(t.bg).indexOf('data:')===0){t.bg='../atolye/'+s.bg;bgDeg=true;}
+      if(s.bgS&&String(t.bgS).indexOf('data:')===0){t.bgS='../atolye/'+s.bgS;bgDeg=true;}
+      KY_SNAP[t.code]=bgDeg?JSON.stringify(t):(snap[t.code]||JSON.stringify(t));
+      if(s.degisti||s.yeni)n++;});
+    if(bgDeg){try{KV.setItem(KEY,JSON.stringify(LIB));}catch(e){}}
+    if(hata.length)toast('Atölyeye aktarılamadı — '+hata[0]);
+    else if(n||hepsi)toast(`Atölye etiket şablonları güncellendi (${n}) ✓`);
+  }catch(e){toast('Atölyeye aktarılamadı: '+e.message);}
+  finally{kyBusy=false;}
 }
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800);}
 
@@ -819,7 +869,8 @@ document.getElementById('fileFont').onchange=e=>{const files=[...e.target.files]
 document.getElementById('fontSearch').addEventListener('input',renderFontMgr);
 
 /* ---------- init ---------- */
-loadLib();loadFonts();CUSTOM_FONTS.forEach(registerFont);refreshFontList();fillSel();loadSheet();loadKalip();loadCariler();
+loadLib();kySnapAl();loadFonts();CUSTOM_FONTS.forEach(registerFont);
+document.getElementById('kyAktar').onclick=()=>kySenkron(true);refreshFontList();fillSel();loadSheet();loadKalip();loadCariler();
 document.fonts.ready.then(()=>{drawSingle();openEditor();genBulk();renderFontMgr();
   const pf=window.__ETIKET_BOOT&&window.__ETIKET_BOOT.prefill;
   if(pf){document.querySelector('.sub2[data-sub="toplu"]').click();document.getElementById('bulkText').value=pf;genBulk();}

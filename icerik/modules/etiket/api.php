@@ -63,6 +63,21 @@ try {
     $t = db()->prepare('SELECT updated_at FROM etiket_store WHERE k=?'); $t->execute([$key]);
     etiket_out(['ok' => true, 'updated_at' => $t->fetchColumn()]);
   }
+  // Studyo -> Atolye etiket sablonlari (siparis etiket PDF/PNG'si ayni ayari kullanir). Govde: {items:[...]} (en cok 60)
+  if ($action === 'atolye_senkron' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    ky_origin_guard();
+    if (!csrf_valid()) etiket_out(['ok' => false, 'error' => 'CSRF'], 403);
+    require_once __DIR__ . '/../../app/etiket_sablon.php';
+    $b = json_decode((string)file_get_contents('php://input', false, null, 0, 40000000), true);
+    $items = is_array($b['items'] ?? null) ? array_slice($b['items'], 0, 60) : [];
+    $sonuc = [];
+    foreach ($items as $it) {
+      if (!is_array($it)) continue;
+      try { $sonuc[] = ['ok' => true] + ky_etiket_studyo_yaz(db(), $it); }
+      catch (Throwable $e) { $sonuc[] = ['ok' => false, 'kod' => (string)($it['kod'] ?? ''), 'error' => $e instanceof RuntimeException ? $e->getMessage() : 'kaydedilemedi']; if (!$e instanceof RuntimeException) error_log('etiket senkron: ' . $e->getMessage()); }
+    }
+    etiket_out(['ok' => true, 'sonuc' => $sonuc]);
+  }
   etiket_out(['ok' => false, 'error' => 'Bilinmeyen işlem.'], 404);
 } catch (Throwable $e) {
   error_log('etiket api: ' . $e->getMessage());

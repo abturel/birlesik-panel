@@ -175,3 +175,88 @@ function ky_etiket_klasor_tara(PDO $pdo, bool $uygula = false, array $degistir =
   }
   return ['klasor' => 'tasarim/etiket-sablonlari', 'var' => is_dir($dir), 'satirlar' => $sat, 'ozet' => $oz];
 }
+
+/* ---------- Etiket Studyo -> Atolye sablonu (tek kaynak: Studyo; Ahmet 06.12.2026) ---------- */
+
+/** Studyo font adi (+kalinlik) -> GD font yolu (atolye klasorune gore goreli). Bilinmeyen: null (sablonun varsayilan fontu). */
+function ky_etiket_studyo_font(string $ad, int $kalinlik = 400, string $url = ''): ?string {
+  if ($url !== '' && preg_match('#^\.\./atolye/(uretim/fonts/[A-Za-z0-9._ -]+\.(?:ttf|otf))$#i', $url, $m) && is_file(ky_etiket_atolye_kok() . '/' . $m[1])) return $m[1];
+  static $css = null;
+  if ($css === null) { // etiket/fonts/fonts.css: family + weight -> dosya
+    $css = [];
+    $f = dirname(__DIR__) . '/modules/etiket/fonts/fonts.css';
+    if (is_file($f) && preg_match_all('/@font-face\s*\{(.*?)\}/s', (string)file_get_contents($f), $bl)) foreach ($bl[1] as $b) {
+      if (preg_match("/font-family:\s*'([^']+)'/", $b, $fa) && preg_match('/url\(([^)]+)\)/', $b, $u))
+        $css[$fa[1]][(int)(preg_match('/font-weight:\s*(\d+)/', $b, $w) ? $w[1] : 400)] = '../etiket/fonts/' . basename(trim($u[1], "'\" "));
+    }
+  }
+  if (empty($css[$ad])) return null;
+  $en = null; foreach ($css[$ad] as $w => $yol) if ($en === null || abs($w - $kalinlik) < abs($en - $kalinlik)) $en = $w;
+  return $css[$ad][$en];
+}
+
+/** Studyo arka plani: '../atolye/uploads/...' yolu ya da data URL (PNG/JPEG -> PNG dosya). Donus: goreli yol ya da null. */
+function ky_etiket_studyo_bg(?string $v, string $kod, string $renk): ?string {
+  if (!$v) return null;
+  if (preg_match('#^\.\./atolye/(uploads/etiket-sablonlari/backgrounds/[A-Za-z0-9._-]+\.png)$#', $v, $m))
+    return is_file(ky_etiket_atolye_kok() . '/' . $m[1]) ? $m[1] : null;
+  if (!preg_match('#^data:image/(png|jpe?g|webp);base64,#', $v)) return null;
+  $bin = base64_decode(substr($v, strpos($v, ',') + 1), true);
+  if ($bin === false || strlen($bin) > 20 * 1024 * 1024 || !($im = @imagecreatefromstring($bin))) throw new RuntimeException('arka plan resmi okunamadı');
+  $tmp = tempnam(sys_get_temp_dir(), 'kybg'); imagesavealpha($im, true); imagepng($im, $tmp, 6); imagedestroy($im);
+  try {
+    $d = ky_etiket_png_denetle($tmp); if (!$d['ok']) throw new RuntimeException('arka plan: ' . $d['hata']);
+    return ky_etiket_bg_kopyala($tmp, $kod, $renk);
+  } finally { @unlink($tmp); }
+}
+
+/**
+ * Studyo sablonunu (437 birim, GD anlamli: y = murekkep ortasi; istemci cevirir) Atolye sablonuna yazar.
+ * $it: {kod:'KY-21', alan:{group_stacked|group_inline|tarih|initial1|initial2|isim1|isim2|initials|text*:{x,y,size,max,font,weight,font_url,stroke,...}},
+ *       gold:'#..', silver:'#..', bg, bgS}
+ * Donus: ['kod','yeni'=>bool,'bg'=>goreli yol|null,'bgS'=>...,'degisti'=>bool]
+ */
+function ky_etiket_studyo_yaz(PDO $pdo, array $it): array {
+  $kod = ky_etiket_kod((string)($it['kod'] ?? ''));
+  if (!$kod) throw new RuntimeException('geçersiz kod');
+  $renk = static fn($c, $d) => is_string($c) && preg_match('/^#[0-9a-f]{6}$/i', $c) ? strtolower($c) : $d;
+  $pdo->beginTransaction();
+  try {
+    $bg = ky_etiket_studyo_bg($it['bg'] ?? null, $kod, 'gold');
+    $bgS = ky_etiket_studyo_bg($it['bgS'] ?? null, $kod, 'silver');
+    $st = $pdo->prepare('SELECT * FROM etiket_sablonlari WHERE kod = ?'); $st->execute([$kod]); $t = $st->fetch(PDO::FETCH_ASSOC);
+    $yeni = false;
+    if (!$t) {
+      if (!$bg) { $pdo->rollBack(); return ['kod' => $kod, 'yeni' => false, 'bg' => null, 'bgS' => null, 'degisti' => false, 'atlandi' => 'arka plan yok']; }
+      $w = (int)(@getimagesize(ky_etiket_atolye_kok() . '/' . $bg)[0] ?? 750);
+      [$id, $yeni] = ky_etiket_sablon_ac($pdo, $kod, ky_etiket_tuval($w));
+      ky_etiket_siparis_bagla($pdo, $id, $kod);
+      $st->execute([$kod]); $t = $st->fetch(PDO::FETCH_ASSOC);
+    }
+    $k = max(1, (int)$t['genislik']) / 437;
+    $tum = ['smart', 'group_inline', 'group_stacked', 'group_smart', 'full', 'isim1', 'amp', 'isim2', 'tarih', 'solo', 'solo_tarih', 'initial1', 'initial2', 'initials'];
+    $ay = []; foreach ($tum as $a) $ay[$a] = ['active' => 0];
+    foreach ((array)($it['alan'] ?? []) as $ad => $c) {
+      if (!is_array($c) || !preg_match('/^(group_stacked|group_inline|tarih|initial1|initial2|initials|isim1|isim2|text\d*|sub)$/', (string)$ad)) continue;
+      $o = ['active' => 1, 'align' => 'center', 'valign' => 'middle', 'stroke_color' => ''];
+      foreach (['x', 'y', 'size', 'max', 'stroke', 'bos_dy'] as $n) if (isset($c[$n]) && is_numeric($c[$n])) $o[$n] = round((float)$c[$n] * $k, 2);
+      foreach (['line_gap', 'amp_ratio'] as $n) if (isset($c[$n]) && is_numeric($c[$n])) $o[$n] = round((float)$c[$n], 4);
+      if (isset($c['text']) && is_string($c['text'])) $o['text'] = mb_substr($c['text'], 0, 80);
+      $o['font'] = ky_etiket_studyo_font((string)($c['font'] ?? ''), (int)($c['weight'] ?? 400), (string)($c['font_url'] ?? '')) ?? '';
+      if ($ad === 'tarih') $o['date_auto_ratio'] = 0;
+      $ay[$ad] = $o;
+    }
+    $gold = $renk($it['gold'] ?? null, '#111111'); $silver = $renk($it['silver'] ?? null, $gold);
+    $yeniAy = json_encode($ay, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $set = ['ayarlar' => $yeniAy, 'yazi_rengi_gold' => $gold, 'yazi_rengi_silver' => $silver, 'show_date' => 1, 'isim_stroke_width' => 0, 'tarih_stroke_width' => 0, 'isim_font_bold' => 0, 'tarih_font_bold' => 0];
+    if ($bg) $set['arka_plan_gold'] = $bg;
+    if ($bgS) $set['arka_plan_silver'] = $bgS;
+    $degisti = false; foreach ($set as $f => $v) if ((string)$t[$f] !== (string)$v) { $degisti = true; break; }
+    if ($degisti) {
+      $pdo->prepare('UPDATE etiket_sablonlari SET ' . implode(', ', array_map(static fn($f) => "$f = ?", array_keys($set))) . ' WHERE id = ?')
+          ->execute([...array_values($set), (int)$t['id']]);
+    }
+    $pdo->commit();
+    return ['kod' => $kod, 'yeni' => $yeni, 'bg' => $bg, 'bgS' => $bgS, 'degisti' => $degisti];
+  } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+}

@@ -56,6 +56,7 @@ function ky_ui_menu(): array {
     ['id' => 'kargo', 'ad' => 'Kargo', 'ikon' => 'kargo', 'href' => $ac('kargo'), 'say' => 'hazir'],
     ['id' => 'odeme', 'ad' => 'Ödemeler', 'ikon' => 'odeme', 'href' => $ac('odeme-takvimi')],
     ['id' => 'urun', 'ad' => 'Ürün & İçerik', 'ikon' => 'urun', 'href' => $ac('ikas'), 'alt' => [
+      ['k' => 'urun-ekle', 'ad' => 'Yeni ürün', 'href' => ky_app_url('urun-ekle.php')],
       ['k' => 'ikas', 'ad' => 'ikas'],
       ['k' => 'ikas-siparis', 'ad' => 'ikas siparişleri', 'href' => ky_app_url('ikas.php')],
       ['k' => 'ikas-urun', 'ad' => 'Ürün eşleme', 'href' => ky_app_url('ikas-urunler.php')],

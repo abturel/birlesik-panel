@@ -1,0 +1,349 @@
+/* Yeni urun (ikas) ekrani. Sunucu: urun-ekle.php?api=... */
+(() => {
+  'use strict';
+  const kok = document.getElementById('ue'); if (!kok) return;
+  const API = kok.dataset.api, CSRF = kok.dataset.csrf;
+  const govde = document.getElementById('ue-govde'), msjEl = kok.querySelector('.ue-msj');
+  let V = { taslaklar: [], tipler: [], setler: [], kategoriler: [], durumlar: {} };
+
+  const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tl = n => n == null || n === '' ? '—' : Number(n).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' ₺';
+  const sayi = v => v == null || v === '' ? '' : String(+v);
+  const resimUrl = (id, f, k) => `${API}?api=resim&id=${id}&f=${encodeURIComponent(f)}${k ? '&k=' + k : ''}`;
+  let msjT;
+  function msj(t, tur = '') { msjEl.textContent = t; msjEl.className = 'ue-msj' + (tur ? ' ue-msj--' + tur : ''); msjEl.hidden = !t; clearTimeout(msjT); if (t && tur !== 'hata') msjT = setTimeout(() => { msjEl.hidden = true; }, 6000); }
+
+  async function iste(api, { govde: g, form, get } = {}) {
+    const o = { method: get ? 'GET' : 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': CSRF, Accept: 'application/json' } };
+    if (form) o.body = form; else if (g) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(g); }
+    const r = await fetch(`${API}?api=${api}`, o);
+    let j = null; try { j = await r.json(); } catch (_) { }
+    if (!r.ok || !j || !j.ok) throw new Error((j && (j.hata || j.error)) || `Bağlantı hatası (${r.status})`);
+    return j;
+  }
+  const getir = (q) => iste(q, { get: true });
+
+  /* Resimler tarayicida kucultulur (en uzun kenar 2400 px, JPEG) ve tek tek yuklenir: sunucu yukleme sinirina takilmaz. */
+  async function kucult(d) {
+    try {
+      const bmp = await createImageBitmap(d), o = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+      if (o === 1 && d.size < 1.8e6 && d.type === 'image/jpeg') { bmp.close(); return d; }
+      const c = document.createElement('canvas'); c.width = Math.round(bmp.width * o); c.height = Math.round(bmp.height * o);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
+      const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+      return b ? new File([b], d.name.replace(/\.[a-z0-9]+$/i, '') + '.jpg', { type: 'image/jpeg' }) : d;
+    } catch (_) { return d; }
+  }
+  async function resimYukle(id, dosyalar, bilgi) {
+    const hata = [];
+    for (let i = 0; i < dosyalar.length; i++) {
+      bilgi(`Resim yükleniyor ${i + 1}/${dosyalar.length}…`);
+      const fd = new FormData(); fd.append('id', id); const k = await kucult(dosyalar[i]); fd.append('resim[]', k, k.name);
+      try { const r = await iste('resim_ekle', { form: fd }); hata.push(...r.hata); } catch (er) { hata.push(dosyalar[i].name + ': ' + er.message); }
+    }
+    return hata;
+  }
+
+  async function yukle() { V = await getir('liste'); }
+  const tipAd = id => (V.tipler.find(t => t.id === id) || {}).ad || '—';
+  const set = id => V.setler.find(s => s.id === id);
+
+  /* ---------------- yonlendirme ---------------- */
+  function git(h) { if (location.hash !== '#' + h) location.hash = h; else ciz(); }
+  window.addEventListener('hashchange', ciz);
+  kok.addEventListener('click', ev => { const b = ev.target.closest('[data-git]'); if (b) { ev.preventDefault(); git(b.dataset.git); } });
+  async function ciz() {
+    const h = location.hash.slice(1);
+    try {
+      if (h === 'yeni') return yeniCiz();
+      if (h === 'ayar') return await ayarCiz();
+      const m = /^t(\d+)$/.exec(h); if (m) return await detayCiz(+m[1]);
+      listeCiz();
+    } catch (er) { govde.innerHTML = `<p class="ue-bos">${e(er.message)}</p>`; }
+  }
+
+  /* ---------------- liste ---------------- */
+  function listeCiz() {
+    const T = V.taslaklar;
+    let h = '';
+    if (!V.kilavuz_var) h += `<div class="ue-not">Yazım kılavuzu henüz yüklenmedi. GPT sohbetinden aldığın .md dosyasını <a href="#ayar">Ayarlar</a>'dan ekle; içerikler senin üslubunla yazılsın.</div>`;
+    if (V.set_hata) h += `<div class="ue-not">Kişiselleştirme setleri okunamadı: ${e(V.set_hata)}</div>`;
+    if (!T.length) h += `<div class="ue-bos"><p>Henüz ürün yok.</p><button class="dg dg--ana" data-git="yeni">+ İlk ürünü ekle</button></div>`;
+    else h += '<div class="ue-liste">' + T.map(t => `
+      <a class="ue-kart" href="#t${t.id}">
+        <span class="ue-kapak">${t.kapak ? `<img src="${resimUrl(t.id, t.kapak, 360)}" alt="" loading="lazy">` : ''}</span>
+        <span class="ue-kart-g">
+          <b>${e(t.baslik || 'İçerik bekliyor')}</b>
+          <small>${e(t.sku || '')} · ${e(tipAd(t.tip_id))} · ${tl(t.indirimli_fiyat || t.fiyat)}</small>
+          <span class="cip ue-d--${e(t.durum)}">${e(V.durumlar[t.durum] || t.durum)}</span>
+        </span>
+      </a>`).join('') + '</div>';
+    govde.innerHTML = h;
+  }
+
+  /* ---------------- yeni urun ---------------- */
+  let yeniDosyalar = [];
+  function yeniCiz() {
+    yeniDosyalar = [];
+    const tipler = V.tipler.filter(t => +t.aktif);
+    govde.innerHTML = `
+    <form class="ue-yeni" novalidate>
+      <div class="ue-adim"><span>1</span><h2>Resimler</h2></div>
+      <label class="ue-birak" tabindex="0">
+        <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+        <b>Resimleri buraya bırak ya da seç</b><small>JPEG, PNG, WebP · en çok 15 resim · ilk resim kapak olur</small>
+      </label>
+      <div class="ue-resimler" data-yeni-resim></div>
+
+      <div class="ue-adim"><span>2</span><h2>Ürün tipi</h2></div>
+      <div class="ue-tipler" role="radiogroup" aria-label="Ürün tipi">${tipler.map(t => `
+        <label class="ue-tip"><input type="radio" name="tip_id" value="${t.id}"><span><b>${e(t.ad)}</b><small>${e(t.secenek_set_id ? (set(t.secenek_set_id) || {}).ad || 'kişiselleştirme seti' : (+t.set_icerikten ? 'set içerikten seçilir' : 'kişiselleştirme yok'))}</small></span></label>`).join('')}
+      </div>
+      <p class="ue-ipucu">Tip yoksa ya da kategori/kişiselleştirme yanlışsa <a href="#ayar">Ayarlar → Ürün tipleri</a>.</p>
+
+      <div class="ue-adim"><span>3</span><h2>Ürünü anlat</h2></div>
+      <textarea name="kaba_metin" rows="6" maxlength="6000" placeholder="Resme bakarak kendi cümlelerinle yaz: içinde neler var, renk, malzeme, adet, kutu/tepsi tipi, kişiselleştirme… Örn: 41'li pembe şakayık buketi, cam kutuda 80 çikolata, çikolata etiketlerine çift isimleri yazılıyor, gold konsept."></textarea>
+
+      <div class="ue-adim"><span>4</span><h2>Fiyat</h2></div>
+      <div class="ue-sira">
+        <label>Satış fiyatı (₺)<input name="fiyat" inputmode="decimal" required placeholder="3750"></label>
+        <label>İndirimli fiyat (₺, isteğe bağlı)<input name="indirimli_fiyat" inputmode="decimal" placeholder="3500"></label>
+      </div>
+      <p class="ue-hata" role="alert"></p>
+      <div class="ue-dugmeler"><button type="button" class="dg" data-git="">Vazgeç</button><button class="dg dg--ana" type="submit">Kaydet ve içeriği oluştur →</button></div>
+    </form>`;
+    const f = govde.querySelector('form'), inp = f.querySelector('input[type=file]'), bir = f.querySelector('.ue-birak'), kutu = f.querySelector('[data-yeni-resim]');
+    const ciz2 = () => {
+      kutu.innerHTML = yeniDosyalar.map((d, i) => `<figure class="ue-resim">${i === 0 ? '<span class="ue-kapak-r">Kapak</span>' : ''}<img src="${d.url}" alt=""><div>
+        <button type="button" data-i="${i}" data-y="-1" aria-label="Sola al" ${i ? '' : 'disabled'}>←</button><button type="button" data-i="${i}" data-y="1" aria-label="Sağa al" ${i < yeniDosyalar.length - 1 ? '' : 'disabled'}>→</button><button type="button" data-i="${i}" data-sil aria-label="Çıkar">✕</button></div></figure>`).join('');
+    };
+    const ekle = fl => { for (const d of fl) { if (!/^image\/(jpeg|png|webp)$/.test(d.type) || yeniDosyalar.length >= 15) continue; yeniDosyalar.push({ d, url: URL.createObjectURL(d) }); } ciz2(); };
+    inp.onchange = () => { ekle(inp.files); inp.value = ''; };
+    bir.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); inp.click(); } });
+    ['dragenter', 'dragover'].forEach(t => bir.addEventListener(t, ev => { ev.preventDefault(); bir.classList.add('on'); }));
+    ['dragleave', 'drop'].forEach(t => bir.addEventListener(t, ev => { ev.preventDefault(); bir.classList.remove('on'); }));
+    bir.addEventListener('drop', ev => ekle(ev.dataTransfer.files));
+    kutu.addEventListener('click', ev => {
+      const b = ev.target.closest('button'); if (!b) return; const i = +b.dataset.i;
+      if (b.hasAttribute('data-sil')) yeniDosyalar.splice(i, 1);
+      else { const j = i + +b.dataset.y; [yeniDosyalar[i], yeniDosyalar[j]] = [yeniDosyalar[j], yeniDosyalar[i]]; }
+      ciz2();
+    });
+    f.onsubmit = async ev => {
+      ev.preventDefault();
+      const hata = f.querySelector('.ue-hata'), btn = f.querySelector('[type=submit]');
+      const fd = new FormData(f);
+      if (!yeniDosyalar.length) return void (hata.textContent = 'En az bir resim ekle.');
+      if (!fd.get('tip_id')) return void (hata.textContent = 'Ürün tipini seç.');
+      if (String(fd.get('kaba_metin')).trim().length < 10) return void (hata.textContent = 'Ürünü birkaç cümleyle anlat.');
+      if (!String(fd.get('fiyat')).trim()) return void (hata.textContent = 'Satış fiyatını gir.');
+      hata.textContent = ''; btn.disabled = true; btn.textContent = 'Kaydediliyor…';
+      try {
+        const r = await iste('taslak_ac', { form: fd });
+        const h2 = await resimYukle(r.id, yeniDosyalar.map(d => d.d), t => { btn.textContent = t; });
+        if (h2.length) msj('Bazı resimler eklenmedi: ' + h2.join(', '), 'hata');
+        await yukle(); if (h2.length < yeniDosyalar.length) sessionStorage.setItem('ue_ai_' + r.id, '1'); git('t' + r.id);
+      } catch (er) { hata.textContent = er.message; btn.disabled = false; btn.textContent = 'Kaydet ve içeriği oluştur →'; }
+    };
+  }
+
+  /* ---------------- detay / kontrol ---------------- */
+  let T = null;
+  async function detayCiz(id) {
+    T = (await getir('taslak&id=' + id)).taslak;
+    const ic = T.icerik || {}, gon = T.durum === 'gonderildi', dis = gon ? 'disabled' : '';
+    const sayac = (n, en) => `<small class="ue-say" data-en="${en}"></small>`;
+    const s = set(T.secenek_set_id);
+    govde.innerHTML = `
+    <div class="ue-geri"><a href="#">← Ürünler</a><span class="cip ue-d--${e(T.durum)}">${e(V.durumlar[T.durum] || T.durum)}</span><b>${e(T.sku || '')}</b><span>${e(tipAd(T.tip_id))}</span></div>
+    <div class="ue-detay">
+      <section class="ue-sol">
+        <div class="ue-resimler ue-resimler--d">${T.gorseller.map((g, i) => `<figure class="ue-resim">${i === 0 ? '<span class="ue-kapak-r">Kapak</span>' : ''}<a href="${resimUrl(T.id, g.f)}" target="_blank" rel="noopener"><img src="${resimUrl(T.id, g.f, 360)}" alt="${i + 1}. resim" loading="lazy"></a>
+          ${gon ? '' : `<div><button type="button" data-i="${i}" data-y="-1" aria-label="Sola al" ${i ? '' : 'disabled'}>←</button><button type="button" data-i="${i}" data-y="1" aria-label="Sağa al" ${i < T.gorseller.length - 1 ? '' : 'disabled'}>→</button><button type="button" data-i="${i}" data-sil aria-label="Çıkar">✕</button></div>`}</figure>`).join('')}
+          ${gon ? '' : `<label class="ue-resim ue-resim--ekle"><input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>+ Resim ekle</label>`}</div>
+        <details class="ue-kaba" open><summary>Senin anlatımın</summary><p>${e(T.kaba_metin).replace(/\n/g, '<br>')}</p></details>
+        ${gon ? '' : `<button class="dg dg--ana dg--buyuk ue-ai" type="button" data-ai>${ic.baslik ? '↻ İçeriği yeniden oluştur' : '✨ İçeriği oluştur'}</button>
+        <p class="ue-ipucu">Yapay zekâ resimlere ve anlatımına bakıp başlık, açıklama, meta ve etiketleri yazar (OpenAI, ürün başına küçük bir ücret). Yeniden oluşturmak elle yaptığın metin düzeltmelerinin üzerine yazar.</p>`}
+        ${(ic.uyarilar || []).length ? `<div class="ue-not"><b>Kontrol et:</b><ul>${ic.uyarilar.map(u => `<li>${e(u)}</li>`).join('')}</ul></div>` : ''}
+        ${ic.set_onerildi ? `<div class="ue-not">Kişiselleştirme içerikten seçildi: <b>${e(ic.set_onerildi)}</b> — aşağıdan kontrol et.</div>` : ''}
+      </section>
+      <form class="ue-sag" novalidate>
+        <fieldset ${dis}>
+        <label>Ürün adı ${sayac(0, 90)}<input name="baslik" value="${e(ic.baslik)}" maxlength="250"></label>
+        <label class="ue-aciklama">Açıklama <span class="ue-sekme"><button type="button" data-g="onizle" class="on">Görünüm</button><button type="button" data-g="html">HTML</button></span>
+          <div class="ue-onizleme">${ic.aciklama_html || '<p class="ue-soluk">Henüz açıklama yok.</p>'}</div>
+          <textarea name="aciklama_html" rows="12" hidden>${e(ic.aciklama_html)}</textarea></label>
+        <label>Meta başlık ${sayac(0, 60)}<input name="meta_baslik" value="${e(ic.meta_baslik)}" maxlength="200"></label>
+        <label>Meta açıklama ${sayac(0, 155)}<textarea name="meta_aciklama" rows="3" maxlength="400">${e(ic.meta_aciklama)}</textarea></label>
+        <label>Sayfa adresi<span class="ue-slug"><small>kyhome.com.tr/</small><input name="slug" value="${e(ic.slug)}" maxlength="200"></span></label>
+        <label>Etiketler <small>noktalı virgülle ayır</small><textarea name="etiketler" rows="2">${e((ic.etiketler || []).join('; '))}</textarea></label>
+        <div class="ue-sira">
+          <label>Satış fiyatı (₺)<input name="fiyat" value="${e(sayi(T.fiyat))}" inputmode="decimal"></label>
+          <label>İndirimli (₺)<input name="indirimli_fiyat" value="${e(sayi(T.indirimli_fiyat))}" inputmode="decimal"></label>
+          <label>Desi<input name="desi" value="${e(sayi(T.desi))}" inputmode="decimal"></label>
+        </div>
+        <div class="ue-sira">
+          <label>Ürün kodu<input name="sku" value="${e(T.sku)}"></label>
+          <label>Barkod<input name="barkod" value="${e(T.barkod ?? '')}"></label>
+        </div>
+        <label>Kişiselleştirme<select name="secenek_set_id"><option value="">— Yok —</option>${V.setler.map(x => `<option value="${e(x.id)}" ${x.id === T.secenek_set_id ? 'selected' : ''}>${e(x.ad)}</option>`).join('')}</select>
+          <small class="ue-set-alan">${s ? e(s.alanlar.map(a => a.ad + (a.zorunlu ? '*' : '')).join(' · ')) : ''}</small></label>
+        <div class="ue-kat"><span>Kategoriler</span><input type="search" placeholder="Kategori ara…" data-kat-ara>
+          <div class="ue-katlar">${V.kategoriler.map(k => `<label class="ue-kcip"><input type="checkbox" name="kategori_idleri" value="${e(k.id)}" ${T.kategori_idleri.includes(k.id) ? 'checked' : ''}><span>${e(k.ad)}</span></label>`).join('')}</div></div>
+        </fieldset>
+        <p class="ue-hata" role="alert"></p>
+        <div class="ue-dugmeler">
+          ${gon ? '' : `<button type="button" class="dg dg--sade" data-sil-taslak>Sil</button><span class="bosluk"></span>
+          <button type="submit" class="dg">Kaydet</button><button type="submit" class="dg dg--ana" data-kontrol>Kontrol ettim ✓</button>`}
+        </div>
+        <div class="ue-ikas">
+          <button type="button" class="dg dg--yumusak" data-onizle>ikas'a gidecek veriyi göster</button>
+          <button type="button" class="dg" disabled title="Aşama 2: Ahmet'in onayıyla açılacak">ikas'a gönder</button>
+          <p class="ue-ipucu">ikas'a gönderim henüz kapalı. Açıldığında ürün önce <b>gizli</b> açılacak; ikas panelinde bakıp sen yayınlayacaksın.</p>
+          <pre class="ue-pre" hidden></pre>
+        </div>
+      </form>
+    </div>`;
+    baglaDetay();
+    if (!gon && sessionStorage.getItem('ue_ai_' + T.id) && !ic.baslik) { sessionStorage.removeItem('ue_ai_' + T.id); aiCalistir(); }
+  }
+
+  function formAlan(f) {
+    const fd = new FormData(f), a = {};
+    ['baslik', 'aciklama_html', 'meta_baslik', 'meta_aciklama', 'slug', 'etiketler', 'fiyat', 'indirimli_fiyat', 'desi', 'sku', 'barkod', 'secenek_set_id'].forEach(k => { a[k] = fd.get(k) ?? ''; });
+    a.kategori_idleri = fd.getAll('kategori_idleri');
+    return a;
+  }
+
+  function baglaDetay() {
+    const f = govde.querySelector('.ue-sag'), hata = f.querySelector('.ue-hata');
+    const sayaclar = () => f.querySelectorAll('.ue-say').forEach(s => { const el = s.parentElement.querySelector('input,textarea'); const n = el.value.length, en = +s.dataset.en; s.textContent = `${n}/${en}`; s.classList.toggle('fazla', n > en); });
+    sayaclar(); f.addEventListener('input', sayaclar);
+    // aciklama gorunum / HTML
+    const on = f.querySelector('.ue-onizleme'), ta = f.querySelector('[name=aciklama_html]');
+    f.querySelector('.ue-sekme').addEventListener('click', ev => {
+      const b = ev.target.closest('button'); if (!b) return;
+      f.querySelectorAll('.ue-sekme button').forEach(x => x.classList.toggle('on', x === b));
+      const html = b.dataset.g === 'html'; ta.hidden = !html; on.hidden = html;
+      if (!html) on.innerHTML = ta.value || '<p class="ue-soluk">Henüz açıklama yok.</p>'; // yalniz kendi kaydimiz; sunucu kaydederken temizler
+    });
+    f.querySelector('[name=secenek_set_id]').onchange = ev => { const s = set(ev.target.value); f.querySelector('.ue-set-alan').textContent = s ? s.alanlar.map(a => a.ad + (a.zorunlu ? '*' : '')).join(' · ') : ''; };
+    f.querySelector('[data-kat-ara]').oninput = ev => { const q = ev.target.value.toLocaleLowerCase('tr'); f.querySelectorAll('.ue-kcip').forEach(l => { l.hidden = q && !l.textContent.toLocaleLowerCase('tr').includes(q) && !l.querySelector('input').checked; }); };
+    let gonderen = null;
+    f.querySelectorAll('[type=submit]').forEach(b => b.addEventListener('click', () => { gonderen = b; }));
+    f.onsubmit = async ev => {
+      ev.preventDefault(); hata.textContent = '';
+      const a = formAlan(f); if (gonderen && gonderen.hasAttribute('data-kontrol')) a.kontrol_edildi = 1;
+      try {
+        T = (await iste('kaydet', { govde: { id: T.id, alan: a } })).taslak;
+        msj(T.durum === 'hazir' ? 'Kaydedildi, kontrol edildi ✓' : 'Kaydedildi', 'tamam'); await yukle(); detayCiz(T.id);
+      } catch (er) { hata.textContent = er.message; }
+    };
+    const sil = f.querySelector('[data-sil-taslak]');
+    if (sil) sil.onclick = async () => { if (!confirm('Bu taslak silinsin mi? (Resimler sunucuda yedekte kalır.)')) return; try { await iste('sil', { govde: { id: T.id } }); await yukle(); git(''); msj('Taslak silindi'); } catch (er) { hata.textContent = er.message; } };
+    f.querySelector('[data-onizle]').onclick = async () => {
+      const pre = f.querySelector('.ue-pre');
+      try { const r = await getir('onizle&id=' + T.id); pre.textContent = (r.sorunlar.length ? '⚠ Eksik: ' + r.sorunlar.join(', ') + '\n\n' : '✓ Gönderime hazır\n\n') + JSON.stringify(r.girdi, null, 2); pre.hidden = false; }
+      catch (er) { pre.textContent = er.message; pre.hidden = false; }
+    };
+    const ai = govde.querySelector('[data-ai]'); if (ai) ai.onclick = () => { if (T.icerik.baslik && !confirm('İçerik yeniden yazılsın mı? Elle yaptığın metin düzeltmeleri gider.')) return; aiCalistir(); };
+    // resimler
+    const rk = govde.querySelector('.ue-resimler--d');
+    rk.addEventListener('click', async ev => {
+      const b = ev.target.closest('button'); if (!b) return;
+      const sira = T.gorseller.map(g => g.f), i = +b.dataset.i;
+      if (b.hasAttribute('data-sil')) { if (!confirm('Resim çıkarılsın mı?')) return; sira.splice(i, 1); }
+      else { const j = i + +b.dataset.y; [sira[i], sira[j]] = [sira[j], sira[i]]; }
+      try { await iste('resim_sirala', { govde: { id: T.id, sira } }); await yukle(); detayCiz(T.id); } catch (er) { msj(er.message, 'hata'); }
+    });
+    const ek = rk.querySelector('input[type=file]');
+    if (ek) ek.onchange = async () => {
+      const h2 = await resimYukle(T.id, [...ek.files], t => msj(t));
+      if (h2.length) msj(h2.join(', '), 'hata'); else msj('Resimler eklendi', 'tamam');
+      await yukle(); detayCiz(T.id);
+    };
+  }
+
+  async function aiCalistir() {
+    const b = govde.querySelector('[data-ai]'); if (b) { b.disabled = true; b.innerHTML = '<span class="ue-don" aria-hidden="true"></span> Yazılıyor… (30–60 sn)'; }
+    try { await iste('ai', { govde: { id: T.id } }); msj('İçerik hazır — kontrol et, gerekirse düzelt.', 'tamam'); await yukle(); detayCiz(T.id); }
+    catch (er) { msj(er.message, 'hata'); if (b) { b.disabled = false; b.textContent = '✨ İçeriği oluştur'; } }
+  }
+
+  /* ---------------- ayarlar ---------------- */
+  async function ayarCiz() {
+    const A = await getir('ayarlar');
+    const katSec = (t) => `<details class="ue-tk"><summary>${t.kategori_idleri.length ? e(t.kategori_idleri.map(k => (V.kategoriler.find(x => x.id === k) || {}).ad || '?').join(', ')) : '<i>kategori seç</i>'}</summary>
+      <div class="ue-katlar">${V.kategoriler.map(k => `<label class="ue-kcip"><input type="checkbox" data-k="kategori_idleri" value="${e(k.id)}" ${t.kategori_idleri.includes(k.id) ? 'checked' : ''}><span>${e(k.ad)}</span></label>`).join('')}</div></details>`;
+    const satir = t => `<tr data-id="${t.id || ''}">
+      <td><input data-k="ad" value="${e(t.ad)}" aria-label="Tip adı"></td>
+      <td><input data-k="sku_onek" value="${e(t.sku_onek)}" size="8" aria-label="Kod öneki"></td>
+      <td><select data-k="secenek_set_id" aria-label="Kişiselleştirme"><option value="">— Yok —</option>${V.setler.map(s => `<option value="${e(s.id)}" ${s.id === t.secenek_set_id ? 'selected' : ''}>${e(s.ad)}</option>`).join('')}</select>
+        <label class="ue-k"><input type="checkbox" data-k="set_icerikten" ${+t.set_icerikten ? 'checked' : ''}> içerikten seç</label></td>
+      <td>${katSec(t)}</td>
+      <td><input data-k="desi" value="${e(sayi(t.desi))}" size="4" inputmode="decimal" aria-label="Desi"></td>
+      <td><textarea data-k="yazim_notu" rows="1" aria-label="Yazım notu" placeholder="Bu tipe özel not">${e(t.yazim_notu ?? '')}</textarea></td>
+      <td><label class="ue-k"><input type="checkbox" data-k="aktif" ${+t.aktif || t.aktif === undefined ? 'checked' : ''}> açık</label><small class="ue-oneri"></small></td></tr>`;
+    govde.innerHTML = `
+    <div class="ue-geri"><a href="#">← Ürünler</a></div>
+    <section class="ue-panel">
+      <h2>Yazım kılavuzu</h2>
+      <p class="ue-ipucu">GPT sohbetinden aldığın kuralları ve örnekleri buraya koy (.md dosyası seç ya da yapıştır). Yapay zekâ her üründe buna uyar.</p>
+      <label class="dg dg--yumusak ue-dosya">.md dosyası seç<input type="file" accept=".md,.txt,text/markdown,text/plain" hidden data-md></label>
+      <textarea class="ue-md" rows="14" data-kilavuz placeholder="# KY Home yazım kılavuzu …">${e(A.kilavuz)}</textarea>
+      <div class="ue-sira">
+        <label>Sonraki ürün numarası<input data-sonraki value="${e(A.sonraki_no)}" inputmode="numeric"><small>Yeni üründe kod: önek + bu numara (ör. KYH-SET-${e(A.sonraki_no)}). Numara öneklerden bağımsız tek sırayla gider; kullanılmış numara atlanır.</small></label>
+        <label>Yapay zekâ modeli<input data-model value="${e(A.model)}"><small>OpenAI; anahtar Merkezi AI motorundan alınır.</small></label>
+      </div>
+      <p class="ue-hata" role="alert" data-ah></p>
+      <div class="ue-dugmeler"><span class="bosluk"></span><button class="dg dg--ana" type="button" data-ayar-kaydet>Kaydet</button></div>
+    </section>
+    <section class="ue-panel">
+      <h2>Ürün tipleri</h2>
+      <p class="ue-ipucu">Yeni üründe tip seçince kategori, kişiselleştirme seti ve desi buradan gelir. <b>Mevcut ürünlerden öner</b>: sitede aynı kod önekiyle açılmış ürünlere bakıp en çok kullanılanı doldurur (kaydetmeden önce kontrol et).</p>
+      <div class="ue-tablo"><table><thead><tr><th>Tip</th><th>Kod öneki</th><th>Kişiselleştirme</th><th>Kategoriler</th><th>Desi</th><th>Yazım notu</th><th></th></tr></thead>
+        <tbody>${V.tipler.map(satir).join('')}</tbody></table></div>
+      <p class="ue-hata" role="alert" data-th></p>
+      <div class="ue-dugmeler"><button class="dg" type="button" data-tip-ekle>+ Tip ekle</button><button class="dg dg--yumusak" type="button" data-oner>Mevcut ürünlerden öner</button><button class="dg dg--sade" type="button" data-yenile>ikas listelerini yenile</button><span class="bosluk"></span><button class="dg dg--ana" type="button" data-tip-kaydet>Tipleri kaydet</button></div>
+    </section>`;
+    const P = govde;
+    P.querySelector('[data-md]').onchange = async ev => { const d = ev.target.files[0]; if (!d) return; if (d.size > 300000) return msj('Dosya çok büyük', 'hata'); P.querySelector('[data-kilavuz]').value = await d.text(); msj('Dosya okundu — Kaydet\'e bas.'); };
+    P.querySelector('[data-ayar-kaydet]').onclick = async () => {
+      const h = P.querySelector('[data-ah]'); h.textContent = '';
+      try { await iste('ayar_kaydet', { govde: { kilavuz: P.querySelector('[data-kilavuz]').value, model: P.querySelector('[data-model]').value.trim(), sonraki_no: +P.querySelector('[data-sonraki]').value || 0 } }); await yukle(); msj('Ayarlar kaydedildi', 'tamam'); }
+      catch (er) { h.textContent = er.message; }
+    };
+    const tbody = P.querySelector('tbody');
+    P.querySelector('[data-tip-ekle]').onclick = () => { tbody.insertAdjacentHTML('beforeend', satir({ ad: '', sku_onek: 'KYH-', kategori_idleri: [], aktif: 1 })); };
+    const topla = () => [...tbody.rows].map((tr, i) => {
+      const o = { id: +tr.dataset.id || null, kategori_idleri: [], sira: i + 1 };
+      tr.querySelectorAll('[data-k]').forEach(el => { const k = el.dataset.k; if (k === 'kategori_idleri') { if (el.checked) o.kategori_idleri.push(el.value); } else o[k] = el.type === 'checkbox' ? (el.checked ? 1 : 0) : el.value; });
+      return o;
+    });
+    P.querySelector('[data-tip-kaydet]').onclick = async () => {
+      const h = P.querySelector('[data-th]'); h.textContent = '';
+      try { await iste('tip_kaydet', { govde: { tipler: topla() } }); await yukle(); msj('Ürün tipleri kaydedildi', 'tamam'); ayarCiz(); } catch (er) { h.textContent = er.message; }
+    };
+    P.querySelector('[data-oner]').onclick = async ev => {
+      const b = ev.target; b.disabled = true; b.textContent = 'Bakılıyor…';
+      try {
+        const rows = [...tbody.rows], on = rows.map(tr => tr.querySelector('[data-k=sku_onek]').value.trim().toUpperCase());
+        const r = await iste('tip_oner', { govde: { onekler: on } });
+        rows.forEach((tr, i) => {
+          const o = r.oneri[on[i]], not = tr.querySelector('.ue-oneri'); if (!o || !o.adet) { not.textContent = 'örnek ürün yok'; return; }
+          if (o.secenek_set_id) tr.querySelector('[data-k=secenek_set_id]').value = o.secenek_set_id;
+          tr.querySelectorAll('[data-k=kategori_idleri]').forEach(c => { c.checked = o.kategori_idleri.includes(c.value); });
+          tr.querySelector('.ue-tk summary').textContent = o.kategori_idleri.map(k => (V.kategoriler.find(x => x.id === k) || {}).ad || '?').join(', ') || 'kategori seç';
+          if (o.desi) tr.querySelector('[data-k=desi]').value = o.desi;
+          not.textContent = `${o.adet} üründen önerildi`;
+        });
+        msj('Öneriler dolduruldu — kontrol edip "Tipleri kaydet"e bas.');
+      } catch (er) { msj(er.message, 'hata'); }
+      b.disabled = false; b.textContent = 'Mevcut ürünlerden öner';
+    };
+    P.querySelector('[data-yenile]').onclick = async ev => { ev.target.disabled = true; try { await iste('yenile', { govde: {} }); await yukle(); msj('ikas listeleri yenilendi', 'tamam'); ayarCiz(); } catch (er) { msj(er.message, 'hata'); ev.target.disabled = false; } };
+    tbody.addEventListener('change', ev => { if (ev.target.dataset.k === 'kategori_idleri') { const d = ev.target.closest('details'); d.querySelector('summary').textContent = [...d.querySelectorAll('input:checked')].map(c => c.nextElementSibling.textContent).join(', ') || 'kategori seç'; } });
+  }
+
+  yukle().then(ciz).catch(er => { govde.innerHTML = `<p class="ue-bos">${e(er.message)}</p>`; });
+})();

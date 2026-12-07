@@ -294,7 +294,8 @@
       <label class="dg dg--yumusak ue-dosya">.md dosyası seç<input type="file" accept=".md,.txt,text/markdown,text/plain" hidden data-md></label>
       <textarea class="ue-md" rows="14" data-kilavuz placeholder="# KY Home yazım kılavuzu …">${e(A.kilavuz)}</textarea>
       <div class="ue-sira">
-        <label>Sonraki ürün numarası<input data-sonraki value="${e(A.sonraki_no)}" inputmode="numeric"><small>Yeni üründe kod: önek + bu numara (ör. KYH-SET-${e(A.sonraki_no)}). Numara öneklerden bağımsız tek sırayla gider; kullanılmış numara atlanır.</small></label>
+        <div><b class="ue-alt-b">Sıradaki ürün kodları</b><p class="ue-ipucu">Her seri kendi sırasıyla gider: o seride ikas'ta açılmış son üründen devam eder (Soft TR'den gelen eski numaralar sayılmaz), kullanılmış numara verilmez. Taslakta kodu elle de değiştirebilirsin.</p>
+          <div class="ue-kodlar">${Object.entries(A.siradaki || {}).map(([k, v]) => `<span class="cip">${e(v)}</span>`).join('') || '<span class="ue-soluk">ikas kataloğu okunamadı</span>'}</div></div>
         <label>Yapay zekâ modeli<input data-model value="${e(A.model)}"><small>OpenAI; anahtar Merkezi AI motorundan alınır.</small></label>
       </div>
       <p class="ue-hata" role="alert" data-ah></p>
@@ -312,7 +313,7 @@
     P.querySelector('[data-md]').onchange = async ev => { const d = ev.target.files[0]; if (!d) return; if (d.size > 300000) return msj('Dosya çok büyük', 'hata'); P.querySelector('[data-kilavuz]').value = await d.text(); msj('Dosya okundu — Kaydet\'e bas.'); };
     P.querySelector('[data-ayar-kaydet]').onclick = async () => {
       const h = P.querySelector('[data-ah]'); h.textContent = '';
-      try { await iste('ayar_kaydet', { govde: { kilavuz: P.querySelector('[data-kilavuz]').value, model: P.querySelector('[data-model]').value.trim(), sonraki_no: +P.querySelector('[data-sonraki]').value || 0 } }); await yukle(); msj('Ayarlar kaydedildi', 'tamam'); }
+      try { await iste('ayar_kaydet', { govde: { kilavuz: P.querySelector('[data-kilavuz]').value, model: P.querySelector('[data-model]').value.trim()} }); await yukle(); msj('Ayarlar kaydedildi', 'tamam'); }
       catch (er) { h.textContent = er.message; }
     };
     const tbody = P.querySelector('tbody');

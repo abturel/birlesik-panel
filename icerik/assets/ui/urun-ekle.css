@@ -105,6 +105,8 @@
 .ue-seo[open] summary { margin-bottom: 8px; }
 
 /* ayarlar */
+.ue-alt-b { font-size: 13px; color: var(--yazi-2); }
+.ue-kodlar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .ue-dosya { display: inline-flex !important; margin: 6px 0 8px !important; cursor: pointer; }
 .ue-md { font-family: ui-monospace, Menlo, Consolas, monospace !important; font-size: 13px !important; }
 .ue-tablo { overflow-x: auto; }

@@ -40,17 +40,17 @@ CREATE TABLE IF NOT EXISTS urun_taslak (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
 
 INSERT INTO urun_tipi (ad, sku_onek, set_icerikten, desi, sira)
-SELECT * FROM (SELECT 'Çiçek & çikolata seti' a, 'KYH-SET' b, 0 c, 25 d, 1 e UNION ALL
+SELECT * FROM (SELECT 'Çiçek & çikolata seti' a, 'KYH-CKS' b, 0 c, 25 d, 1 e UNION ALL
   SELECT 'Söz / nişan tepsi seti', 'KYH-TPS', 1, 25, 2 UNION ALL
-  SELECT 'Tek tepsi (cam, mermer, epoksi)', 'KYH-TEP', 1, 20, 3 UNION ALL
-  SELECT 'Pleksi tepsi seti', 'KYH-PLX', 1, 25, 4 UNION ALL
+  SELECT 'Tek tepsi (cam, mermer, epoksi)', 'KYH-TPS', 1, 20, 3 UNION ALL
+  SELECT 'Pleksi tepsi seti', 'KYH-TPS', 1, 25, 4 UNION ALL
   SELECT 'Buket', 'KYH-BKT', 0, 25, 5 UNION ALL
-  SELECT 'Gelin buketi', 'KYH-GLN', 0, 20, 6 UNION ALL
-  SELECT 'İsteme çikolatası', 'KYH-CKL', 0, 20, 7 UNION ALL
-  SELECT 'Damat fincanı', 'KYH-FNC', 0, 10, 8 UNION ALL
-  SELECT 'Söz makası', 'KYH-MKS', 0, 5, 9 UNION ALL
-  SELECT 'Yüzük kutusu / yüzüklük', 'KYH-YZK', 0, 5, 10 UNION ALL
-  SELECT 'Yüzük kurdelesi', 'KYH-KRD', 0, 5, 11 UNION ALL
+  SELECT 'Gelin buketi', 'KYH-BKT', 0, 20, 6 UNION ALL
+  SELECT 'İsteme çikolatası', 'KYH-CKS', 0, 20, 7 UNION ALL
+  SELECT 'Damat fincanı', 'KYH-AKS', 0, 10, 8 UNION ALL
+  SELECT 'Söz makası', 'KYH-AKS', 0, 5, 9 UNION ALL
+  SELECT 'Yüzük kutusu / yüzüklük', 'KYH-AKS', 0, 5, 10 UNION ALL
+  SELECT 'Yüzük kurdelesi', 'KYH-AKS', 0, 5, 11 UNION ALL
   SELECT 'Aksesuar', 'KYH-AKS', 0, 5, 12 UNION ALL
-  SELECT 'Hediyelik', 'KYH-HDY', 0, 10, 13) t
+  SELECT 'Hediyelik', 'KYH-DEK', 0, 10, 13) t
 WHERE NOT EXISTS (SELECT 1 FROM urun_tipi);

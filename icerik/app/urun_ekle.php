@@ -70,8 +70,8 @@ function ue_katalog(bool $yenile = false): array {
   return ue_onbellek('katalog', 3600, static function () {
     $o = [];
     for ($p = 1; $p <= 20; $p++) {
-      $d = ikas_graphql('query($p:Int){ listProduct(pagination:{limit:100,page:$p}){ data{ productOptionSetId categoryIds variants{ sku weight } } } }', ['p' => $p])['listProduct']['data'] ?? [];
-      foreach ($d as $u) $o[] = ['sku' => (string)($u['variants'][0]['sku'] ?? ''), 'set' => $u['productOptionSetId'] ?? null, 'kat' => $u['categoryIds'] ?? [], 'desi' => $u['variants'][0]['weight'] ?? null];
+      $d = ikas_graphql('query($p:Int){ listProduct(pagination:{limit:100,page:$p}){ data{ createdAt productOptionSetId categoryIds variants{ sku weight } } } }', ['p' => $p])['listProduct']['data'] ?? [];
+      foreach ($d as $u) $o[] = ['ts' => (int)($u['createdAt'] ?? 0), 'sku' => (string)($u['variants'][0]['sku'] ?? ''), 'set' => $u['productOptionSetId'] ?? null, 'kat' => $u['categoryIds'] ?? [], 'desi' => $u['variants'][0]['weight'] ?? null];
       if (count($d) < 100) break;
     }
     return $o;
@@ -121,27 +121,30 @@ function ue_tip_oneri(string $onek): array {
 }
 
 /* ---------- kod / barkod ---------- */
-/** Urun kodlari tek sirayla gider (KYH-SET-312, KYH-BKT-308 ...): numara onekten bagimsiz, bir kez kullanilir.
- *  Sonraki numara: ayarlarda elle verilen (varsa), yoksa katalog + taslaklardaki en buyuk + 1. Kullanilmis numara atlanir. */
-function ue_kullanilan_nolar(PDO $pdo): array {
-  $sk = array_column(ue_katalog(), 'sku');
-  foreach ($pdo->query('SELECT sku FROM urun_taslak WHERE sku IS NOT NULL')->fetchAll(PDO::FETCH_COLUMN) as $s) $sk[] = $s;
-  $n = [];
-  foreach ($sk as $s) if (preg_match('/^KYH-[A-Z]+-0*(\d{1,5})$/', (string)$s, $m)) $n[(int)$m[1]] = true;
-  return $n;
+/** Urun kodu: her seri (KYH-CKS, KYH-TPS, KYH-BKT, KYH-AKS, KYH-DEK) kendi sirasiyla gider.
+ *  Siradaki numara = o seride ikas'ta acilmis (Soft TR aktarimi sonrasi) son urun + 1. Aktarim gunu: katalogdaki en eski kayit gunu
+ *  (11.06.2026; Soft TR'den gelen 1264, 1266, 412 gibi aykiri numaralar dikkate alinmaz). Seride ikas urunu yoksa aktarilanlardan 1000 alti en buyuk.
+ *  Kullanilmis numara (katalog ya da taslak, ek "-2" gibi son ekler dahil) hic verilmez. */
+function ue_seri_durumu(PDO $pdo): array {
+  $kat = ue_katalog();
+  $ts = array_filter(array_column($kat, 'ts')); $aktarim = $ts ? strtotime(date('Y-m-d', intdiv(min($ts), 1000)) . ' +1 day') * 1000 : 0;
+  $kul = []; $ikas = []; $eski = [];
+  $ekle = static function (string $sku, bool $ikasDonemi) use (&$kul, &$ikas, &$eski) {
+    if (!preg_match('/^(KYH-[A-Z]+)-0*(\d{1,5})(-\d+)?$/', $sku, $m)) return;
+    $n = (int)$m[2]; $kul[$m[1]][$n] = true;
+    if ($ikasDonemi) $ikas[$m[1]] = max($ikas[$m[1]] ?? 0, $n); elseif ($n < 1000) $eski[$m[1]] = max($eski[$m[1]] ?? 0, $n);
+  };
+  foreach ($kat as $u) $ekle($u['sku'], $u['ts'] >= $aktarim);
+  foreach ($pdo->query('SELECT sku FROM urun_taslak WHERE sku IS NOT NULL')->fetchAll(PDO::FETCH_COLUMN) as $s) $ekle((string)$s, true);
+  return ['kul' => $kul, 'son' => $ikas + $eski];
 }
-function ue_sonraki_no(PDO $pdo, ?array $kul = null): int {
-  $kul ??= ue_kullanilan_nolar($pdo);
-  $no = (int)ue_ayar('sonraki_no', '0');
-  if ($no <= 0) $no = ($kul ? max(array_keys($kul)) : 0) + 1;
-  while (isset($kul[$no])) $no++;
-  return $no;
-}
-function ue_kod_uret(PDO $pdo, string $onek): string {
-  $no = ue_sonraki_no($pdo);
-  ue_ayar_yaz('sonraki_no', (string)($no + 1));
+function ue_sonraki_kod(PDO $pdo, string $onek, ?array $d = null): string {
+  $d ??= ue_seri_durumu($pdo);
+  $no = ($d['son'][$onek] ?? 0) + 1;
+  while (isset($d['kul'][$onek][$no])) $no++;
   return sprintf('%s-%03d', $onek, $no);
 }
+function ue_kod_uret(PDO $pdo, string $onek): string { return ue_sonraki_kod($pdo, $onek); }
 
 /* ---------- taslak ---------- */
 function ue_taslak(PDO $pdo, int $id): array {

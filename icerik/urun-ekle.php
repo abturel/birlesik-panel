@@ -30,14 +30,17 @@ if ($api !== '') {
       if ($api === 'liste') {
         $setler = []; $setHata = '';
         try { $setler = ue_setler(); } catch (Throwable $e) { $setHata = ikas_hata_ipucu($e->getMessage()) ?: 'ikas\'a ulaşılamadı'; }
-        $no = null; try { $no = ue_sonraki_no($pdo); } catch (Throwable $e) {}
         $out(['ok' => true, 'taslaklar' => ue_taslaklar($pdo), 'tipler' => ue_tipler($pdo, true), 'setler' => $setler, 'set_hata' => $setHata,
-              'kategoriler' => ue_kategoriler($pdo), 'sonraki_no' => $no, 'kilavuz_var' => ue_kilavuz() !== '', 'durumlar' => UE_DURUMLAR,
+              'kategoriler' => ue_kategoriler($pdo), 'kilavuz_var' => ue_kilavuz() !== '', 'durumlar' => UE_DURUMLAR,
               'ikas_yazabilir' => ue_ikas_yazabilir()]);
       }
       if ($api === 'taslak') { $t = ue_taslak($pdo, (int)($_GET['id'] ?? 0)); unset($t['olusturan']); $out(['ok' => true, 'taslak' => $t]); }
       if ($api === 'onizle') $out(['ok' => true] + ue_ikas_girdi($pdo, (int)($_GET['id'] ?? 0)));
-      if ($api === 'ayarlar') $out(['ok' => true, 'kilavuz' => ue_kilavuz(), 'model' => ue_ayar('ai_model', 'gpt-5-mini'), 'sonraki_no' => ue_sonraki_no($pdo), 'sonraki_no_elle' => (int)ue_ayar('sonraki_no', '0')]);
+      if ($api === 'ayarlar') {
+        $kod = []; $d = null; try { $d = ue_seri_durumu($pdo); } catch (Throwable $e) {}
+        if ($d) foreach (array_unique(array_column(ue_tipler($pdo, true), 'sku_onek')) as $on) $kod[$on] = ue_sonraki_kod($pdo, $on, $d);
+        $out(['ok' => true, 'kilavuz' => ue_kilavuz(), 'model' => ue_ayar('ai_model', 'gpt-5-mini'), 'siradaki' => $kod]);
+      }
       $out(['ok' => false, 'hata' => 'bilinmeyen işlem'], 404);
     }
     ky_origin_guard();
@@ -71,7 +74,6 @@ if ($api !== '') {
       case 'ayar_kaydet':
         if (array_key_exists('kilavuz', $b)) ue_kilavuz_yaz((string)$b['kilavuz']);
         if (isset($b['model']) && preg_match('/^[a-z0-9.\-]{3,60}$/i', (string)$b['model'])) ue_ayar_yaz('ai_model', (string)$b['model']);
-        if (array_key_exists('sonraki_no', $b)) ue_ayar_yaz('sonraki_no', (string)max(0, min(99999, (int)$b['sonraki_no'])));
         $out(['ok' => true]);
       case 'yenile': ue_setler(true); ue_magaza(true); ue_katalog(true); $out(['ok' => true]);
     }

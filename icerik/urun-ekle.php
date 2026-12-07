@@ -91,7 +91,7 @@ ky_ui_baslat('Yeni ürün', 'urun', ['alt_aktif' => 'urun-ekle']);
   <link rel="stylesheet" href="<?= $v('urun-ekle.css') ?>">
   <div id="ue" data-csrf="<?= ky_e(csrf_token()) ?>" data-api="<?= ky_e(ky_app_url('urun-ekle.php')) ?>">
     <header class="ust">
-      <div><h1>Yeni ürün</h1><p>Resimleri ekle, ürünü kendi cümlelerinle anlat, fiyatı gir — başlık, açıklama ve SEO alanlarını sistem yazar.</p></div>
+      <div><h1>Yeni ürün</h1><p>Resimleri ekle, ürünü kendi cümlelerinle anlat, fiyatı gir — ürün adını ve açıklamayı sistem yazar.</p></div>
       <span class="bosluk"></span>
       <button class="dg" type="button" data-git="ayar">Ayarlar</button>
       <button class="dg dg--ana" type="button" data-git="yeni">+ Yeni ürün</button>

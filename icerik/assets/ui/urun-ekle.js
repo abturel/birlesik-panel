@@ -199,8 +199,14 @@
           ${gon ? '' : `<div><button type="button" data-i="${i}" data-y="-1" aria-label="Sola al" ${i ? '' : 'disabled'}>←</button><button type="button" data-i="${i}" data-y="1" aria-label="Sağa al" ${i < T.gorseller.length - 1 ? '' : 'disabled'}>→</button><button type="button" data-i="${i}" data-sil aria-label="Çıkar">✕</button></div>`}</figure>`).join('')}
           ${gon ? '' : `<label class="ue-resim ue-resim--ekle"><input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>+ Resim ekle</label>`}</div>
         <details class="ue-kaba" open><summary>Senin anlatımın</summary><p>${e(T.kaba_metin).replace(/\n/g, '<br>')}</p></details>
-        ${gon ? '' : `<button class="dg dg--ana dg--buyuk ue-ai" type="button" data-ai>${ic.baslik ? '↻ İçeriği yeniden oluştur' : '✨ İçeriği oluştur'}</button>
-        <p class="ue-ipucu">Yapay zekâ resimlere ve anlatımına bakıp ürün adını ve açıklamayı yazar (yazım kılavuzuna göre) (OpenAI, ürün başına küçük bir ücret). Yeniden oluşturmak elle yaptığın metin düzeltmelerinin üzerine yazar.</p>`}
+        ${gon ? '' : ic.baslik ? `<div class="ue-duzelt">
+          <label>Yapay zekâya düzelttir<textarea data-not rows="2" maxlength="1000" placeholder="Ne değişsin? Örn: başlığı kısalt · 2 anne gülünü ekle · ikinci paragrafı sadeleştir"></textarea></label>
+          <button class="dg dg--ana ue-ai" type="button" data-duzelt>✎ Bu notla düzelt</button>
+          ${(ic.duzeltmeler || []).length ? `<details class="ue-gecmis"><summary>Önceki düzeltmeler (${ic.duzeltmeler.length})</summary><ul>${ic.duzeltmeler.map(d => `<li>${e(d)}</li>`).join('')}</ul></details>` : ''}
+          <button class="dg dg--sade" type="button" data-ai>↻ Baştan yeniden yaz</button>
+          <p class="ue-ipucu">Düzeltme, ekrandaki hâli (elle yaptığın değişiklikler dahil) temel alır ve yalnız istediğini değiştirir. Baştan yazmak her şeyi yeniden yazar. Her istek küçük bir OpenAI ücreti.</p></div>`
+        : `<button class="dg dg--ana dg--buyuk ue-ai" type="button" data-ai>✨ İçeriği oluştur</button>
+        <p class="ue-ipucu">Yapay zekâ resimlere ve anlatımına bakıp ürün adını ve açıklamayı yazar (yazım kılavuzuna göre; OpenAI, ürün başına küçük bir ücret).</p>`}
         ${(ic.uyarilar || []).length ? `<div class="ue-not"><b>Kontrol et:</b><ul>${ic.uyarilar.map(u => `<li>${e(u)}</li>`).join('')}</ul></div>` : ''}
         ${ic.set_onerildi ? `<div class="ue-not">Kişiselleştirme içerikten seçildi: <b>${e(ic.set_onerildi)}</b> — aşağıdan kontrol et.</div>` : ''}
       </section>
@@ -285,7 +291,13 @@
       try { const r = await getir('onizle&id=' + T.id); pre.textContent = (r.sorunlar.length ? '⚠ Eksik: ' + r.sorunlar.join(', ') + '\n' : '✓ Gönderime hazır\n') + ((r.bilgi || []).length ? 'ℹ ' + r.bilgi.join(', ') + '\n' : '') + '\n' + JSON.stringify(r.girdi, null, 2); pre.hidden = false; }
       catch (er) { pre.textContent = er.message; pre.hidden = false; }
     };
-    const ai = govde.querySelector('[data-ai]'); if (ai) ai.onclick = () => { if (T.icerik.baslik && !confirm('İçerik yeniden yazılsın mı? Elle yaptığın metin düzeltmeleri gider.')) return; aiCalistir(); };
+    const ai = govde.querySelector('[data-ai]'); if (ai) ai.onclick = () => { if (T.icerik.baslik && !confirm('İçerik baştan yazılsın mı? Elle yaptığın metin düzeltmeleri gider.')) return; aiCalistir(); };
+    const dz = govde.querySelector('[data-duzelt]');
+    if (dz) dz.onclick = async () => {
+      const not = govde.querySelector('[data-not]').value.trim(); if (!not) { govde.querySelector('[data-not]').focus(); return msj('Ne değişsin, kısaca yaz.', 'hata'); }
+      try { T = (await iste('kaydet', { govde: { id: T.id, alan: formAlan(f) } })).taslak; } catch (er) { return void (hata.textContent = er.message); } // once ekrandaki hali kaydet
+      aiCalistir(not, dz);
+    };
     // resimler
     const rk = govde.querySelector('.ue-resimler--d');
     rk.addEventListener('click', async ev => {
@@ -303,10 +315,12 @@
     };
   }
 
-  async function aiCalistir() {
-    const b = govde.querySelector('[data-ai]'); if (b) { b.disabled = true; b.innerHTML = '<span class="ue-don" aria-hidden="true"></span> Yazılıyor… (30–60 sn)'; }
-    try { await iste('ai', { govde: { id: T.id } }); msj('İçerik hazır — kontrol et, gerekirse düzelt.', 'tamam'); await yukle(); detayCiz(T.id); }
-    catch (er) { msj(er.message, 'hata'); if (b) { b.disabled = false; b.textContent = '✨ İçeriği oluştur'; } }
+  async function aiCalistir(not = '', btn = null) {
+    const b = btn || govde.querySelector('[data-ai]'), eski = b ? b.innerHTML : '';
+    govde.querySelectorAll('.ue-ai, [data-ai]').forEach(x => { x.disabled = true; });
+    if (b) b.innerHTML = '<span class="ue-don" aria-hidden="true"></span> Yazılıyor… (30–60 sn)';
+    try { await iste('ai', { govde: { id: T.id, not } }); msj(not ? 'Düzeltildi — kontrol et.' : 'İçerik hazır — kontrol et, gerekirse düzelt.', 'tamam'); await yukle(); detayCiz(T.id); }
+    catch (er) { msj(er.message, 'hata'); govde.querySelectorAll('.ue-ai, [data-ai]').forEach(x => { x.disabled = false; }); if (b) b.innerHTML = eski; }
   }
 
   /* ---------------- ayarlar ---------------- */

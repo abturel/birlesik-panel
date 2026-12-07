@@ -80,6 +80,12 @@
 .ue-kaba summary { cursor: pointer; font-weight: 600; color: var(--yazi-2); }
 .ue-kaba p { background: var(--zemin); border-radius: 8px; padding: 10px; margin: 8px 0 0; color: var(--yazi-2); }
 .ue-ai { width: 100%; justify-content: center; }
+.ue-duzelt { display: flex; flex-direction: column; gap: 8px; }
+#ue .ue-duzelt label { margin: 0; }
+.ue-duzelt [data-ai] { align-self: flex-start; }
+.ue-gecmis { font-size: 13px; color: var(--yazi-2); }
+.ue-gecmis summary { cursor: pointer; }
+.ue-gecmis ul { margin: 6px 0 0; padding-left: 18px; }
 .ue-don { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255, 255, 255, .4); border-top-color: #fff; border-radius: 50%; animation: ue-don 0.8s linear infinite; vertical-align: -2px; }
 @keyframes ue-don { to { transform: rotate(360deg); } }
 .ue-sag fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }

@@ -404,7 +404,8 @@ function ue_ai_istem(PDO $pdo, array $t, array $setler, array $katAd): array {
   return [$sys, $u];
 }
 
-function ue_ai_olustur(PDO $pdo, int $id): array {
+/** $not bos: bastan yazar. $not dolu: mevcut (elle duzeltilmis) basligi/aciklamayi temel alip yalniz istenen degisikligi yapar. */
+function ue_ai_olustur(PDO $pdo, int $id, string $not = ''): array {
   $t = ue_taslak($pdo, $id);
   if ($t['durum'] === 'gonderildi') throw new RuntimeException('ikas\'a gönderilmiş ürün');
   if (!$t['gorseller']) throw new RuntimeException('önce resim ekleyin');
@@ -412,6 +413,12 @@ function ue_ai_olustur(PDO $pdo, int $id): array {
   $setler = []; try { $setler = ue_setler(); } catch (Throwable $e) {}
   $katAd = array_column(ue_kategoriler($pdo), 'ad', 'id');
   [$sys, $u] = ue_ai_istem($pdo, $t, $setler, $katAd);
+  $not = trim(mb_substr($not, 0, 1000));
+  if ($not !== '') {
+    if (trim((string)($t['icerik']['baslik'] ?? '')) === '') throw new RuntimeException('düzeltilecek içerik yok; önce içeriği oluşturun');
+    $u .= "\n\n=== MEVCUT İÇERİK (Ahmet'in elle düzeltmeleri dahil; bunu temel al) ===\nÜrün adı: " . $t['icerik']['baslik'] . "\nAçıklama (HTML): " . ($t['icerik']['aciklama_html'] ?? '')
+      . "\n\n=== AHMET'İN DÜZELTME İSTEĞİ ===\n" . $not . "\n\nYalnız istenen değişikliği yap; istenmeyen yerleri aynen koru. Kişiselleştirme seti için 'secenek_seti' alanını boş bırak (değişmesin).";
+  }
   $icerik = [['type' => 'input_text', 'text' => $u]];
   foreach (array_slice($t['gorseller'], 0, 8) as $g) {
     $k = ue_kucuk($id, $g['f'], 1024); if (!$k) continue;
@@ -442,8 +449,9 @@ function ue_ai_olustur(PDO $pdo, int $id): array {
   $ic['aciklama_html'] = ue_html_temizle((string)$r['aciklama_html']);
   $ic['uyarilar'] = array_slice(array_map(static fn($x) => mb_substr((string)$x, 0, 300), (array)($r['uyarilar'] ?? [])), 0, 10);
   $ic['ai'] = ['model' => $model, 'zaman' => date('Y-m-d H:i'), 'kullanim' => $j['usage'] ?? null];
+  if ($not !== '') { $ic['duzeltmeler'] = array_slice(array_merge($ic['duzeltmeler'] ?? [], [date('d.m H:i') . ' — ' . $not]), -10); unset($ic['set_onerildi']); }
   $set = $t['secenek_set_id'];
-  if (!empty($t['icerik']['set_icerikten']) && trim((string)$r['secenek_seti']) !== '') foreach ($setler as $s) if (ikas_norm($s['ad']) === ikas_norm((string)$r['secenek_seti'])) { $set = $s['id']; $ic['set_onerildi'] = $s['ad']; }
+  if ($not === '' && !empty($t['icerik']['set_icerikten']) && trim((string)$r['secenek_seti']) !== '') foreach ($setler as $s) if (ikas_norm($s['ad']) === ikas_norm((string)$r['secenek_seti'])) { $set = $s['id']; $ic['set_onerildi'] = $s['ad']; }
   $pdo->prepare("UPDATE urun_taslak SET icerik = ?, secenek_set_id = ?, durum = IF(durum = 'gonderildi', durum, 'taslak'), hata = NULL WHERE id = ?")
       ->execute([json_encode($ic, JSON_UNESCAPED_UNICODE), $set, $id]);
   return ue_taslak($pdo, $id);

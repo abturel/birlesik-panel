@@ -63,7 +63,7 @@ if ($api !== '') {
     switch ($api) {
       case 'resim_sirala': $out(['ok' => true, 'gorseller' => ue_resim_sirala($pdo, $id, array_map('strval', (array)($b['sira'] ?? [])))]);
       case 'kaydet': ue_taslak_kaydet($pdo, $id, (array)($b['alan'] ?? [])); $out(['ok' => true, 'taslak' => ue_taslak($pdo, $id)]);
-      case 'ai': $out(['ok' => true, 'taslak' => ue_ai_olustur($pdo, $id)]);
+      case 'ai': $out(['ok' => true, 'taslak' => ue_ai_olustur($pdo, $id, (string)($b['not'] ?? ''))]);
       case 'sil': ue_taslak_sil($pdo, $id); $out(['ok' => true]);
       case 'kat_kaydet': ue_kat_kaydet($pdo, (array)($b['kategoriler'] ?? [])); $out(['ok' => true, 'kategoriler' => ue_kat_liste($pdo)]);
       case 'kat_oner': $out(['ok' => true, 'oneri' => ue_kat_oneri($pdo)]);

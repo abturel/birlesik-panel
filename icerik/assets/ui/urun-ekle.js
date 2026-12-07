@@ -4,7 +4,7 @@
   const kok = document.getElementById('ue'); if (!kok) return;
   const API = kok.dataset.api, CSRF = kok.dataset.csrf;
   const govde = document.getElementById('ue-govde'), msjEl = kok.querySelector('.ue-msj');
-  let V = { taslaklar: [], tipler: [], setler: [], kategoriler: [], durumlar: {} };
+  let V = { taslaklar: [], setler: [], kategoriler: [], durumlar: {} };
 
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const tl = n => n == null || n === '' ? '—' : Number(n).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' ₺';
@@ -45,7 +45,18 @@
   }
 
   async function yukle() { V = await getir('liste'); }
-  const tipAd = id => (V.tipler.find(t => t.id === id) || {}).ad || '—';
+  const katAd = ids => (ids || []).map(id => (V.kategoriler.find(k => k.id === id) || {}).ad).filter(Boolean);
+  const katOzet = ids => { const a = katAd(ids); return a.length ? a[0] + (a.length > 1 ? ` +${a.length - 1}` : '') : '—'; };
+  /* Secilen kategorilerden standart bilgiler: her alan oncelik sirasinda (V.kategoriler zaten sirali) ilk dolu kategoriden. Sunucu ue_kat_varsayilan ile ayni. */
+  function varsayilan(ids) {
+    const o = {};
+    for (const k of V.kategoriler) {
+      if (!ids.includes(k.id)) continue;
+      for (const f of ['sku_onek', 'desi', 'secenek_set_id']) if (o[f] == null && k[f] != null && k[f] !== '') o[f] = { v: k[f], k: k.ad };
+      if (!o.set_icerikten && +k.set_icerikten) o.set_icerikten = { v: 1, k: k.ad };
+    }
+    return o;
+  }
   const set = id => V.setler.find(s => s.id === id);
 
   /* ---------------- yonlendirme ---------------- */
@@ -74,7 +85,7 @@
         <span class="ue-kapak">${t.kapak ? `<img src="${resimUrl(t.id, t.kapak, 360)}" alt="" loading="lazy">` : ''}</span>
         <span class="ue-kart-g">
           <b>${e(t.baslik || 'İçerik bekliyor')}</b>
-          <small>${e(t.sku || '')} · ${e(tipAd(t.tip_id))} · ${tl(t.indirimli_fiyat || t.fiyat)}</small>
+          <small>${e(t.sku || '')} · ${e(katOzet(t.kategori_idleri))} · ${tl(t.indirimli_fiyat || t.fiyat)}</small>
           <span class="cip ue-d--${e(t.durum)}">${e(V.durumlar[t.durum] || t.durum)}</span>
         </span>
       </a>`).join('') + '</div>';
@@ -85,7 +96,6 @@
   let yeniDosyalar = [];
   function yeniCiz() {
     yeniDosyalar = [];
-    const tipler = V.tipler.filter(t => +t.aktif);
     govde.innerHTML = `
     <form class="ue-yeni" novalidate>
       <div class="ue-adim"><span>1</span><h2>Resimler</h2></div>
@@ -95,11 +105,18 @@
       </label>
       <div class="ue-resimler" data-yeni-resim></div>
 
-      <div class="ue-adim"><span>2</span><h2>Ürün tipi</h2></div>
-      <div class="ue-tipler" role="radiogroup" aria-label="Ürün tipi">${tipler.map(t => `
-        <label class="ue-tip"><input type="radio" name="tip_id" value="${t.id}"><span><b>${e(t.ad)}</b><small>${e(t.secenek_set_id ? (set(t.secenek_set_id) || {}).ad || 'kişiselleştirme seti' : (+t.set_icerikten ? 'set içerikten seçilir' : 'kişiselleştirme yok'))}</small></span></label>`).join('')}
+      <div class="ue-adim"><span>2</span><h2>Kategoriler</h2></div>
+      <p class="ue-ipucu">Ürünün sitede görüneceği kategorileri seç (birden çok olabilir). Desi, kişiselleştirme ve kod serisi seçtiğin kategorilerden gelir; aşağıda değiştirebilirsin.</p>
+      <input type="search" placeholder="Kategori ara…" data-kat-ara aria-label="Kategori ara">
+      <div class="ue-katlar ue-katlar--yeni">${V.kategoriler.map(k => `<label class="ue-kcip${+k.haric ? ' ue-kcip--genel' : ''}"><input type="checkbox" name="kategori_idleri[]" value="${e(k.id)}"><span>${e(k.ad)}</span></label>`).join('')}</div>
+      <div class="ue-standart" hidden>
+        <b>Standart bilgiler</b>
+        <div class="ue-sira">
+          <label>Kod serisi<select name="sku_onek" data-alan="sku_onek"><option value="">— Seç —</option>${Object.entries(V.seriler || {}).map(([k, v]) => `<option value="${e(k)}">${e(v)}</option>`).join('')}</select><small class="ue-kaynak"></small></label>
+          <label>Desi<input name="desi" inputmode="decimal" data-alan="desi"><small class="ue-kaynak"></small></label>
+        </div>
+        <label>Kişiselleştirme<select name="secenek_set_id" data-alan="secenek_set_id"><option value="">— Yok —</option><option value="__icerik">✨ İçeriğe göre seç (tepsi: yüzüklük / cezve var-yok)</option>${V.setler.map(x => `<option value="${e(x.id)}">${e(x.ad)}</option>`).join('')}</select><small class="ue-kaynak"></small><small class="ue-set-alan"></small></label>
       </div>
-      <p class="ue-ipucu">Tip yoksa ya da kategori/kişiselleştirme yanlışsa <a href="#ayar">Ayarlar → Ürün tipleri</a>.</p>
 
       <div class="ue-adim"><span>3</span><h2>Ürünü anlat</h2></div>
       <textarea name="kaba_metin" rows="6" maxlength="6000" placeholder="Resme bakarak kendi cümlelerinle yaz: içinde neler var, renk, malzeme, adet, kutu/tepsi tipi, kişiselleştirme… Örn: 41'li pembe şakayık buketi, cam kutuda 80 çikolata, çikolata etiketlerine çift isimleri yazılıyor, gold konsept."></textarea>
@@ -117,6 +134,25 @@
       kutu.innerHTML = yeniDosyalar.map((d, i) => `<figure class="ue-resim">${i === 0 ? '<span class="ue-kapak-r">Kapak</span>' : ''}<img src="${d.url}" alt=""><div>
         <button type="button" data-i="${i}" data-y="-1" aria-label="Sola al" ${i ? '' : 'disabled'}>←</button><button type="button" data-i="${i}" data-y="1" aria-label="Sağa al" ${i < yeniDosyalar.length - 1 ? '' : 'disabled'}>→</button><button type="button" data-i="${i}" data-sil aria-label="Çıkar">✕</button></div></figure>`).join('');
     };
+    // kategori -> standart bilgiler (elle degistirilen alanin uzerine yazilmaz)
+    const std = f.querySelector('.ue-standart');
+    const setAlan = () => { const sl = f.querySelector('[data-alan=secenek_set_id]'), s2 = set(sl.value); sl.closest('label').querySelector('.ue-set-alan').textContent = s2 ? s2.alanlar.map(a => a.ad + (a.zorunlu ? '*' : '')).join(' · ') : (sl.value === '__icerik' ? 'Yapay zekâ anlatımına göre tepsi setlerinden birini seçer; sonra kontrol edersin.' : ''); };
+    const doldur = () => {
+      const ids = [...f.querySelectorAll('[name="kategori_idleri[]"]:checked')].map(c => c.value);
+      std.hidden = !ids.length; const v = varsayilan(ids);
+      f.querySelectorAll('[data-alan]').forEach(el => {
+        const k = el.dataset.alan, kay = el.closest('label').querySelector('.ue-kaynak');
+        if (el.dataset.elle) { kay.textContent = 'elle değiştirildi'; return; }
+        let d = v[k] ? v[k].v : '', kaynak = v[k] ? v[k].k : '';
+        if (k === 'secenek_set_id' && v.set_icerikten) { d = '__icerik'; kaynak = v.set_icerikten.k; }
+        el.value = k === 'desi' ? sayi(d) : d; kay.textContent = kaynak ? '← ' + kaynak : (ids.length ? 'bu kategoride standart yok' : '');
+      });
+      setAlan();
+    };
+    f.querySelectorAll('[data-alan]').forEach(el => el.addEventListener('change', () => { el.dataset.elle = '1'; el.closest('label').querySelector('.ue-kaynak').textContent = 'elle değiştirildi'; setAlan(); }));
+    f.querySelector('.ue-katlar--yeni').addEventListener('change', doldur);
+    f.querySelector('[data-kat-ara]').oninput = ev => { const q = ev.target.value.toLocaleLowerCase('tr'); f.querySelectorAll('.ue-katlar--yeni .ue-kcip').forEach(l => { l.hidden = q && !l.textContent.toLocaleLowerCase('tr').includes(q) && !l.querySelector('input').checked; }); };
+    f.querySelector('[data-kat-ara]').addEventListener('keydown', ev => { if (ev.key === 'Enter') ev.preventDefault(); });
     const ekle = fl => { for (const d of fl) { if (!/^image\/(jpeg|png|webp)$/.test(d.type) || yeniDosyalar.length >= 15) continue; yeniDosyalar.push({ d, url: URL.createObjectURL(d) }); } ciz2(); };
     inp.onchange = () => { ekle(inp.files); inp.value = ''; };
     bir.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); inp.click(); } });
@@ -134,7 +170,8 @@
       const hata = f.querySelector('.ue-hata'), btn = f.querySelector('[type=submit]');
       const fd = new FormData(f);
       if (!yeniDosyalar.length) return void (hata.textContent = 'En az bir resim ekle.');
-      if (!fd.get('tip_id')) return void (hata.textContent = 'Ürün tipini seç.');
+      if (!fd.getAll('kategori_idleri[]').length) return void (hata.textContent = 'En az bir kategori seç.');
+      if (!fd.get('sku_onek')) return void (hata.textContent = 'Kod serisini seç.');
       if (String(fd.get('kaba_metin')).trim().length < 10) return void (hata.textContent = 'Ürünü birkaç cümleyle anlat.');
       if (!String(fd.get('fiyat')).trim()) return void (hata.textContent = 'Satış fiyatını gir.');
       hata.textContent = ''; btn.disabled = true; btn.textContent = 'Kaydediliyor…';
@@ -155,7 +192,7 @@
     const sayac = (n, en) => `<small class="ue-say" data-en="${en}"></small>`;
     const s = set(T.secenek_set_id);
     govde.innerHTML = `
-    <div class="ue-geri"><a href="#">← Ürünler</a><span class="cip ue-d--${e(T.durum)}">${e(V.durumlar[T.durum] || T.durum)}</span><b>${e(T.sku || '')}</b><span>${e(tipAd(T.tip_id))}</span></div>
+    <div class="ue-geri"><a href="#">← Ürünler</a><span class="cip ue-d--${e(T.durum)}">${e(V.durumlar[T.durum] || T.durum)}</span><b>${e(T.sku || '')}</b><span>${e(katAd(T.kategori_idleri).join(', '))}</span></div>
     <div class="ue-detay">
       <section class="ue-sol">
         <div class="ue-resimler ue-resimler--d">${T.gorseller.map((g, i) => `<figure class="ue-resim">${i === 0 ? '<span class="ue-kapak-r">Kapak</span>' : ''}<a href="${resimUrl(T.id, g.f)}" target="_blank" rel="noopener"><img src="${resimUrl(T.id, g.f, 360)}" alt="${i + 1}. resim" loading="lazy"></a>
@@ -275,17 +312,13 @@
   /* ---------------- ayarlar ---------------- */
   async function ayarCiz() {
     const A = await getir('ayarlar');
-    const katSec = (t) => `<details class="ue-tk"><summary>${t.kategori_idleri.length ? e(t.kategori_idleri.map(k => (V.kategoriler.find(x => x.id === k) || {}).ad || '?').join(', ')) : '<i>kategori seç</i>'}</summary>
-      <div class="ue-katlar">${V.kategoriler.map(k => `<label class="ue-kcip"><input type="checkbox" data-k="kategori_idleri" value="${e(k.id)}" ${t.kategori_idleri.includes(k.id) ? 'checked' : ''}><span>${e(k.ad)}</span></label>`).join('')}</div></details>`;
-    const satir = t => `<tr data-id="${t.id || ''}">
-      <td><input data-k="ad" value="${e(t.ad)}" aria-label="Tip adı"></td>
-      <td><input data-k="sku_onek" value="${e(t.sku_onek)}" size="8" aria-label="Kod öneki"></td>
-      <td><select data-k="secenek_set_id" aria-label="Kişiselleştirme"><option value="">— Yok —</option>${V.setler.map(s => `<option value="${e(s.id)}" ${s.id === t.secenek_set_id ? 'selected' : ''}>${e(s.ad)}</option>`).join('')}</select>
-        <label class="ue-k"><input type="checkbox" data-k="set_icerikten" ${+t.set_icerikten ? 'checked' : ''}> içerikten seç</label></td>
-      <td>${katSec(t)}</td>
-      <td><input data-k="desi" value="${e(sayi(t.desi))}" size="4" inputmode="decimal" aria-label="Desi"></td>
-      <td><textarea data-k="yazim_notu" rows="1" aria-label="Yazım notu" placeholder="Bu tipe özel not">${e(t.yazim_notu ?? '')}</textarea></td>
-      <td><label class="ue-k"><input type="checkbox" data-k="aktif" ${+t.aktif || t.aktif === undefined ? 'checked' : ''}> açık</label><small class="ue-oneri"></small></td></tr>`;
+    const satir = k => `<tr data-ad="${e(k.ad)}"${+k.haric ? ' class="ue-genel"' : ''}>
+      <td><b>${e(k.ad)}</b>${+k.haric ? '<small> genel</small>' : ''}</td>
+      <td><select data-k="sku_onek" aria-label="Kod serisi"><option value="">—</option>${Object.entries(V.seriler || {}).map(([s2, ad]) => `<option value="${e(s2)}" ${s2 === k.sku_onek ? 'selected' : ''}>${e(s2.replace('KYH-', ''))}</option>`).join('')}</select></td>
+      <td><input data-k="desi" value="${e(sayi(k.desi))}" size="4" inputmode="decimal" aria-label="Desi"></td>
+      <td><select data-k="secenek_set_id" aria-label="Kişiselleştirme"><option value="">— Yok —</option>${V.setler.map(x => `<option value="${e(x.id)}" ${x.id === k.secenek_set_id ? 'selected' : ''}>${e(x.ad)}</option>`).join('')}</select>
+        <label class="ue-k"><input type="checkbox" data-k="set_icerikten" ${+k.set_icerikten ? 'checked' : ''}> içeriğe göre seç</label></td>
+      <td><textarea data-k="yazim_notu" rows="1" aria-label="Yazım notu" placeholder="Bu kategoriye özel not">${e(k.yazim_notu ?? '')}</textarea><small class="ue-oneri"></small></td></tr>`;
     govde.innerHTML = `
     <div class="ue-geri"><a href="#">← Ürünler</a></div>
     <section class="ue-panel">
@@ -302,12 +335,12 @@
       <div class="ue-dugmeler"><span class="bosluk"></span><button class="dg dg--ana" type="button" data-ayar-kaydet>Kaydet</button></div>
     </section>
     <section class="ue-panel">
-      <h2>Ürün tipleri</h2>
-      <p class="ue-ipucu">Yeni üründe tip seçince kategori, kişiselleştirme seti ve desi buradan gelir. <b>Mevcut ürünlerden öner</b>: sitede aynı kod önekiyle açılmış ürünlere bakıp en çok kullanılanı doldurur (kaydetmeden önce kontrol et).</p>
-      <div class="ue-tablo"><table><thead><tr><th>Tip</th><th>Kod öneki</th><th>Kişiselleştirme</th><th>Kategoriler</th><th>Desi</th><th>Yazım notu</th><th></th></tr></thead>
-        <tbody>${V.tipler.map(satir).join('')}</tbody></table></div>
+      <h2>Kategori standartları</h2>
+      <p class="ue-ipucu">Yeni üründe kategori seçince kod serisi, desi ve kişiselleştirme buradan gelir (eklerken değiştirebilirsin). Birden çok kategori seçilirse her bilgi listede <b>üstte olan</b> kategoriden alınır (sıra: Siparişler'deki kategori önceliği). Boş bırakılan bilgi bir sonraki kategoriden gelir. <b>Yazım notu</b> yapay zekâya o kategori için ek bilgi olarak gider (örn. "2 adet anne gülü dahil").</p>
+      <div class="ue-tablo"><table><thead><tr><th>Kategori</th><th>Kod serisi</th><th>Desi</th><th>Kişiselleştirme</th><th>Yazım notu</th></tr></thead>
+        <tbody>${V.kategoriler.map(satir).join('')}</tbody></table></div>
       <p class="ue-hata" role="alert" data-th></p>
-      <div class="ue-dugmeler"><button class="dg" type="button" data-tip-ekle>+ Tip ekle</button><button class="dg dg--yumusak" type="button" data-oner>Mevcut ürünlerden öner</button><button class="dg dg--sade" type="button" data-yenile>ikas listelerini yenile</button><span class="bosluk"></span><button class="dg dg--ana" type="button" data-tip-kaydet>Tipleri kaydet</button></div>
+      <div class="ue-dugmeler"><button class="dg dg--yumusak" type="button" data-oner>Mevcut ürünlerden öner</button><button class="dg dg--sade" type="button" data-yenile>ikas listelerini yenile</button><span class="bosluk"></span><button class="dg dg--ana" type="button" data-tip-kaydet>Kaydet</button></div>
     </section>`;
     const P = govde;
     P.querySelector('[data-md]').onchange = async ev => { const d = ev.target.files[0]; if (!d) return; if (d.size > 300000) return msj('Dosya çok büyük', 'hata'); P.querySelector('[data-kilavuz]').value = await d.text(); msj('Dosya okundu — Kaydet\'e bas.'); };
@@ -317,35 +350,32 @@
       catch (er) { h.textContent = er.message; }
     };
     const tbody = P.querySelector('tbody');
-    P.querySelector('[data-tip-ekle]').onclick = () => { tbody.insertAdjacentHTML('beforeend', satir({ ad: '', sku_onek: 'KYH-', kategori_idleri: [], aktif: 1 })); };
-    const topla = () => [...tbody.rows].map((tr, i) => {
-      const o = { id: +tr.dataset.id || null, kategori_idleri: [], sira: i + 1 };
-      tr.querySelectorAll('[data-k]').forEach(el => { const k = el.dataset.k; if (k === 'kategori_idleri') { if (el.checked) o.kategori_idleri.push(el.value); } else o[k] = el.type === 'checkbox' ? (el.checked ? 1 : 0) : el.value; });
+    const topla = () => [...tbody.rows].map(tr => {
+      const o = { ad: tr.dataset.ad };
+      tr.querySelectorAll('[data-k]').forEach(el => { o[el.dataset.k] = el.type === 'checkbox' ? (el.checked ? 1 : 0) : el.value; });
       return o;
     });
     P.querySelector('[data-tip-kaydet]').onclick = async () => {
       const h = P.querySelector('[data-th]'); h.textContent = '';
-      try { await iste('tip_kaydet', { govde: { tipler: topla() } }); await yukle(); msj('Ürün tipleri kaydedildi', 'tamam'); ayarCiz(); } catch (er) { h.textContent = er.message; }
+      try { await iste('kat_kaydet', { govde: { kategoriler: topla() } }); await yukle(); msj('Kategori standartları kaydedildi', 'tamam'); ayarCiz(); } catch (er) { h.textContent = er.message; }
     };
     P.querySelector('[data-oner]').onclick = async ev => {
       const b = ev.target; b.disabled = true; b.textContent = 'Bakılıyor…';
       try {
-        const rows = [...tbody.rows], on = rows.map(tr => tr.querySelector('[data-k=sku_onek]').value.trim().toUpperCase());
-        const r = await iste('tip_oner', { govde: { onekler: on } });
-        rows.forEach((tr, i) => {
-          const o = r.oneri[on[i]], not = tr.querySelector('.ue-oneri'); if (!o || !o.adet) { not.textContent = 'örnek ürün yok'; return; }
-          if (o.secenek_set_id) tr.querySelector('[data-k=secenek_set_id]').value = o.secenek_set_id;
-          tr.querySelectorAll('[data-k=kategori_idleri]').forEach(c => { c.checked = o.kategori_idleri.includes(c.value); });
-          tr.querySelector('.ue-tk summary').textContent = o.kategori_idleri.map(k => (V.kategoriler.find(x => x.id === k) || {}).ad || '?').join(', ') || 'kategori seç';
-          if (o.desi) tr.querySelector('[data-k=desi]').value = o.desi;
-          not.textContent = `${o.adet} üründen önerildi`;
+        const r = await iste('kat_oner', { govde: {} }); let n = 0;
+        [...tbody.rows].forEach(tr => {
+          const o = r.oneri[tr.dataset.ad], not = tr.querySelector('.ue-oneri'); if (!o) { not.textContent = 'sitede ürünü yok'; return; }
+          const bos = k => !tr.querySelector(`[data-k=${k}]`).value;
+          if (o.sku_onek && bos('sku_onek')) { tr.querySelector('[data-k=sku_onek]').value = o.sku_onek; n++; }
+          if (o.desi != null && bos('desi')) { tr.querySelector('[data-k=desi]').value = sayi(o.desi); n++; }
+          if (o.secenek_set_id && bos('secenek_set_id')) { tr.querySelector('[data-k=secenek_set_id]').value = o.secenek_set_id; tr.querySelector('[data-k=set_icerikten]').checked = !!o.set_icerikten; n++; }
+          not.textContent = `${o.adet} ürüne bakıldı`;
         });
-        msj('Öneriler dolduruldu — kontrol edip "Tipleri kaydet"e bas.');
+        msj(n ? `${n} boş alan dolduruldu — kontrol edip Kaydet'e bas.` : 'Doldurulacak boş alan yok (dolu alanlara dokunulmaz).');
       } catch (er) { msj(er.message, 'hata'); }
       b.disabled = false; b.textContent = 'Mevcut ürünlerden öner';
     };
     P.querySelector('[data-yenile]').onclick = async ev => { ev.target.disabled = true; try { await iste('yenile', { govde: {} }); await yukle(); msj('ikas listeleri yenilendi', 'tamam'); ayarCiz(); } catch (er) { msj(er.message, 'hata'); ev.target.disabled = false; } };
-    tbody.addEventListener('change', ev => { if (ev.target.dataset.k === 'kategori_idleri') { const d = ev.target.closest('details'); d.querySelector('summary').textContent = [...d.querySelectorAll('input:checked')].map(c => c.nextElementSibling.textContent).join(', ') || 'kategori seç'; } });
   }
 
   yukle().then(ciz).catch(er => { govde.innerHTML = `<p class="ue-bos">${e(er.message)}</p>`; });

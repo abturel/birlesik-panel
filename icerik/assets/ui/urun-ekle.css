@@ -62,6 +62,13 @@
 .ue-sira { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px; }
 .ue-dugmeler { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
 
+.ue-katlar--yeni { max-height: 260px; }
+.ue-kcip--genel span { color: var(--soluk); }
+.ue-standart { background: var(--zemin); border: 1px solid var(--cizgi); border-radius: 10px; padding: 12px 14px 2px; margin: 4px 0 6px; }
+.ue-standart > b { display: block; font-size: 14px; margin-bottom: 8px; }
+#ue .ue-kaynak { display: block; margin-top: 3px; color: var(--marka); }
+.ue-genel td { color: var(--soluk); }
+
 /* detay */
 .ue-geri { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; font-size: 14px; }
 .ue-geri a { color: var(--marka); text-decoration: none; font-weight: 600; }

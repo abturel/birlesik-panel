@@ -52,9 +52,6 @@ function ue_setler(bool $yenile = false): array {
   }, $yenile);
 }
 
-function ue_kategoriler(PDO $pdo): array {
-  return $pdo->query('SELECT id, ad FROM ikas_kategori ORDER BY ad')->fetchAll(PDO::FETCH_ASSOC);
-}
 
 /** Marka (KY Home) ve satis kanallari. */
 function ue_magaza(bool $yenile = false): array {
@@ -65,7 +62,7 @@ function ue_magaza(bool $yenile = false): array {
   }, $yenile);
 }
 
-/** ikas'taki urunlerin ozeti (tip onerisi ve kod sirasi icin): [{sku, set, kat:[], desi}] */
+/** ikas'taki urunlerin ozeti (kategori onerisi ve kod sirasi icin): [{sku, set, kat:[], desi}] */
 function ue_katalog(bool $yenile = false): array {
   return ue_onbellek('katalog', 3600, static function () {
     $o = [];
@@ -78,46 +75,77 @@ function ue_katalog(bool $yenile = false): array {
   }, $yenile);
 }
 
-/* ---------- urun tipleri ---------- */
-function ue_tipler(PDO $pdo, bool $hepsi = false): array {
-  $r = $pdo->query('SELECT * FROM urun_tipi' . ($hepsi ? '' : ' WHERE aktif = 1') . ' ORDER BY sira, ad')->fetchAll(PDO::FETCH_ASSOC);
-  foreach ($r as &$t) { $t['kategori_idleri'] = json_decode((string)$t['kategori_idleri'], true) ?: []; $t['id'] = (int)$t['id']; }
-  return $r;
-}
-function ue_tip(PDO $pdo, ?int $id): ?array {
-  if (!$id) return null;
-  foreach (ue_tipler($pdo, true) as $t) if ($t['id'] === $id) return $t;
-  return null;
-}
-function ue_tip_kaydet(PDO $pdo, array $t): int {
-  $ad = trim((string)($t['ad'] ?? '')); $onek = strtoupper(trim((string)($t['sku_onek'] ?? '')));
-  if ($ad === '' || mb_strlen($ad) > 120) throw new RuntimeException('tip adı gerekli');
-  if (!preg_match('/^[A-Z0-9]{2,8}(-[A-Z0-9]{2,8})?$/', $onek)) throw new RuntimeException('kod öneki KYH-ABC biçiminde olmalı');
-  $kat = array_values(array_filter(array_map('strval', (array)($t['kategori_idleri'] ?? [])), static fn($x) => preg_match('/^[A-Za-z0-9-]{1,64}$/', $x)));
-  $set = preg_match('/^[A-Za-z0-9-]{1,64}$/', (string)($t['secenek_set_id'] ?? '')) ? (string)$t['secenek_set_id'] : null;
-  $v = [$ad, $onek, json_encode($kat), $set, !empty($t['set_icerikten']) ? 1 : 0, is_numeric($t['desi'] ?? null) ? (float)$t['desi'] : null,
-        mb_substr(trim((string)($t['yazim_notu'] ?? '')), 0, 4000) ?: null, (int)($t['sira'] ?? 0), !isset($t['aktif']) || !empty($t['aktif']) ? 1 : 0];
-  if (!empty($t['id'])) {
-    $pdo->prepare('UPDATE urun_tipi SET ad=?, sku_onek=?, kategori_idleri=?, secenek_set_id=?, set_icerikten=?, desi=?, yazim_notu=?, sira=?, aktif=? WHERE id=?')->execute([...$v, (int)$t['id']]);
-    return (int)$t['id'];
-  }
-  $pdo->prepare('INSERT INTO urun_tipi (ad, sku_onek, kategori_idleri, secenek_set_id, set_icerikten, desi, yazim_notu, sira, aktif) VALUES (?,?,?,?,?,?,?,?,?)')->execute($v);
-  return (int)$pdo->lastInsertId();
+/* ---------- kategori varsayilanlari ---------- */
+const UE_SERILER = ['KYH-CKS' => 'Çiçek & çikolata (CKS)', 'KYH-TPS' => 'Tepsi (TPS)', 'KYH-BKT' => 'Buket (BKT)', 'KYH-AKS' => 'Aksesuar (AKS)', 'KYH-DEK' => 'Dekoratif / hediyelik (DEK)'];
+
+/** Eski / Soft TR kod onekini bes seriden birine esler (oneri icin). */
+function ue_seri_esle(string $onek): ?string {
+  static $m = ['CKS' => 'KYH-CKS', 'CCS' => 'KYH-CKS', 'SET' => 'KYH-CKS', 'IST' => 'KYH-CKS', 'CKA' => 'KYH-CKS', 'CKL' => 'KYH-CKS', 'BGC' => 'KYH-CKS', 'TMS' => 'KYH-CKS',
+    'TPS' => 'KYH-TPS', 'TEP' => 'KYH-TPS', 'TEPSI' => 'KYH-TPS', 'PLX' => 'KYH-TPS', 'MTP' => 'KYH-TPS', 'MTPX' => 'KYH-TPS', 'BKT' => 'KYH-BKT', 'GLN' => 'KYH-BKT', 'GB' => 'KYH-BKT',
+    'AKS' => 'KYH-AKS', 'FNC' => 'KYH-AKS', 'MKS' => 'KYH-AKS', 'YZK' => 'KYH-AKS', 'KRD' => 'KYH-AKS', 'KLS' => 'KYH-AKS', 'CEZ' => 'KYH-AKS', 'CZK' => 'KYH-AKS',
+    'DEK' => 'KYH-DEK', 'HDY' => 'KYH-DEK', 'HYD' => 'KYH-DEK', 'HED' => 'KYH-DEK', 'KOL' => 'KYH-DEK', 'AYN' => 'KYH-DEK'];
+  return preg_match('/^KYH-([A-Z]+)$/', $onek, $x) ? ($m[$x[1]] ?? null) : null;
 }
 
-/** Mevcut ikas urunlerinden tip onerisi: ayni kod onekli urunlerde en sik set, %40+ kullanilan kategoriler, en sik desi. */
-function ue_tip_oneri(string $onek): array {
-  $u = array_filter(ue_katalog(), static fn($x) => stripos($x['sku'], $onek . '-') === 0);
-  $n = count($u); if (!$n) return ['adet' => 0];
-  $set = []; $kat = []; $desi = [];
-  foreach ($u as $x) {
-    $set[$x['set'] ?? ''] = ($set[$x['set'] ?? ''] ?? 0) + 1;
-    foreach ($x['kat'] as $k) $kat[$k] = ($kat[$k] ?? 0) + 1;
-    if ($x['desi']) $desi[(string)$x['desi']] = ($desi[(string)$x['desi']] ?? 0) + 1;
+/** ikas kategorileri + oncelik (ikas_kategori_ayar) + varsayilanlar; oncelik sirasinda (haric en sonda). */
+function ue_kat_liste(PDO $pdo): array {
+  $r = $pdo->query('SELECT k.id, k.ad, COALESCE(a.oncelik, 500) oncelik, COALESCE(a.haric, 0) haric, v.desi, v.secenek_set_id, v.set_icerikten, v.sku_onek, v.yazim_notu
+    FROM ikas_kategori k LEFT JOIN ikas_kategori_ayar a ON a.ad = k.ad LEFT JOIN urun_kategori_varsayilan v ON v.ad = k.ad ORDER BY haric, oncelik, k.ad')->fetchAll(PDO::FETCH_ASSOC);
+  foreach ($r as &$k) { $k['oncelik'] = (int)$k['oncelik']; $k['haric'] = (int)$k['haric']; $k['set_icerikten'] = (int)$k['set_icerikten']; $k['desi'] = $k['desi'] !== null ? (float)$k['desi'] : null; }
+  return $r;
+}
+function ue_kategoriler(PDO $pdo): array { return array_map(static fn($k) => ['id' => $k['id'], 'ad' => $k['ad']], ue_kat_liste($pdo)); }
+
+/** Secilen kategorilerden varsayilan: her alan, oncelik sirasinda ilk dolu kategoriden. Donus: alan => [deger, kaynak kategori adi] */
+function ue_kat_varsayilan(PDO $pdo, array $katIdleri): array {
+  $o = [];
+  foreach (ue_kat_liste($pdo) as $k) {
+    if (!in_array($k['id'], $katIdleri, true)) continue;
+    foreach (['sku_onek', 'desi', 'secenek_set_id'] as $f) if (!isset($o[$f]) && $k[$f] !== null && $k[$f] !== '') $o[$f] = [$k[$f], $k['ad']];
+    if (!isset($o['set_icerikten']) && $k['set_icerikten']) $o['set_icerikten'] = [1, $k['ad']];
+    if (trim((string)$k['yazim_notu']) !== '') $o['notlar'][] = $k['ad'] . ': ' . trim((string)$k['yazim_notu']);
   }
-  arsort($set); arsort($kat); arsort($desi);
-  return ['adet' => $n, 'secenek_set_id' => (string)array_key_first($set) ?: null,
-          'kategori_idleri' => array_keys(array_filter($kat, static fn($c) => $c >= max(1, 0.4 * $n))), 'desi' => $desi ? (float)array_key_first($desi) : null];
+  return $o;
+}
+
+function ue_kat_kaydet(PDO $pdo, array $satirlar): void {
+  $ad = array_column(ue_kat_liste($pdo), 'ad');
+  $st = $pdo->prepare('INSERT INTO urun_kategori_varsayilan (ad, desi, secenek_set_id, set_icerikten, sku_onek, yazim_notu) VALUES (?,?,?,?,?,?)
+    ON DUPLICATE KEY UPDATE desi = VALUES(desi), secenek_set_id = VALUES(secenek_set_id), set_icerikten = VALUES(set_icerikten), sku_onek = VALUES(sku_onek), yazim_notu = VALUES(yazim_notu)');
+  foreach ($satirlar as $k) {
+    if (!is_array($k) || !in_array((string)($k['ad'] ?? ''), $ad, true)) continue;
+    $desi = is_numeric($k['desi'] ?? null) && $k['desi'] >= 0 && $k['desi'] < 1000 ? (float)$k['desi'] : null;
+    $set = preg_match('/^[A-Za-z0-9-]{1,64}$/', (string)($k['secenek_set_id'] ?? '')) ? (string)$k['secenek_set_id'] : null;
+    $seri = isset(UE_SERILER[$k['sku_onek'] ?? '']) ? $k['sku_onek'] : null;
+    $st->execute([$k['ad'], $desi, $set, !empty($k['set_icerikten']) ? 1 : 0, $seri, mb_substr(trim((string)($k['yazim_notu'] ?? '')), 0, 4000) ?: null]);
+  }
+}
+
+/** Mevcut ikas urunlerinden kategori basina oneri: desi %70+, set %65+ ayniysa, seri eslenebilen urunlerin cogunlugu; tepsi setiyse "icerikten sec". */
+function ue_kat_oneri(PDO $pdo): array {
+  $ad = array_column(ue_kat_liste($pdo), 'ad', 'id'); $setAd = []; try { $setAd = array_column(ue_setler(), 'ad', 'id'); } catch (Throwable $e) {}
+  $g = [];
+  foreach (ue_katalog() as $u) foreach ($u['kat'] as $k) {
+    if (!isset($ad[$k])) continue;
+    $x = &$g[$ad[$k]]; $x['n'] = ($x['n'] ?? 0) + 1;
+    if ($u['desi'] !== null) $x['d'][(string)$u['desi']] = ($x['d'][(string)$u['desi']] ?? 0) + 1;
+    $x['s'][(string)($u['set'] ?? '')] = ($x['s'][(string)($u['set'] ?? '')] ?? 0) + 1;
+    if (preg_match('/^(KYH-[A-Z]+)-/', $u['sku'], $m) && ($s = ue_seri_esle($m[1]))) $x['p'][$s] = ($x['p'][$s] ?? 0) + 1;
+    unset($x);
+  }
+  $o = [];
+  foreach ($g as $k => $x) {
+    $r = ['adet' => $x['n'], 'desi' => null, 'secenek_set_id' => null, 'set_icerikten' => 0, 'sku_onek' => null];
+    if (!empty($x['d'])) { arsort($x['d']); $d = array_key_first($x['d']); if ($x['d'][$d] >= 0.7 * array_sum($x['d']) && $x['n'] >= 2) $r['desi'] = (float)$d; }
+    arsort($x['s']); $s = (string)array_key_first($x['s']);
+    if ($s !== '' && $x['s'][$s] >= 0.65 * $x['n']) $r['secenek_set_id'] = $s;
+    if ($r['secenek_set_id'] && stripos($setAd[$r['secenek_set_id']] ?? '', 'tepsi seti') !== false) $r['set_icerikten'] = 1;
+    if (!empty($x['p'])) { arsort($x['p']); $p = array_key_first($x['p']); if ($x['p'][$p] >= 0.5 * array_sum($x['p'])) $r['sku_onek'] = $p; }
+    $o[$k] = $r;
+  }
+  // Ahmet (07.12.2026): 2'li setler 25 desi, 3'lu setler 35 desi
+  foreach ($o as $k => &$r) { if (str_starts_with($k, "2'li ")) $r['desi'] = 25.0; if (str_starts_with($k, "3'lü ")) $r['desi'] = 35.0; }
+  return $o;
 }
 
 /* ---------- kod / barkod ---------- */
@@ -151,17 +179,17 @@ function ue_taslak(PDO $pdo, int $id): array {
   $st = $pdo->prepare('SELECT * FROM urun_taslak WHERE id = ?'); $st->execute([$id]);
   $t = $st->fetch(PDO::FETCH_ASSOC);
   if (!$t) throw new RuntimeException('taslak bulunamadı');
-  $t['id'] = (int)$t['id']; $t['tip_id'] = $t['tip_id'] ? (int)$t['tip_id'] : null;
+  $t['id'] = (int)$t['id'];
   $t['icerik'] = json_decode((string)$t['icerik'], true) ?: [];
   $t['gorseller'] = json_decode((string)$t['gorseller'], true) ?: [];
   $t['kategori_idleri'] = json_decode((string)$t['kategori_idleri'], true) ?: [];
   return $t;
 }
 function ue_taslaklar(PDO $pdo): array {
-  $r = $pdo->query("SELECT id, durum, tip_id, sku, fiyat, indirimli_fiyat, icerik, gorseller, ikas_urun_id, hata, olusturma, guncelleme FROM urun_taslak ORDER BY durum = 'gonderildi', guncelleme DESC LIMIT 300")->fetchAll(PDO::FETCH_ASSOC);
+  $r = $pdo->query("SELECT id, durum, kategori_idleri, sku, fiyat, indirimli_fiyat, icerik, gorseller, ikas_urun_id, hata, olusturma, guncelleme FROM urun_taslak ORDER BY durum = 'gonderildi', guncelleme DESC LIMIT 300")->fetchAll(PDO::FETCH_ASSOC);
   return array_map(static function ($t) {
     $ic = json_decode((string)$t['icerik'], true) ?: []; $g = json_decode((string)$t['gorseller'], true) ?: [];
-    return ['id' => (int)$t['id'], 'durum' => $t['durum'], 'tip_id' => $t['tip_id'] ? (int)$t['tip_id'] : null, 'sku' => $t['sku'], 'fiyat' => $t['fiyat'],
+    return ['id' => (int)$t['id'], 'durum' => $t['durum'], 'kategori_idleri' => json_decode((string)$t['kategori_idleri'], true) ?: [], 'sku' => $t['sku'], 'fiyat' => $t['fiyat'],
             'indirimli_fiyat' => $t['indirimli_fiyat'], 'baslik' => (string)($ic['baslik'] ?? ''), 'kapak' => $g[0]['f'] ?? null, 'resim' => count($g),
             'ikas_urun_id' => $t['ikas_urun_id'], 'hata' => $t['hata'], 'guncelleme' => $t['guncelleme']];
   }, $r);
@@ -169,19 +197,30 @@ function ue_taslaklar(PDO $pdo): array {
 
 function ue_para($v): ?float { if ($v === null || $v === '') return null; $v = str_replace([' ', '₺', 'TL'], '', (string)$v); if (preg_match('/^\d{1,3}(\.\d{3})+(,\d+)?$/', $v)) $v = str_replace('.', '', $v); $v = str_replace(',', '.', $v); return is_numeric($v) && $v >= 0 && $v < 10000000 ? round((float)$v, 2) : throw new RuntimeException('fiyat sayı olmalı'); }
 
+/** Yeni taslak. $d: kategori_idleri[] (en az 1), sku_onek, desi, secenek_set_id ('' | id | '__icerik'), kaba_metin, fiyat, indirimli_fiyat.
+ *  Bos birakilan standart bilgi secilen kategorilerin varsayilanindan gelir. */
 function ue_taslak_ac(PDO $pdo, array $d, string $kim): int {
-  $tip = ue_tip($pdo, (int)($d['tip_id'] ?? 0));
-  if (!$tip) throw new RuntimeException('ürün tipini seçin');
+  $gecerli = array_column(ue_kat_liste($pdo), 'id');
+  $kat = array_values(array_unique(array_filter(array_map('strval', (array)($d['kategori_idleri'] ?? [])), static fn($x) => in_array($x, $gecerli, true))));
+  if (!$kat) throw new RuntimeException('en az bir kategori seçin');
+  $v = ue_kat_varsayilan($pdo, $kat);
+  $seri = (string)($d['sku_onek'] ?? '') ?: ($v['sku_onek'][0] ?? '');
+  if (!isset(UE_SERILER[$seri])) throw new RuntimeException('ürün kodu serisini seçin');
+  $desi = array_key_exists('desi', $d) && $d['desi'] !== '' ? (is_numeric(str_replace(',', '.', (string)$d['desi'])) ? (float)str_replace(',', '.', (string)$d['desi']) : throw new RuntimeException('desi sayı olmalı')) : ($v['desi'][0] ?? null);
+  $setG = (string)($d['secenek_set_id'] ?? '');
+  $icerikten = $setG === '__icerik';
+  $set = $icerikten ? ($v['secenek_set_id'][0] ?? null) : (preg_match('/^[A-Za-z0-9-]{1,64}$/', $setG) ? $setG : null);
   $metin = trim((string)($d['kaba_metin'] ?? ''));
   if ($metin === '' || mb_strlen($metin) > 6000) throw new RuntimeException('ürünü birkaç cümleyle anlatın (en çok 6000 karakter)');
   $fiyat = ue_para($d['fiyat'] ?? null); if (!$fiyat) throw new RuntimeException('satış fiyatını girin');
   $ind = ue_para($d['indirimli_fiyat'] ?? null);
   if ($ind !== null && $ind >= $fiyat) throw new RuntimeException('indirimli fiyat satış fiyatından küçük olmalı');
+  $ic = $icerikten ? ['set_icerikten' => 1] : new stdClass();
   $pdo->beginTransaction();
   try {
-    $sku = ue_kod_uret($pdo, $tip['sku_onek']);
-    $pdo->prepare('INSERT INTO urun_taslak (durum, tip_id, kaba_metin, fiyat, indirimli_fiyat, desi, secenek_set_id, kategori_idleri, sku, barkod, icerik, gorseller, olusturan) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
-        ->execute(['taslak', $tip['id'], $metin, $fiyat, $ind, $tip['desi'], $tip['secenek_set_id'], json_encode($tip['kategori_idleri']), $sku, null, '{}', '[]', mb_substr($kim, 0, 60)]);
+    $sku = ue_kod_uret($pdo, $seri);
+    $pdo->prepare('INSERT INTO urun_taslak (durum, kaba_metin, fiyat, indirimli_fiyat, desi, secenek_set_id, kategori_idleri, sku, barkod, icerik, gorseller, olusturan) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+        ->execute(['taslak', $metin, $fiyat, $ind, $desi, $set, json_encode($kat), $sku, null, json_encode($ic), '[]', mb_substr($kim, 0, 60)]);
     $id = (int)$pdo->lastInsertId();
     $pdo->commit();
     return $id;
@@ -336,7 +375,7 @@ function ue_ai_saglayici(): array {
   return [$p, $key];
 }
 
-function ue_ai_istem(PDO $pdo, array $t, ?array $tip, array $setler, array $katAd): array {
+function ue_ai_istem(PDO $pdo, array $t, array $setler, array $katAd): array {
   $set = null; foreach ($setler as $s) if ($s['id'] === $t['secenek_set_id']) $set = $s;
   $kil = ue_kilavuz();
   $sys = "Sen KY Home'un (söz, nişan, isteme ürünleri; kişiye özel tasarım) Türkçe e-ticaret içerik editörüsün. Ürün kayıtlarını ikas sitesine hazırlıyorsun.\n"
@@ -347,12 +386,12 @@ function ue_ai_istem(PDO $pdo, array $t, ?array $tip, array $setler, array $katA
     . "Doğruluğu etkileyen eksik bilgiyi uydurma; 'uyarilar' alanına kısa soru/not olarak yaz.\n";
   if ($kil !== '') $sys .= "\n=== YAZIM KILAVUZU (Ahmet'in onayladığı üslup ve kurallar; buna uy) ===\n" . $kil . "\n=== KILAVUZ SONU ===\n";
   else $sys .= "\nBaşlık anlaşılır ve arama odaklı; açıklama 2-3 doğal paragraf.\n";
-  $u = "Ürün tipi: " . ($tip['ad'] ?? '-') . "\n";
-  if (!empty($tip['yazim_notu'])) $u .= "Bu tip için not: " . $tip['yazim_notu'] . "\n";
+  $u = '';
+  foreach (ue_kat_varsayilan($pdo, $t['kategori_idleri'])['notlar'] ?? [] as $n) $u .= "Kategori notu — " . $n . "\n";
   $u .= "Kategoriler: " . (implode(', ', array_filter(array_map(static fn($k) => $katAd[$k] ?? null, $t['kategori_idleri']))) ?: '-') . "\n";
   $u .= "Satış fiyatı: " . $t['fiyat'] . " TL" . ($t['indirimli_fiyat'] ? " (indirimli " . $t['indirimli_fiyat'] . " TL)" : '') . " — açıklamaya fiyat yazma.\n";
   if ($set) $u .= "Kişiselleştirme (müşteri sipariş verirken doldurur; açıklamada bunu doğal biçimde anlat): " . implode(', ', array_map(static fn($a) => $a['ad'], $set['alanlar'])) . "\n";
-  if ($tip && !empty($tip['set_icerikten'])) $u .= "Kişiselleştirme setini ürün içeriğine göre şu listeden seç ('secenek_seti' alanına adını aynen yaz): " . implode(' | ', array_map(static fn($s) => $s['ad'], array_filter($setler, static fn($s) => stripos($s['ad'], 'tepsi') !== false))) . "\n";
+  if (!empty($t['icerik']['set_icerikten'])) $u .= "Kişiselleştirme setini ürün içeriğine göre şu listeden seç ('secenek_seti' alanına adını aynen yaz): " . implode(' | ', array_map(static fn($s) => $s['ad'], array_filter($setler, static fn($s) => stripos($s['ad'], 'tepsi') !== false))) . "\n";
   $u .= "\nAhmet'in kaba anlatımı:\n" . $t['kaba_metin'];
   return [$sys, $u];
 }
@@ -362,10 +401,9 @@ function ue_ai_olustur(PDO $pdo, int $id): array {
   if ($t['durum'] === 'gonderildi') throw new RuntimeException('ikas\'a gönderilmiş ürün');
   if (!$t['gorseller']) throw new RuntimeException('önce resim ekleyin');
   [$prov, $key] = ue_ai_saglayici();
-  $tip = ue_tip($pdo, $t['tip_id']);
   $setler = []; try { $setler = ue_setler(); } catch (Throwable $e) {}
   $katAd = array_column(ue_kategoriler($pdo), 'ad', 'id');
-  [$sys, $u] = ue_ai_istem($pdo, $t, $tip, $setler, $katAd);
+  [$sys, $u] = ue_ai_istem($pdo, $t, $setler, $katAd);
   $icerik = [['type' => 'input_text', 'text' => $u]];
   foreach (array_slice($t['gorseller'], 0, 8) as $g) {
     $k = ue_kucuk($id, $g['f'], 1024); if (!$k) continue;
@@ -397,7 +435,7 @@ function ue_ai_olustur(PDO $pdo, int $id): array {
   $ic['uyarilar'] = array_slice(array_map(static fn($x) => mb_substr((string)$x, 0, 300), (array)($r['uyarilar'] ?? [])), 0, 10);
   $ic['ai'] = ['model' => $model, 'zaman' => date('Y-m-d H:i'), 'kullanim' => $j['usage'] ?? null];
   $set = $t['secenek_set_id'];
-  if ($tip && !empty($tip['set_icerikten']) && trim((string)$r['secenek_seti']) !== '') foreach ($setler as $s) if (ikas_norm($s['ad']) === ikas_norm((string)$r['secenek_seti'])) { $set = $s['id']; $ic['set_onerildi'] = $s['ad']; }
+  if (!empty($t['icerik']['set_icerikten']) && trim((string)$r['secenek_seti']) !== '') foreach ($setler as $s) if (ikas_norm($s['ad']) === ikas_norm((string)$r['secenek_seti'])) { $set = $s['id']; $ic['set_onerildi'] = $s['ad']; }
   $pdo->prepare("UPDATE urun_taslak SET icerik = ?, secenek_set_id = ?, durum = IF(durum = 'gonderildi', durum, 'taslak'), hata = NULL WHERE id = ?")
       ->execute([json_encode($ic, JSON_UNESCAPED_UNICODE), $set, $id]);
   return ue_taslak($pdo, $id);

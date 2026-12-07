@@ -3,7 +3,7 @@
  * Yeni urun (ikas): resim + kaba metin + fiyat -> AI icerik -> kontrol -> (Asama 2) ikas'a gonder.
  * Mantik: app/urun_ekle.php. Bu kopyada ikas'a YAZMA yok; "ikas'a gidecek veri" onizlenir.
  *   GET  ?api=liste | taslak&id= | onizle&id= | ayarlar | resim&id=&f=&k=360
- *   POST ?api=taslak_ac (multipart) | resim_ekle (multipart) | resim_sirala | kaydet | ai | sil | tip_kaydet | tip_oner | ayar_kaydet | yenile   (X-CSRF-Token)
+ *   POST ?api=taslak_ac (multipart) | resim_ekle (multipart) | resim_sirala | kaydet | ai | sil | kat_kaydet | kat_oner | ayar_kaydet | yenile   (X-CSRF-Token)
  */
 require __DIR__ . '/app/auth.php';
 require_login();
@@ -30,15 +30,15 @@ if ($api !== '') {
       if ($api === 'liste') {
         $setler = []; $setHata = '';
         try { $setler = ue_setler(); } catch (Throwable $e) { $setHata = ikas_hata_ipucu($e->getMessage()) ?: 'ikas\'a ulaşılamadı'; }
-        $out(['ok' => true, 'taslaklar' => ue_taslaklar($pdo), 'tipler' => ue_tipler($pdo, true), 'setler' => $setler, 'set_hata' => $setHata,
-              'kategoriler' => ue_kategoriler($pdo), 'kilavuz_var' => ue_kilavuz() !== '', 'durumlar' => UE_DURUMLAR,
+        $out(['ok' => true, 'taslaklar' => ue_taslaklar($pdo), 'seriler' => UE_SERILER, 'setler' => $setler, 'set_hata' => $setHata,
+              'kategoriler' => ue_kat_liste($pdo), 'kilavuz_var' => ue_kilavuz() !== '', 'durumlar' => UE_DURUMLAR,
               'ikas_yazabilir' => ue_ikas_yazabilir()]);
       }
       if ($api === 'taslak') { $t = ue_taslak($pdo, (int)($_GET['id'] ?? 0)); unset($t['olusturan']); $out(['ok' => true, 'taslak' => $t]); }
       if ($api === 'onizle') $out(['ok' => true] + ue_ikas_girdi($pdo, (int)($_GET['id'] ?? 0)));
       if ($api === 'ayarlar') {
         $kod = []; $d = null; try { $d = ue_seri_durumu($pdo); } catch (Throwable $e) {}
-        if ($d) foreach (array_unique(array_column(ue_tipler($pdo, true), 'sku_onek')) as $on) $kod[$on] = ue_sonraki_kod($pdo, $on, $d);
+        if ($d) foreach (array_keys(UE_SERILER) as $on) $kod[$on] = ue_sonraki_kod($pdo, $on, $d);
         $out(['ok' => true, 'kilavuz' => ue_kilavuz(), 'model' => ue_ayar('ai_model', 'gpt-5-mini'), 'siradaki' => $kod]);
       }
       $out(['ok' => false, 'hata' => 'bilinmeyen işlem'], 404);
@@ -65,12 +65,8 @@ if ($api !== '') {
       case 'kaydet': ue_taslak_kaydet($pdo, $id, (array)($b['alan'] ?? [])); $out(['ok' => true, 'taslak' => ue_taslak($pdo, $id)]);
       case 'ai': $out(['ok' => true, 'taslak' => ue_ai_olustur($pdo, $id)]);
       case 'sil': ue_taslak_sil($pdo, $id); $out(['ok' => true]);
-      case 'tip_kaydet':
-        foreach ((array)($b['tipler'] ?? []) as $t) if (is_array($t)) ue_tip_kaydet($pdo, $t);
-        $out(['ok' => true, 'tipler' => ue_tipler($pdo, true)]);
-      case 'tip_oner':
-        $o = []; foreach ((array)($b['onekler'] ?? []) as $on) if (preg_match('/^[A-Z0-9-]{2,20}$/', (string)$on)) $o[$on] = ue_tip_oneri((string)$on);
-        $out(['ok' => true, 'oneri' => $o]);
+      case 'kat_kaydet': ue_kat_kaydet($pdo, (array)($b['kategoriler'] ?? [])); $out(['ok' => true, 'kategoriler' => ue_kat_liste($pdo)]);
+      case 'kat_oner': $out(['ok' => true, 'oneri' => ue_kat_oneri($pdo)]);
       case 'ayar_kaydet':
         if (array_key_exists('kilavuz', $b)) ue_kilavuz_yaz((string)$b['kilavuz']);
         if (isset($b['model']) && preg_match('/^[a-z0-9.\-]{3,60}$/i', (string)$b['model'])) ue_ayar_yaz('ai_model', (string)$b['model']);

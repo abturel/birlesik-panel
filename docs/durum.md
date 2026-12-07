@@ -28,7 +28,7 @@ KY Home (söz/nişan hediye setleri) için tek panel: eski "içerik yönetimi" v
   - "Konsept Regi" (ikas yazım hatası) de folyo/metal rengine eşlenir.
 
 ## Migration listesi
-001 giriş denemeleri · 002 atölye menü · 003 etiket store · 004 eski siparişleri arşivle · 005 etkinlik tarihi + manuel sıra · 006 parça üstlenme/monitör · 007 ikas sipariş aktarımı · 008 ikas parça kuralları · 009 ikas ürün kataloğu + folyo kalemleri + etiket sayfası · 010–013 (db/migrations) · 014 yeni ürün ekleme (urun_tipi, urun_taslak).
+001 giriş denemeleri · 002 atölye menü · 003 etiket store · 004 eski siparişleri arşivle · 005 etkinlik tarihi + manuel sıra · 006 parça üstlenme/monitör · 007 ikas sipariş aktarımı · 008 ikas parça kuralları · 009 ikas ürün kataloğu + folyo kalemleri + etiket sayfası · 010–013 (db/migrations) · 014 yeni ürün ekleme (urun_kategori_varsayilan, urun_taslak).
 
 ## Ahmet'ten beklenenler
 1. Ürün eşleme ekranında ürünleri eşlemek (parçalar, folyo kalemleri, çikolata adedi). Şu an yalnız 2 TEST eşlemesi var (aşağıda); Ahmet görüp düzeltsin/kaldırsın.

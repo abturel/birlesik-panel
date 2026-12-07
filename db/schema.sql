@@ -937,6 +937,17 @@ CREATE TABLE IF NOT EXISTS `urun_dosyalari` (
   KEY `idx_siparis_no` (`siparis_no`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
 
+CREATE TABLE IF NOT EXISTS `urun_kategori_varsayilan` (
+  `ad` varchar(160) NOT NULL,
+  `desi` decimal(6,2) DEFAULT NULL,
+  `secenek_set_id` varchar(64) DEFAULT NULL,
+  `set_icerikten` tinyint(1) NOT NULL DEFAULT '0',
+  `sku_onek` varchar(20) DEFAULT NULL,
+  `yazim_notu` text,
+  `guncelleme` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`ad`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
 CREATE TABLE IF NOT EXISTS `urun_sablonlari` (
   `id` int NOT NULL AUTO_INCREMENT,
   `urun_tipi` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
@@ -950,7 +961,6 @@ CREATE TABLE IF NOT EXISTS `urun_sablonlari` (
 CREATE TABLE IF NOT EXISTS `urun_taslak` (
   `id` int NOT NULL AUTO_INCREMENT,
   `durum` varchar(12) NOT NULL DEFAULT 'taslak',
-  `tip_id` int DEFAULT NULL,
   `kaba_metin` text NOT NULL,
   `fiyat` decimal(10,2) DEFAULT NULL,
   `indirimli_fiyat` decimal(10,2) DEFAULT NULL,
@@ -969,18 +979,4 @@ CREATE TABLE IF NOT EXISTS `urun_taslak` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_urun_taslak_sku` (`sku`),
   KEY `ix_urun_taslak_durum` (`durum`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
-
-CREATE TABLE IF NOT EXISTS `urun_tipi` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `ad` varchar(120) NOT NULL,
-  `sku_onek` varchar(20) NOT NULL,
-  `kategori_idleri` text,
-  `secenek_set_id` varchar(64) DEFAULT NULL,
-  `set_icerikten` tinyint(1) NOT NULL DEFAULT '0',
-  `desi` decimal(6,2) DEFAULT NULL,
-  `yazim_notu` text,
-  `sira` int NOT NULL DEFAULT '0',
-  `aktif` tinyint(1) NOT NULL DEFAULT '1',
-  PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;

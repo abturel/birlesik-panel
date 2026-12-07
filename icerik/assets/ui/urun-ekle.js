@@ -30,7 +30,7 @@
       if (o === 1 && d.size < 1.8e6 && d.type === 'image/jpeg') { bmp.close(); return d; }
       const c = document.createElement('canvas'); c.width = Math.round(bmp.width * o); c.height = Math.round(bmp.height * o);
       const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
-      const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+      let b = null; for (const q of [0.9, 0.8, 0.7]) { b = await new Promise(r => c.toBlob(r, 'image/jpeg', q)); if (!b || b.size < 1.9e6) break; } // sunucu siniri 2 MB
       return b ? new File([b], d.name.replace(/\.[a-z0-9]+$/i, '') + '.jpg', { type: 'image/jpeg' }) : d;
     } catch (_) { return d; }
   }

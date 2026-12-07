@@ -52,7 +52,7 @@
     const o = {};
     for (const k of V.kategoriler) {
       if (!ids.includes(k.id)) continue;
-      for (const f of ['sku_onek', 'desi', 'secenek_set_id']) if (o[f] == null && k[f] != null && k[f] !== '') o[f] = { v: k[f], k: k.ad };
+      for (const f of ['sku_onek', 'desi', 'secenek_set_id']) if (o[f] == null && k[f] != null && k[f] !== '' && (f !== 'secenek_set_id' || set(k[f]))) o[f] = { v: k[f], k: k.ad };
       if (!o.set_icerikten && +k.set_icerikten) o.set_icerikten = { v: 1, k: k.ad };
     }
     return o;
@@ -219,7 +219,7 @@
           <label>Ürün kodu<input name="sku" value="${e(T.sku)}"></label>
           <label>GTIN (barkod)<input name="barkod" value="${e(T.barkod ?? '')}" inputmode="numeric" placeholder="boş bırakılabilir"><small>Geçerli GTIN yoksa boş bırak; ürün koduyla aynı olamaz.</small></label>
         </div>
-        <label>Kişiselleştirme<select name="secenek_set_id"><option value="">— Yok —</option>${V.setler.map(x => `<option value="${e(x.id)}" ${x.id === T.secenek_set_id ? 'selected' : ''}>${e(x.ad)}</option>`).join('')}</select>
+        <label>Kişiselleştirme<select name="secenek_set_id"><option value="">— Yok —</option>${T.secenek_set_id && !set(T.secenek_set_id) ? `<option value="${e(T.secenek_set_id)}" selected>⚠ ikas'ta bulunamadı (silinmiş olabilir)</option>` : ''}${V.setler.map(x => `<option value="${e(x.id)}" ${x.id === T.secenek_set_id ? 'selected' : ''}>${e(x.ad)}</option>`).join('')}</select>
           <small class="ue-set-alan">${s ? e(s.alanlar.map(a => a.ad + (a.zorunlu ? '*' : '')).join(' · ')) : ''}</small></label>
         <details class="ue-seo" ${ic.meta_baslik || ic.meta_aciklama || ic.slug || (ic.etiketler || []).length ? 'open' : ''}><summary>SEO alanları <small>isteğe bağlı — boş bırakırsan ikas kendisi oluşturur</small></summary>
           <label>Meta başlık ${sayac(0, 60)}<input name="meta_baslik" value="${e(ic.meta_baslik)}" maxlength="200"></label>
@@ -316,7 +316,7 @@
       <td><b>${e(k.ad)}</b>${+k.haric ? '<small> genel</small>' : ''}</td>
       <td><select data-k="sku_onek" aria-label="Kod serisi"><option value="">—</option>${Object.entries(V.seriler || {}).map(([s2, ad]) => `<option value="${e(s2)}" ${s2 === k.sku_onek ? 'selected' : ''}>${e(s2.replace('KYH-', ''))}</option>`).join('')}</select></td>
       <td><input data-k="desi" value="${e(sayi(k.desi))}" size="4" inputmode="decimal" aria-label="Desi"></td>
-      <td><select data-k="secenek_set_id" aria-label="Kişiselleştirme"><option value="">— Yok —</option>${V.setler.map(x => `<option value="${e(x.id)}" ${x.id === k.secenek_set_id ? 'selected' : ''}>${e(x.ad)}</option>`).join('')}</select>
+      <td><select data-k="secenek_set_id" aria-label="Kişiselleştirme"><option value="">— Yok —</option>${k.secenek_set_id && !set(k.secenek_set_id) ? `<option value="${e(k.secenek_set_id)}" selected>⚠ ikas'ta bulunamadı (silinmiş olabilir)</option>` : ''}${V.setler.map(x => `<option value="${e(x.id)}" ${x.id === k.secenek_set_id ? 'selected' : ''}>${e(x.ad)}</option>`).join('')}</select>
         <label class="ue-k"><input type="checkbox" data-k="set_icerikten" ${+k.set_icerikten ? 'checked' : ''}> içeriğe göre seç</label></td>
       <td><textarea data-k="yazim_notu" rows="1" aria-label="Yazım notu" placeholder="Bu kategoriye özel not">${e(k.yazim_notu ?? '')}</textarea><small class="ue-oneri"></small></td></tr>`;
     govde.innerHTML = `

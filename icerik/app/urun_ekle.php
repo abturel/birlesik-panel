@@ -458,6 +458,7 @@ function ue_ikas_girdi(PDO $pdo, int $id): array {
   if (!$t['gorseller']) $sorun[] = 'resim yok';
   if (!$t['kategori_idleri']) $sorun[] = 'kategori seçilmedi';
   if (!$m['marka_id']) $sorun[] = 'ikas\'ta KY Home markası bulunamadı';
+  if ($t['secenek_set_id']) { try { if (!in_array($t['secenek_set_id'], array_column(ue_setler(), 'id'), true)) $sorun[] = 'kişiselleştirme seti ikas\'ta bulunamadı (silinmiş olabilir; yeniden seçin)'; } catch (Throwable $e) {} }
   $fiyat = ['sellPrice' => (float)$t['fiyat']]; if ($t['indirimli_fiyat'] !== null) $fiyat['discountPrice'] = (float)$t['indirimli_fiyat'];
   $girdi = [
     'name' => (string)($ic['baslik'] ?? ''), 'type' => 'PHYSICAL', 'description' => (string)($ic['aciklama_html'] ?? ''),

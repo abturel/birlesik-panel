@@ -340,7 +340,7 @@
       <div class="ue-tablo"><table><thead><tr><th>Kategori</th><th>Kod serisi</th><th>Desi</th><th>Kişiselleştirme</th><th>Yazım notu</th></tr></thead>
         <tbody>${V.kategoriler.map(satir).join('')}</tbody></table></div>
       <p class="ue-hata" role="alert" data-th></p>
-      <div class="ue-dugmeler"><button class="dg dg--yumusak" type="button" data-oner>Mevcut ürünlerden öner</button><button class="dg dg--sade" type="button" data-yenile>ikas listelerini yenile</button><span class="bosluk"></span><button class="dg dg--ana" type="button" data-tip-kaydet>Kaydet</button></div>
+      <div class="ue-dugmeler"><button class="dg dg--yumusak" type="button" data-oner>Mevcut ürünlerden öner</button><button class="dg dg--sade" type="button" data-yenile title="Kategorileri, kişiselleştirme setlerini ve ürün listesini ikas'tan hemen çeker (normalde saatte bir kendiliğinden güncellenir)">ikas'tan yenile</button><span class="bosluk"></span><button class="dg dg--ana" type="button" data-tip-kaydet>Kaydet</button></div>
     </section>`;
     const P = govde;
     P.querySelector('[data-md]').onchange = async ev => { const d = ev.target.files[0]; if (!d) return; if (d.size > 300000) return msj('Dosya çok büyük', 'hata'); P.querySelector('[data-kilavuz]').value = await d.text(); msj('Dosya okundu — Kaydet\'e bas.'); };
@@ -375,7 +375,7 @@
       } catch (er) { msj(er.message, 'hata'); }
       b.disabled = false; b.textContent = 'Mevcut ürünlerden öner';
     };
-    P.querySelector('[data-yenile]').onclick = async ev => { ev.target.disabled = true; try { await iste('yenile', { govde: {} }); await yukle(); msj('ikas listeleri yenilendi', 'tamam'); ayarCiz(); } catch (er) { msj(er.message, 'hata'); ev.target.disabled = false; } };
+    P.querySelector('[data-yenile]').onclick = async ev => { ev.target.disabled = true; try { const r = await iste('yenile', { govde: {} }); await yukle(); msj(`ikas listeleri yenilendi (${r.kategori} kategori, kişiselleştirme setleri, ürünler)`, 'tamam'); ayarCiz(); } catch (er) { msj(er.message, 'hata'); ev.target.disabled = false; } };
   }
 
   yukle().then(ciz).catch(er => { govde.innerHTML = `<p class="ue-bos">${e(er.message)}</p>`; });

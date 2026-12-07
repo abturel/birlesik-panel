@@ -53,6 +53,14 @@ function ue_setler(bool $yenile = false): array {
 }
 
 
+/** ikas kategorilerini hemen ceker (saatlik urun cekiminde de guncellenir). Yeni kategori eklenir, ad degisikligi guncellenir. */
+function ue_kategori_yenile(PDO $pdo): int {
+  $d = ikas_graphql('query { listCategory { id name } }'); $n = 0;
+  $st = $pdo->prepare('INSERT INTO ikas_kategori (id, ad) VALUES (?,?) ON DUPLICATE KEY UPDATE ad = VALUES(ad)');
+  foreach ((array)($d['listCategory'] ?? []) as $k) if (!empty($k['id'])) { $st->execute([mb_substr((string)$k['id'], 0, 64), mb_substr(trim((string)($k['name'] ?? '')), 0, 160)]); $n++; }
+  return $n;
+}
+
 /** Marka (KY Home) ve satis kanallari. */
 function ue_magaza(bool $yenile = false): array {
   return ue_onbellek('magaza', 86400, static function () {

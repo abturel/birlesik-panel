@@ -71,7 +71,7 @@ if ($api !== '') {
         if (array_key_exists('kilavuz', $b)) ue_kilavuz_yaz((string)$b['kilavuz']);
         if (isset($b['model']) && preg_match('/^[a-z0-9.\-]{3,60}$/i', (string)$b['model'])) ue_ayar_yaz('ai_model', (string)$b['model']);
         $out(['ok' => true]);
-      case 'yenile': ue_setler(true); ue_magaza(true); ue_katalog(true); $out(['ok' => true]);
+      case 'yenile': $n = ue_kategori_yenile($pdo); ue_setler(true); ue_magaza(true); ue_katalog(true); $out(['ok' => true, 'kategori' => $n]);
     }
     $out(['ok' => false, 'hata' => 'bilinmeyen işlem'], 404);
   } catch (RuntimeException $e) {

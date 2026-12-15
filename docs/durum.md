@@ -28,7 +28,7 @@ KY Home (söz/nişan hediye setleri) için tek panel: eski "içerik yönetimi" v
   - "Konsept Regi" (ikas yazım hatası) de folyo/metal rengine eşlenir.
 
 ## Migration listesi
-001 giriş denemeleri · 002 atölye menü · 003 etiket store · 004 eski siparişleri arşivle · 005 etkinlik tarihi + manuel sıra · 006 parça üstlenme/monitör · 007 ikas sipariş aktarımı · 008 ikas parça kuralları · 009 ikas ürün kataloğu + folyo kalemleri + etiket sayfası · 010–013 (db/migrations) · 014 yeni ürün ekleme (urun_kategori_varsayilan, urun_taslak).
+001 giriş denemeleri · 002 atölye menü · 003 etiket store · 004 eski siparişleri arşivle · 005 etkinlik tarihi + manuel sıra · 006 parça üstlenme/monitör · 007 ikas sipariş aktarımı · 008 ikas parça kuralları · 009 ikas ürün kataloğu + folyo kalemleri + etiket sayfası · 010–013 (db/migrations) · 014 yeni ürün ekleme (urun_kategori_varsayilan, urun_taslak) · 015 sosyal medya (sosyal_paket, sosyal_gonderi).
 
 ## Ahmet'ten beklenenler
 1. Ürün eşleme ekranında ürünleri eşlemek (parçalar, folyo kalemleri, çikolata adedi). Şu an yalnız 2 TEST eşlemesi var (aşağıda); Ahmet görüp düzeltsin/kaldırsın.
@@ -42,6 +42,7 @@ KY Home (söz/nişan hediye setleri) için tek panel: eski "içerik yönetimi" v
 - Bağımsız güvenlik denetimi + kod denetimi (ürün eşleme, folyo, siparis_folyo yazma uçları yeni; denetlenmedi).
 - Otomatik etiket/folyo dosya üretimi (şimdilik folyo işi kuyruğa düşer, SVG'yi folyo modülünden indirmek gerekir; etiket sayfa sayısı veride durur ama Etiket Sistemi'ne otomatik gönderilmez).
 - Canlıya geçiş planı: yedek (dosya + DB) → `birlestir-db` → `php bin/migrate.php` → `app/config.php` (DB, IKAS_*, APP_BASE_URL) → test (giriş, siparişler, ikas "Önizle", ürün çek) → cron: `*/5 * * * * php bin/ikas-cek.php` (+ günde bir `bin/ikas-urun-cek.php`).
+- Sosyal medya canlıya alma (ffmpeg, cron `bin/sosyal-isle.php`, sistem kontrolü, hesap başvuruları): **docs/sosyal-medya.md → Canlıya alma listesi**.
 - GitHub deposu: Ahmet isteyince.
 
 ## Bilinen riskler

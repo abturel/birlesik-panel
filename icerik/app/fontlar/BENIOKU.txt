@@ -1,0 +1,2 @@
+Noto Sans / Noto Serif (Google) — SIL Open Font License 1.1. Sosyal medya görsel/video yazıları için (app/sosyal.php).
+Sunucuda sistem fontu olmasa da çalışsın diye depoda tutulur.

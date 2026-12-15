@@ -32,4 +32,8 @@ define('IKAS_CLIENT_SECRET', '');
 // Gelistirme kopyasinda ikas'tan yalniz OKUMAYI acar (IKAS_* doldurulmali). Pinterest/e-posta yine kapali.
 // define('GELISTIRME_IKAS_OKU', true);
 
+// Sosyal medya videosu (Shorts/Reels) icin ffmpeg. Sunucuda /usr/bin/ffmpeg varsa gerekmez; yoksa tek dosyalik surumun yolu
+// (web klasorunun DISINDA; ornek: /home/KULLANICI/bin/ffmpeg). Ayrinti: docs/sosyal-medya.md
+// define('FFMPEG_YOLU', '/home/KULLANICI/bin/ffmpeg');
+
 ?>

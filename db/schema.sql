@@ -980,3 +980,44 @@ CREATE TABLE IF NOT EXISTS `urun_taslak` (
   UNIQUE KEY `uk_urun_taslak_sku` (`sku`),
   KEY `ix_urun_taslak_durum` (`durum`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE `sosyal_paket` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `urun_id` varchar(64) NOT NULL,
+  `urun_ad` varchar(255) NOT NULL DEFAULT '',
+  `sku` varchar(80) DEFAULT NULL,
+  `kaynak` varchar(10) NOT NULL DEFAULT 'elle',
+  `durum` varchar(14) NOT NULL DEFAULT 'hazirlaniyor',
+  `urun` longtext DEFAULT NULL,
+  `medya` longtext DEFAULT NULL,
+  `ek` longtext DEFAULT NULL,
+  `hata` varchar(500) DEFAULT NULL,
+  `olusturan` varchar(60) DEFAULT NULL,
+  `olusturma` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `guncelleme` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `ix_sosyal_paket_urun` (`urun_id`),
+  KEY `ix_sosyal_paket_durum` (`durum`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE `sosyal_gonderi` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `paket_id` int NOT NULL,
+  `platform` varchar(20) NOT NULL,
+  `durum` varchar(12) NOT NULL DEFAULT 'taslak',
+  `baslik` varchar(255) DEFAULT NULL,
+  `metin` text DEFAULT NULL,
+  `etiketler` text DEFAULT NULL,
+  `link` varchar(500) DEFAULT NULL,
+  `zaman` datetime DEFAULT NULL,
+  `paylasim` datetime DEFAULT NULL,
+  `dis_id` varchar(120) DEFAULT NULL,
+  `dis_url` varchar(500) DEFAULT NULL,
+  `hata` varchar(500) DEFAULT NULL,
+  `kontrol` text DEFAULT NULL,
+  `olusturma` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `guncelleme` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_sosyal_gonderi` (`paket_id`,`platform`),
+  KEY `ix_sosyal_gonderi_sira` (`durum`,`zaman`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;

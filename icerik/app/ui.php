@@ -61,6 +61,7 @@ function ky_ui_menu(): array {
       ['k' => 'ikas-siparis', 'ad' => 'ikas siparişleri', 'href' => ky_app_url('ikas.php')],
       ['k' => 'ikas-urun', 'ad' => 'Ürün eşleme', 'href' => ky_app_url('ikas-urunler.php')],
       ['k' => 'trendyol', 'ad' => 'Trendyol'],
+      ['k' => 'sosyal', 'ad' => 'Sosyal medya', 'href' => ky_app_url('sosyal.php')],
       ['k' => 'pinterest', 'ad' => 'Pinterest'],
       ['k' => 'blog', 'ad' => 'Blog'],
       ['k' => 'urun-asistani', 'ad' => 'Ürün asistanı'],

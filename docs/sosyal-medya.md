@@ -17,10 +17,15 @@ Ekran: **Ürün & İçerik → Sosyal medya** (`icerik/sosyal.php`). Mantık: `i
 1. **Paketin açılması.** İki yol var:
    - ikas'ta yeni ürün açılır; cron (`bin/sosyal-isle.php`) ya da "Yeni ürünleri tara" düğmesi bulur ve paket açar. Bu, ayar `oto_yeni` açıksa olur.
    - "+ Ürün seç" ile elle eklenir.
-2. **Paketin hazırlanması.** Ürün bilgisi ikas'tan okunur (yalnız okuma). En çok 8 fotoğraf 2560 px olarak indirilir. Üretilen medya:
-   - Kare (1080), 4:5, Story 9:16, Pinterest 2:3
-   - Shorts/Reels/TikTok videosu: 1080×1920, kare başına 3 sn, sonda KY Home kapanış kartı. Videoda fiyat yazmaz, çünkü fiyat sonradan değişir.
-   - Süre: ürün başına yaklaşık 35 sn, disk: yaklaşık 6 MB.
+2. **Paketin hazırlanması.** Ürün bilgisi ikas'tan okunur (yalnız okuma). En çok 8 fotoğraf 2560 px olarak indirilir (dosya adı ikas görsel kimliğiyle; ana fotoğraf önce). Tasarımlar `app/sosyal_tasarim.php` şablonlarıyla (HTML/CSS, Outfit fontu, KY Home logosu) Chromium'da resme çevrilir. Ahmet 15.12.2026'da bu tasarımları onayladı. Üretilen medya:
+   - **Gönderi 4:5:** bento (ana foto + ikinci foto + "Kişiye özel" kartı + özellik etiketleri) ve editoryal (renkli zemin, eğik çerçeve, rozet)
+   - **Kare 1:1** (Facebook, Google) ve **Pinterest 2:3**
+   - **Story 9:16:** her fotoğraf için bir tane; o fotoğrafın başlık ve alt yazısıyla
+   - **Video:** Shorts/Reels/TikTok; story slaytlarından, slayt başına 3,2 sn, sonda KY Home kapanış kartı. Videoda fiyat yazmaz, çünkü fiyat sonradan değişir.
+   - **Tasarım yazıları:** özellik etiketleri (en çok 3) ile her fotoğrafın başlık/alt yazısı ve "story ve videoda kullan" seçeneği. Yapay zekâ yazar ya da Ahmet düzeltir. Yazılardaki her sayı ürün bilgisinde geçmeli, geçmiyorsa uyarı çıkar. Fotoğraflar değişince foto yazıları sıfırlanır.
+   - **Renkler:** Ayarlar → Tasarım (bento, editoryal, story). Kullanım satırı da oradan ayarlanır ("Söz · Nişan · İsteme").
+   - Süre: ürün başına yaklaşık 45 sn, disk: yaklaşık 8 MB.
+   - Chromium yoksa basit çerçeveli görseller üretilir (B planı).
 3. **Metinlerin yazılması** ("Tüm platformların metnini yaz"). Ücretli OpenAI isteğidir; `ai_oto` açıksa kendiliğinden çalışır. Sonra notla düzeltilebilir.
 4. **Kural denetimi.** Her kayıtta çalışır; hata varsa otomatik paylaşım engellenir. Denetlenenler:
    - ürün bilgisinde olmayan renk
@@ -48,6 +53,10 @@ Genel geçiş sırası `docs/durum.md`'de. Sosyal medya için ek adımlar:
    - Hostingde `/usr/bin/ffmpeg` varsa bir şey yapmaya gerek yok.
    - Yoksa: tek dosyalık ffmpeg sürümünü (johnvansickle.com, amd64 static, md5 doğrulanarak) **web klasörünün dışına** yükle (örn. `~/bin/ffmpeg`, `chmod 755`). `icerik/app/config.php`'ye `define('FFMPEG_YOLU', '/home/KULLANICI/bin/ffmpeg');` ekle.
    - **proc_open kapalıysa** (paylaşımlı hostinglerde olur), **B planı** uygulanır: video VPS'te üretilir. Canlı panel paketi hazırlar ama videoyu VPS'teki işçi üretip canlıya yükler. Bu durumda ayrıca yapılacak.
+3b. **Chromium (tasarımlar için).** Sistem kontrolünde "Tasarım aracı" ✕ ise:
+   - Chrome for Testing linux64'ü web klasörünün dışına aç (yaklaşık 400 MB). `config.php`'ye `define('CHROMIUM_YOLU', '/home/KULLANICI/opt/chrome-linux64/chrome');` ekle.
+   - Paylaşımlı hostingde çalışmazsa (bellek ya da süreç sınırı), tasarımlar VPS'te üretilir; bkz. B planı.
+   - VPS'te Chromium `~/.local/opt/chromium-1255/chrome` yolunda.
 4. **Cron.** `*/15 * * * * cd /YOL && php bin/sosyal-isle.php >> ~/logs/sosyal.log 2>&1`
    - Video uzun sürdüğü için web isteğine bağlı kalmasın diye cron önerilir.
    - İlk çalışma yalnız işaret koyar; mevcut ürünler yeni sayılmaz.

@@ -20,18 +20,18 @@ const SM_PLATFORMLAR = [
   'tiktok'    => ['ad' => 'TikTok',         'oto' => true,  'meta' => false, 'medya' => 'video', 'baslik' => 0,   'metin' => 2200, 'etiket' => 8,  'link' => false],
   'pinterest' => ['ad' => 'Pinterest',      'oto' => true,  'meta' => false, 'medya' => 'pin',   'baslik' => 100, 'metin' => 500,  'etiket' => 0,  'link' => true],
   'google'    => ['ad' => 'Google İşletme', 'oto' => true,  'meta' => false, 'medya' => 'kare',  'baslik' => 0,   'metin' => 1500, 'etiket' => 0,  'link' => true],
-  'instagram' => ['ad' => 'Instagram',      'oto' => false, 'meta' => true,  'medya' => 'dikey', 'baslik' => 0,   'metin' => 2200, 'etiket' => 20, 'link' => false],
+  'instagram' => ['ad' => 'Instagram',      'oto' => false, 'meta' => true,  'medya' => 'gonderi', 'baslik' => 0,   'metin' => 2200, 'etiket' => 20, 'link' => false],
   'facebook'  => ['ad' => 'Facebook',       'oto' => false, 'meta' => true,  'medya' => 'kare',  'baslik' => 0,   'metin' => 3000, 'etiket' => 5,  'link' => true],
-  'threads'   => ['ad' => 'Threads',        'oto' => false, 'meta' => true,  'medya' => 'dikey', 'baslik' => 0,   'metin' => 500,  'etiket' => 1,  'link' => true],
+  'threads'   => ['ad' => 'Threads',        'oto' => false, 'meta' => true,  'medya' => 'gonderi', 'baslik' => 0,   'metin' => 500,  'etiket' => 1,  'link' => true],
   'bluesky'   => ['ad' => 'Bluesky',        'oto' => true,  'meta' => false, 'medya' => 'kare',  'baslik' => 0,   'metin' => 300,  'etiket' => 3,  'link' => true],
 ];
 const SM_VARSAYILAN_AKTIF = ['youtube', 'tiktok', 'pinterest', 'google', 'instagram', 'facebook'];
 /** Medya olculeri: ad => [en, boy, aciklama] */
 const SM_OLCULER = [
-  'kare'  => [1080, 1080, 'Kare 1:1 (Facebook, Google)'],
-  'dikey' => [1080, 1350, 'Dikey 4:5 (Instagram gönderi)'],
-  'story' => [1080, 1920, 'Story / Reels kapağı 9:16'],
-  'pin'   => [1000, 1500, 'Pinterest 2:3'],
+  'gonderi' => [1080, 1350, 'Gönderi 4:5 (Instagram, Facebook)'],
+  'story'   => [1080, 1920, 'Story 9:16 (her fotoğraf; video bunlardan)'],
+  'kare'    => [1080, 1080, 'Kare 1:1 (Facebook, Google)'],
+  'pin'     => [1000, 1500, 'Pinterest 2:3'],
 ];
 const SM_RESIM_EN_COK = 8;
 const SM_VIDEO_KARE_SN = 3.0;
@@ -75,7 +75,9 @@ function sm_sistem(): array {
   try { $d = sm_dizin(); $ok = is_writable($d); } catch (Throwable $e) { $ok = false; }
   $bos = @disk_free_space(dirname(__DIR__) . '/storage');
   $ek('Depolama (storage/sosyal)', $ok, ($ok ? 'yazılabilir' : 'yazılamıyor') . ($bos ? ' · boş alan ' . round($bos / 1073741824, 1) . ' GB (ürün başına ~6 MB)' : ''));
-  $ek('Font', is_file(sm_font('bold')), 'app/fontlar');
+  $ek('Font', is_file(sm_font('bold')) && is_file(__DIR__ . '/fontlar/Outfit.ttf'), 'app/fontlar');
+  $chr = function_exists('sm_chromium') ? sm_chromium() : '';
+  $ek('Tasarım aracı (Chromium)', $chr !== '', $chr !== '' ? 'tasarım şablonları açık' : 'yok: basit çerçeveli görseller üretilir (config.php CHROMIUM_YOLU; docs/sosyal-medya.md)');
   $ek('ikas okuma', ikas_yapilandirildi() && !ikas_gelistirmede_kapali(), 'IKAS_* ayarları');
   $son = (int)sm_ayar('tarama_ts', '0');
   $ek('Yeni ürün taraması', $son > 0, $son > 0 ? 'işaret: ' . date('d.m.Y H:i', (int)($son / 1000)) . ' sonrası açılan ürünler yeni sayılır' : 'henüz çalışmadı (cron: bin/sosyal-isle.php)');
@@ -114,7 +116,7 @@ function sm_ikas_urun(PDO $pdo, string $id): array {
   if (!$p) throw new RuntimeException('ürün ikas\'ta bulunamadı');
   $v = null; foreach ((array)$p['variants'] as $x) { if ($x['isActive'] ?? false) { $v = $x; break; } } $v ??= $p['variants'][0] ?? [];
   $im = array_values(array_filter((array)($v['images'] ?? []), static fn($i) => empty($i['isVideo']) && !empty($i['imageId'])));
-  usort($im, static fn($a, $b) => [empty($b['isMain']), $a['order'] ?? 99] <=> [empty($a['isMain']), $b['order'] ?? 99]);
+  usort($im, static fn($a, $b) => [empty($a['isMain']), (int)($a['order'] ?? 99)] <=> [empty($b['isMain']), (int)($b['order'] ?? 99)]); // ana fotograf once, sonra ikas sirasi
   $katAd = [];
   if ($p['categoryIds']) {
     $in = implode(',', array_fill(0, count($p['categoryIds']), '?'));
@@ -167,7 +169,7 @@ function sm_paketler(PDO $pdo, string $filtre = ''): array {
       GROUP_CONCAT(CONCAT(g.platform, ':', g.durum) ORDER BY g.id) AS g
     FROM sosyal_paket p LEFT JOIN sosyal_gonderi g ON g.paket_id = p.id WHERE $w GROUP BY p.id ORDER BY p.id DESC LIMIT 300")->fetchAll(PDO::FETCH_ASSOC);
   foreach ($rows as &$r) {
-    $m = json_decode((string)$r['medya'], true) ?: []; $r['kapak'] = !empty($m['kare']) ? 'kapak.jpg' : null; $r['video'] = !empty($m['video']); unset($r['medya']);
+    $m = json_decode((string)$r['medya'], true) ?: []; $r['kapak'] = !empty($m['gonderi']) ? 'kapak.jpg' : null; $r['video'] = !empty($m['video']); unset($r['medya']);
     $r['g'] = $r['g'] ? array_map(static fn($x) => explode(':', $x, 2), explode(',', $r['g'])) : [];
   }
   return $rows;
@@ -193,7 +195,7 @@ function sm_paket_hazirla(PDO $pdo, int $id): array {
     $mid = (string)ikas_ayar('merchant_id', '');
     $kaynak = [];
     foreach ($u['resimler'] as $i => $im) {
-      $hedef = sprintf('%s/kaynak/%02d.jpg', $dir, $i + 1);
+      $hedef = sprintf('%s/kaynak/%02d-%s.jpg', $dir, $i + 1, strtolower(substr(preg_replace('/[^0-9a-f]/i', '', $im), 0, 12))); // ikas kimligiyle: sira degisirse yanlis foto kullanilmaz
       if (!is_file($hedef) || filesize($hedef) < 1000) {
         $ok = false;
         foreach ([2560, 1080] as $b) { $bin = sm_indir((string)ikas_gorsel_url($mid, $im, $b)); if ($bin !== null && @imagecreatefromstring($bin)) { file_put_contents($hedef, $bin); $ok = true; break; } }
@@ -202,16 +204,14 @@ function sm_paket_hazirla(PDO $pdo, int $id): array {
       $kaynak[] = $hedef;
     }
     if (!$kaynak) throw new RuntimeException('fotoğraflar indirilemedi');
-    $medya = ['kaynak' => array_map('basename', $kaynak)];
-    foreach (SM_OLCULER as $ad => [$w, $h]) {
-      $medya[$ad] = [];
-      foreach ($kaynak as $i => $k) { $f = sprintf('%s-%02d.jpg', $ad, $i + 1); sm_cerceve($k, $w, $h, $dir . '/' . $f); $medya[$ad][] = $f; }
-    }
-    $kp = imagescale(sm_resim_ac($dir . '/' . $medya['kare'][0]), 360, 360, IMG_BILINEAR_FIXED); if ($kp) imagejpeg($kp, $dir . '/kapak.jpg', 82);
-    $yazilar = (array)($p['ek']['video_yazilari'] ?? []);
-    $medya['video'] = sm_video($dir, $kaynak, $u, $yazilar);
-    $pdo->prepare("UPDATE sosyal_paket SET urun_ad = ?, sku = ?, urun = ?, medya = ?, durum = 'hazir', hata = NULL WHERE id = ?")
-        ->execute([mb_substr($u['ad'], 0, 255), $u['sku'] ?: null, json_encode($u, JSON_UNESCAPED_UNICODE), json_encode($medya, JSON_UNESCAPED_UNICODE), $id]);
+    // ikas'tan kalkan fotograflar (siralama degistiyse) temizlenir; tasarim yazilari foto sayisina uyar
+    foreach (glob($dir . '/kaynak/*.jpg') ?: [] as $f) if (!in_array($f, $kaynak, true)) @unlink($f);
+    $yeniK = array_map('basename', $kaynak); $ek = $p['ek'];
+    if (($p['medya']['kaynak'] ?? null) !== $yeniK) unset($ek['fotolar']); // fotograflar degisti: foto yazilari yeniden (yanlis fotoya yazi gitmesin)
+    $pdo->prepare("UPDATE sosyal_paket SET urun_ad = ?, sku = ?, urun = ?, medya = ?, ek = ? WHERE id = ?")
+        ->execute([mb_substr($u['ad'], 0, 255), $u['sku'] ?: null, json_encode($u, JSON_UNESCAPED_UNICODE), json_encode(['kaynak' => $yeniK], JSON_UNESCAPED_UNICODE), json_encode($ek ?: new stdClass(), JSON_UNESCAPED_UNICODE), $id]);
+    sm_tasarim_uret($pdo, $id);
+    $pdo->prepare("UPDATE sosyal_paket SET durum = 'hazir', hata = NULL WHERE id = ?")->execute([$id]);
     $ins = $pdo->prepare("INSERT IGNORE INTO sosyal_gonderi (paket_id, platform, durum, link) VALUES (?,?, 'taslak', ?)");
     foreach (sm_platformlar() as $k => $pl) if ($pl['aktif']) $ins->execute([$id, $k, $pl['link'] ? $u['link'] : null]);
     sm_kontrol_hepsi($pdo, $id);
@@ -307,46 +307,8 @@ function sm_kapanis(string $kaynak, string $hedef, array $u): void {
 }
 function sm_kisa_ad(string $ad): string { return trim(preg_split('/\s*\|\s*/u', $ad)[0] ?? $ad); }
 
-/**
- * Shorts/Reels/TikTok videosu (1080x1920, 30 fps): her fotograf 3 sn yavas yakinlasma/uzaklasma, yumusak gecis, sonda kapanis karti.
- * Ses: storage/sosyal/muzik/*.mp3 varsa (yalniz TELIFSIZ muzik) biri, yoksa sessiz iz.
- */
-function sm_video(string $dir, array $kaynak, array $u, array $yazilar = []): ?string {
-  $ff = sm_ffmpeg(); if ($ff === '') return null;
-  $kare = array_slice($kaynak, 0, 6); $girdi = [];
-  foreach ($kare as $i => $k) {
-    $f = sprintf('%s/v-%02d.jpg', $dir, $i + 1);
-    $yazi = (string)($yazilar[$i] ?? ($i === 0 ? sm_kisa_ad($u['ad']) : ''));
-    sm_cerceve($k, 1080, 1920, $f, static function (\GdImage $c, int $W, int $H) use ($yazi) { sm_bant($c, $W, $H, $yazi); });
-    $girdi[] = $f;
-  }
-  $son = $dir . '/v-son.jpg'; sm_kapanis($kare[0], $son, $u); $girdi[] = $son;
-  $D = SM_VIDEO_KARE_SN; $X = SM_VIDEO_GECIS; $n = count($girdi); $toplam = $n * $D - ($n - 1) * $X;
-  $arg = [];
-  foreach ($girdi as $g) array_push($arg, '-loop', '1', '-framerate', '30', '-t', (string)$D, '-i', $g);
-  $muzik = glob(sm_dizin('muzik') . '/*.mp3') ?: [];
-  if ($muzik) array_push($arg, '-i', $muzik[array_rand($muzik)]); else array_push($arg, '-f', 'lavfi', '-t', (string)$toplam, '-i', 'anullsrc=r=44100:cl=stereo');
-  $fz = []; $kadr = (int)($D * 30);
-  foreach ($girdi as $i => $_) {
-    $z = $i === $n - 1 ? "1" : ($i % 2 ? "1.08-0.08*on/$kadr" : "1+0.08*on/$kadr");
-    $fz[] = "[$i:v]scale=2160:3840,zoompan=z='$z':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1080x1920:fps=30,setsar=1,format=yuv420p[v$i]";
-  }
-  $son = 'v0';
-  for ($i = 1; $i < $n; $i++) { $fz[] = "[$son][v$i]xfade=transition=fade:duration=$X:offset=" . round($i * ($D - $X), 2) . "[x$i]"; $son = "x$i"; }
-  $fz[] = "[$n:a]atrim=0:$toplam,afade=t=out:st=" . max(0, $toplam - 1.5) . ":d=1.5[a]";
-  $cikti = $dir . '/video.mp4'; $gecici = $dir . '/video.tmp.mp4';
-  $cmd = array_merge([$ff, '-hide_banner', '-loglevel', 'error', '-y'], $arg, ['-filter_complex', implode(';', $fz), '-map', "[$son]", '-map', '[a]',
-    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p', '-r', '30', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', '-t', (string)$toplam, $gecici]);
-  $p = proc_open($cmd, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
-  if (!is_resource($p)) throw new RuntimeException('video aracı çalışmadı');
-  $out = stream_get_contents($pipes[1]); $err = stream_get_contents($pipes[2]); fclose($pipes[1]); fclose($pipes[2]);
-  $kod = proc_close($p);
-  if ($kod !== 0 || !is_file($gecici) || filesize($gecici) < 10000) { error_log('sosyal video: ' . mb_substr($err, 0, 400)); throw new RuntimeException('video üretilemedi'); }
-  rename($gecici, $cikti);
-  return 'video.mp4';
-}
 function sm_dosya_yolu(int $id, string $f): ?string {
-  if (!preg_match('/^[a-z0-9-]+\.(jpg|mp4)$/', $f)) return null;
+  if (!preg_match('#^(kaynak/)?[a-z0-9-]+\.(jpg|mp4)$#', $f)) return null;
   $p = dirname(__DIR__) . '/storage/sosyal/' . $id . '/' . $f;
   return is_file($p) ? $p : null;
 }
@@ -361,7 +323,8 @@ function sm_ai_saglayici(): array {
   return [$p, $key];
 }
 /**
- * Tum aktif platformlarin metnini tek istekte yazar. Girdi YALNIZ ikas urun bilgisi (fotograf gonderilmez: model gordugunu degil, yazili olani anlatir).
+ * Tum aktif platformlarin metnini + tasarim yazilarini (ozellik etiketleri, her fotografin baslik/alt yazisi) tek istekte yazar.
+ * Bilgi kaynagi ikas urun bilgisi; kucuk fotograflar YALNIZ hangi fotografta ne goruldugunu eslestirmek icin gonderilir (fotograf degistirilmez).
  * $not dolu: mevcut metinleri temel alip yalniz isteneni degistirir.
  */
 function sm_metin_yaz(PDO $pdo, int $id, string $not = '', ?string $tek = null): array {
@@ -390,7 +353,8 @@ function sm_metin_yaz(PDO $pdo, int $id, string $not = '', ?string $tek = null):
     . "EN ÖNEMLİ KURAL: Yalnız aşağıda verilen ürün bilgisini kullan. Bilgide olmayan renk, adet, malzeme, ölçü, parça veya özellik UYDURMA. Müşteri gönderide ne okursa kutudan onu çıkarmalı.\n"
     . "Fiyat yazarsan yalnız verilen fiyatı aynen yaz. Emin olmadığın her şeyi 'uyarilar'a yaz.\n"
     . "Amaç: ürünün aramalarda (Google, YouTube, Pinterest) bulunması ve siteye ziyaret. Anahtar kelimeleri (ör. isteme çiçeği, söz çikolatası, nişan tepsisi, kişiye özel) doğal kullan, art arda yığma. Emojiyi az kullan (en çok 2).\n"
-    . "Video yazıları: videonun karelerinin altına çıkacak 2-4 çok kısa yazı (en çok 6 kelime), ilki dikkat çekici, ürünü anlatan; adet/renk yalnız bilgide varsa.\n\n"
+    . "Tasarım yazıları: 'ozellikler' = görsellerde etiket olarak çıkacak en çok 3 kısa bilgi (en çok 3 kelime, ör. '160 çikolata', '2 anne gülü', 'İsim & tarih baskılı'); yalnız ürün bilgisinde YAZAN sayı ve özellikler.\n"
+    . "'fotolar' = verilen fotoğraf sırasıyla, her fotoğrafın story/video slaytında altına çıkacak başlık (en çok 5 kelime) ve alt yazı (en çok 7 kelime). Fotoğrafta GÖRÜNENİ anlat ama yalnız ürün bilgisiyle tutarlı olanı (ör. kurdeledeki isim baskısı, cam kutudaki çikolatalar); fotoğrafta ürün yoksa (ör. etiket kataloğu) ona göre yaz. İlk fotoğrafın başlığı ürünün kısa adı olsun. Emin değilsen alt yazıyı boş bırak.\n\n"
     . "=== AHMET'İN KURALLARI ===\n" . sm_kurallar() . "\nYasak ifadeler: " . implode(', ', sm_yasaklar());
   $girdi = "ÜRÜN BİLGİSİ (ikas'tan):\nAd: {$u['ad']}\nKategoriler: " . implode(', ', $u['kategoriler']) . "\nFiyat: " . $tl($u['fiyat'])
     . ($u['indirimli'] ? "\nİndirimli fiyat: " . $tl($u['indirimli']) : '') . "\nLink: {$u['link']}\nAçıklama: {$u['aciklama']}"
@@ -399,16 +363,24 @@ function sm_metin_yaz(PDO $pdo, int $id, string $not = '', ?string $tek = null):
   if ($not !== '') {
     $mevcut = [];
     foreach ($p['gonderiler'] as $g) if (in_array($g['platform'], $hedef, true)) $mevcut[$g['platform']] = ['baslik' => $g['baslik'], 'metin' => $g['metin'], 'etiketler' => $g['etiketler']];
-    $girdi .= "\n\n=== MEVCUT METİNLER (Ahmet'in düzeltmeleri dahil; bunları temel al) ===\n" . json_encode(['platformlar' => $mevcut, 'video_yazilari' => $p['ek']['video_yazilari'] ?? []], JSON_UNESCAPED_UNICODE)
+    $girdi .= "\n\n=== MEVCUT METİNLER (Ahmet'in düzeltmeleri dahil; bunları temel al) ===\n" . json_encode(['platformlar' => $mevcut, 'ozellikler' => $p['ek']['ozellikler'] ?? [],
+      'fotolar' => array_map(static fn($f) => ['baslik' => $f['b'] ?? '', 'alt' => $f['a'] ?? ''], (array)($p['ek']['fotolar'] ?? []))], JSON_UNESCAPED_UNICODE)
       . "\n\n=== AHMET'İN DÜZELTME İSTEĞİ ===\n" . mb_substr($not, 0, 1000) . "\nYalnız istenen değişikliği yap; gerisini aynen koru.";
   }
   $str = ['type' => 'string']; $ozel = [];
   foreach ($hedef as $k) $ozel[$k] = ['type' => 'object', 'additionalProperties' => false, 'required' => ['baslik', 'metin', 'etiketler'], 'properties' => ['baslik' => $str, 'metin' => $str, 'etiketler' => ['type' => 'array', 'items' => $str]]];
-  $sema = ['type' => 'object', 'additionalProperties' => false, 'required' => ['platformlar', 'video_yazilari', 'uyarilar'], 'properties' => [
+  $sema = ['type' => 'object', 'additionalProperties' => false, 'required' => ['platformlar', 'ozellikler', 'fotolar', 'uyarilar'], 'properties' => [
     'platformlar' => ['type' => 'object', 'additionalProperties' => false, 'required' => $hedef, 'properties' => $ozel],
-    'video_yazilari' => ['type' => 'array', 'items' => $str], 'uyarilar' => ['type' => 'array', 'items' => $str]]];
+    'ozellikler' => ['type' => 'array', 'items' => $str],
+    'fotolar' => ['type' => 'array', 'items' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['baslik', 'alt'], 'properties' => ['baslik' => $str, 'alt' => $str]]],
+    'uyarilar' => ['type' => 'array', 'items' => $str]]];
+  $icerik = [['type' => 'input_text', 'text' => $girdi . "\n\nFOTOĞRAFLAR (sırasıyla " . count((array)($p['medya']['kaynak'] ?? [])) . " adet; yalnız eşleştirme için):"]];
+  foreach (array_slice((array)($p['medya']['kaynak'] ?? []), 0, SM_RESIM_EN_COK) as $f) {
+    $y = sm_dizin((string)$id) . '/kaynak/' . $f; $k = @imagescale(sm_resim_ac($y), 512, -1, IMG_BILINEAR_FIXED);
+    if (!$k) continue; ob_start(); imagejpeg($k, null, 80); $icerik[] = ['type' => 'input_image', 'image_url' => 'data:image/jpeg;base64,' . base64_encode((string)ob_get_clean()), 'detail' => 'low'];
+  }
   $model = (string)sm_ayar('ai_model', 'gpt-5-mini');
-  $yuk = ['model' => $model, 'instructions' => $sys, 'input' => [['role' => 'user', 'content' => [['type' => 'input_text', 'text' => $girdi]]]], 'store' => false, 'max_output_tokens' => 8000,
+  $yuk = ['model' => $model, 'instructions' => $sys, 'input' => [['role' => 'user', 'content' => $icerik]], 'store' => false, 'max_output_tokens' => 8000,
           'text' => ['format' => ['type' => 'json_schema', 'name' => 'sosyal', 'strict' => true, 'schema' => $sema]]];
   $t0 = microtime(true);
   $log = static function (string $d, string $h = '', int $n = 0) use ($pdo, $prov, $model, $t0) {
@@ -429,25 +401,25 @@ function sm_metin_yaz(PDO $pdo, int $id, string $not = '', ?string $tek = null):
     $et = array_slice(array_values(array_filter(array_map(static fn($e) => mb_strtolower(trim(ltrim((string)$e, '#')), 'UTF-8'), (array)($x['etiketler'] ?? [])))), 0, max(0, $lim['etiket']));
     $up->execute([$lim['baslik'] ? mb_substr(trim((string)($x['baslik'] ?? '')), 0, 255) : null, trim((string)($x['metin'] ?? '')), json_encode($et, JSON_UNESCAPED_UNICODE), $id, $k]);
   }
-  $ek = $p['ek'];
-  $vy = array_slice(array_map(static fn($s) => mb_substr(trim((string)$s), 0, 60), (array)($r['video_yazilari'] ?? [])), 0, 4);
-  $videoDegisti = $tek === null && $vy && $vy !== ($ek['video_yazilari'] ?? []);
-  if ($tek === null) $ek['video_yazilari'] = $vy;
+  $ek = $p['ek']; $tasarimDegisti = false;
+  if ($tek === null) {
+    $oz = array_slice(array_values(array_filter(array_map(static fn($x) => mb_substr(trim((string)$x), 0, 28), (array)($r['ozellikler'] ?? [])))), 0, 3);
+    $eski = (array)($ek['fotolar'] ?? []); $yeni = [];
+    foreach (array_values((array)($p['medya']['kaynak'] ?? [])) as $i => $_) {
+      $x = (array)(((array)($r['fotolar'] ?? []))[$i] ?? []);
+      $yeni[] = ['b' => mb_substr(trim((string)($x['baslik'] ?? '')), 0, 40), 'a' => mb_substr(trim((string)($x['alt'] ?? '')), 0, 60), 'kullan' => $eski[$i]['kullan'] ?? true];
+    }
+    $tasarimDegisti = ($oz && $oz !== ($ek['ozellikler'] ?? [])) || $yeni !== $eski;
+    if ($oz) $ek['ozellikler'] = $oz;
+    $ek['fotolar'] = $yeni;
+  }
   $ek['uyarilar'] = array_slice(array_map(static fn($s) => mb_substr((string)$s, 0, 300), (array)($r['uyarilar'] ?? [])), 0, 10);
   $ek['ai'] = ['model' => $model, 'zaman' => date('Y-m-d H:i'), 'kullanim' => $j['usage'] ?? null];
   if ($not !== '') $ek['duzeltmeler'] = array_slice(array_merge($ek['duzeltmeler'] ?? [], [date('d.m H:i') . ' — ' . mb_substr($not, 0, 300)]), -10);
   $pdo->prepare('UPDATE sosyal_paket SET ek = ? WHERE id = ?')->execute([json_encode($ek, JSON_UNESCAPED_UNICODE), $id]);
-  if ($videoDegisti) { try { sm_video_yenile($pdo, $id); } catch (Throwable $e) { error_log('sosyal video yenile: ' . $e->getMessage()); } }
+  if ($tasarimDegisti) { try { sm_tasarim_uret($pdo, $id); } catch (Throwable $e) { error_log('sosyal tasarim: ' . $e->getMessage()); } }
   sm_kontrol_hepsi($pdo, $id);
   return sm_paket($pdo, $id);
-}
-/** Video yazilari degisince videoyu yeniden uretir (fotograflar zaten indirilmis). */
-function sm_video_yenile(PDO $pdo, int $id): void {
-  $p = sm_paket($pdo, $id); $dir = sm_dizin((string)$id);
-  $kaynak = array_map(static fn($f) => $dir . '/kaynak/' . $f, (array)($p['medya']['kaynak'] ?? []));
-  if (!$kaynak) return;
-  $m = $p['medya']; $m['video'] = sm_video($dir, $kaynak, $p['urun'], (array)($p['ek']['video_yazilari'] ?? []));
-  $pdo->prepare('UPDATE sosyal_paket SET medya = ? WHERE id = ?')->execute([json_encode($m, JSON_UNESCAPED_UNICODE), $id]);
 }
 
 /* ---------- kurallar (her kayitta calisir) ---------- */
@@ -550,3 +522,5 @@ function sm_isle(PDO $pdo, bool $tara = true, int $enCok = 3): array {
   }
   return $r;
 }
+
+require_once __DIR__ . '/sosyal_tasarim.php';

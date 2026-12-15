@@ -35,5 +35,7 @@ define('IKAS_CLIENT_SECRET', '');
 // Sosyal medya videosu (Shorts/Reels) icin ffmpeg. Sunucuda /usr/bin/ffmpeg varsa gerekmez; yoksa tek dosyalik surumun yolu
 // (web klasorunun DISINDA; ornek: /home/KULLANICI/bin/ffmpeg). Ayrinti: docs/sosyal-medya.md
 // define('FFMPEG_YOLU', '/home/KULLANICI/bin/ffmpeg');
+// Sosyal medya tasarimlari (HTML sablon -> resim) icin Chromium/Chrome. Yoksa basit cerceveli gorseller uretilir.
+// define('CHROMIUM_YOLU', '/home/KULLANICI/opt/chrome-linux64/chrome');
 
 ?>

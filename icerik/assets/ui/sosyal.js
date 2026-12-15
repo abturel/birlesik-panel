@@ -98,7 +98,17 @@
           <h2>Ürün</h2>
           <p class="sm-bilgi">${tl(u.indirimli || u.fiyat)}${u.indirimli ? ` <s>${tl(u.fiyat)}</s>` : ''} · ${e((u.kategoriler || []).join(', '))}${u.aktif === false ? ' · <b>ikas\'ta satışa kapalı</b>' : ''}<br><small class="ue-soluk">ikas'tan okundu: ${e(u.okuma || '—')}</small></p>
           <form class="sm-renk" data-renk><label>Ürünün renkleri <small class="ue-soluk">(fotoğrafa bakıp sen yaz; yapay zekâ yalnız bunları kullanır)</small><input name="renkler" value="${e(ek.renkler || '')}" placeholder="örn. pudra pembe, beyaz, gold"></label><button class="dg dg--sade" type="submit">Kaydet</button></form>
-          ${m.video ? `<h3>Kısa video <small class="ue-soluk">(Shorts · Reels · TikTok)</small></h3><video class="sm-video" controls playsinline preload="metadata" src="${dosya(P.id, m.video)}"></video>
+          ${(m.kaynak || []).length ? `<details class="sm-tas" ${P.tasarim_kontrol.length ? 'open' : ''}><summary>Tasarım yazıları</summary>
+            <form data-tas>
+              <label>Özellik etiketleri <small class="ue-soluk">(virgülle, en çok 3; yalnız üründe gerçekten olan)</small><input name="oz" value="${e((ek.ozellikler || []).join(', '))}"></label>
+              ${m.kaynak.map((f, i) => { const y = (ek.fotolar || [])[i] || { b: '', a: '', kullan: true }; return `<div class="sm-foto">
+                <img src="${dosya(P.id, 'kaynak/' + f)}" alt="" loading="lazy">
+                <div><input name="b${i}" value="${e(y.b)}" placeholder="Başlık (story / video)" aria-label="${i + 1}. fotoğraf başlığı"><input name="a${i}" value="${e(y.a)}" placeholder="Alt yazı" aria-label="${i + 1}. fotoğraf alt yazısı">
+                <label class="ue-k"><input type="checkbox" name="k${i}" ${y.kullan !== false ? 'checked' : ''}> story ve videoda kullan</label></div></div>`; }).join('')}
+              ${P.tasarim_kontrol.length ? `<ul class="sm-kontrol">${P.tasarim_kontrol.map(x => `<li>! ${e(x)}</li>`).join('')}</ul>` : ''}
+              <button class="dg dg--ana" type="submit">Kaydet ve tasarımları yenile</button>
+            </form></details>` : ''}
+          ${m.video ? `<h3>Kısa video <small class="ue-soluk">(Shorts · Reels · TikTok)</small></h3><video class="sm-video" controls playsinline preload="metadata" ${(m.story || []).length ? `poster="${dosya(P.id, m.story[0])}"` : ''} src="${dosya(P.id, m.video)}"></video>
             <div class="sm-dl"><a class="dg dg--sade" href="${dosya(P.id, m.video, 1)}">Videoyu indir</a></div>` : ''}
           ${Object.entries(V.olculer || {}).filter(([k]) => (m[k] || []).length).map(([k, ad]) => `
             <h3>${e(ad)}</h3><div class="sm-resimler">${m[k].map(f => `<a href="${dosya(P.id, f, 1)}" title="İndir"><img src="${dosya(P.id, f)}" alt="" loading="lazy"></a>`).join('')}</div>
@@ -114,7 +124,6 @@
               : `<button class="dg dg--ana dg--buyuk ue-ai" type="button" data-yaz>✨ Tüm platformların metnini yaz</button>`}
             <p class="ue-ipucu">Yapay zekâ yalnız ikas'taki ürün bilgisini kullanır; her metin kurallara göre denetlenir (renk, fiyat, yasak ifade, uzunluk). Her istek küçük bir OpenAI ücreti.</p>
             ${(ek.uyarilar || []).length ? `<div class="ue-not"><b>Kontrol et:</b><ul>${ek.uyarilar.map(x => `<li>${e(x)}</li>`).join('')}</ul></div>` : ''}
-            ${(ek.video_yazilari || []).length ? `<p class="ue-ipucu">Video yazıları: ${ek.video_yazilari.map(e).join(' · ')}</p>` : ''}
             ${(ek.duzeltmeler || []).length ? `<details class="ue-gecmis"><summary>Önceki düzeltmeler (${ek.duzeltmeler.length})</summary><ul>${ek.duzeltmeler.map(d => `<li>${e(d)}</li>`).join('')}</ul></details>` : ''}
           </div>` : ''}
           ${P.gonderiler.map(gonderiKart).join('')}
@@ -162,6 +171,13 @@
       bekle(b, 'Hazırlanıyor… (30–60 sn)');
       try { await iste('hazirla', { govde: { id: P.id } }); msj('Hazırlandı.', 'tamam'); await yukle(); paketCiz(P.id); } catch (er) { msj(er.message, 'hata'); birak(b); }
     });
+    const tf = govde.querySelector('[data-tas]');
+    if (tf) tf.onsubmit = async ev => {
+      ev.preventDefault(); const b = tf.querySelector('[type=submit]'); bekle(b, 'Tasarımlar yenileniyor… (30–60 sn)');
+      const fotolar = (P.medya.kaynak || []).map((_, i) => ({ b: tf['b' + i].value, a: tf['a' + i].value, kullan: tf['k' + i].checked }));
+      try { await iste('tasarim', { govde: { id: P.id, ozellikler: tf.oz.value.split(',').map(x => x.trim()).filter(Boolean), fotolar } }); msj('Tasarımlar yenilendi.', 'tamam'); paketCiz(P.id); }
+      catch (er) { msj(er.message, 'hata'); birak(b); }
+    };
     const rf = govde.querySelector('[data-renk]');
     if (rf) rf.onsubmit = async ev => { ev.preventDefault(); try { await iste('renk', { govde: { id: P.id, renkler: rf.renkler.value } }); msj('Renkler kaydedildi, metinler yeniden denetlendi.', 'tamam'); paketCiz(P.id); } catch (er) { msj(er.message, 'hata'); } };
     const ar = govde.querySelector('[data-arsiv]');
@@ -217,6 +233,15 @@
         <label>Kurallar (her satıra bir kural)<textarea data-a="kurallar" rows="8">${e(A.kurallar)}</textarea></label>
         <label>Yasak ifadeler (her satıra bir tane)<textarea data-a="yasak" rows="4">${e(A.yasak)}</textarea></label>
         <div class="ue-sira"><label>Site adresi<input data-a="site" value="${e(A.site)}"></label><label>Yapay zekâ modeli<input data-a="model" value="${e(A.model)}"></label></div>
+      </section>
+      <section class="ue-panel"><h2>Tasarım</h2>
+        <p class="ue-ipucu">Görsellerin vurgu renkleri ve üstte yazan kullanım satırı. Değiştirince yeni paketlerde geçerli olur; mevcut bir paket için pakette “Kaydet ve tasarımları yenile”.</p>
+        <div class="ue-sira sm-renkler">
+          <label>Bento gönderi<input type="color" data-a="renk_bento" value="${e(A.renkler.bento)}"></label>
+          <label>Editoryal gönderi<input type="color" data-a="renk_editoryal" value="${e(A.renkler.editoryal)}"></label>
+          <label>Story ve video<input type="color" data-a="renk_story" value="${e(A.renkler.story)}"></label>
+        </div>
+        <label>Kullanım satırı<input data-a="kullanim" value="${e(A.kullanim)}" maxlength="60"></label>
       </section>
       <p class="ue-hata" role="alert" data-h></p>
       <div class="ue-dugmeler"><span class="bosluk"></span><button class="dg dg--ana" type="button" data-kaydet>Kaydet</button></div>

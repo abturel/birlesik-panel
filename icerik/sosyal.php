@@ -2,7 +2,7 @@
 /**
  * Sosyal medya: ikas urunlerinden platform paketleri (metin + gorsel + Shorts videosu). Mantik: app/sosyal.php, plan: docs/sosyal-medya.md.
  *   GET  ?api=liste | paket&id= | urunler&q= | ayarlar | dosya&id=&f=[&indir=1] | zip&id=&tur=
- *   POST ?api=paket_ac | hazirla | yaz | kaydet | durum | renk | arsiv | tara | ayar_kaydet   (X-CSRF-Token)
+ *   POST ?api=paket_ac | hazirla | yaz | kaydet | durum | tasarim | renk | arsiv | tara | ayar_kaydet   (X-CSRF-Token)
  */
 require __DIR__ . '/app/auth.php';
 require_login();
@@ -52,10 +52,11 @@ if ($api !== '') {
       if ($api === 'liste') $out(['ok' => true, 'paketler' => sm_paketler($pdo, (string)($_GET['f'] ?? '')), 'platformlar' => sm_platformlar(), 'durumlar' => SM_DURUMLAR,
         'olculer' => array_map(static fn($o) => $o[2], SM_OLCULER), 'yayin_acik' => sm_yayin_acik(), 'video_var' => sm_ffmpeg() !== '',
         'ai_oto' => sm_ayar('ai_oto', '0') === '1', 'oto_yeni' => sm_ayar('oto_yeni', '1') === '1', 'tarama' => sm_ayar('tarama_ts', '0') !== '0']);
-      if ($api === 'paket') { $p = sm_paket($pdo, (int)($_GET['id'] ?? 0)); unset($p['olusturan']); foreach ($p['gonderiler'] as &$g) $g['tam'] = sm_tam_metin($g); $out(['ok' => true, 'paket' => $p]); }
+      if ($api === 'paket') { $p = sm_paket($pdo, (int)($_GET['id'] ?? 0)); unset($p['olusturan']); foreach ($p['gonderiler'] as &$g) $g['tam'] = sm_tam_metin($g); unset($g);
+        $p['tasarim_kontrol'] = $p['urun'] ? sm_tasarim_kontrol($p['urun'], $p['ek']) : []; $out(['ok' => true, 'paket' => $p]); }
       if ($api === 'urunler') $out(['ok' => true, 'urunler' => sm_urun_ara($pdo, mb_substr(trim((string)($_GET['q'] ?? '')), 0, 80))]);
       if ($api === 'ayarlar') $out(['ok' => true, 'kurallar' => sm_kurallar(), 'yasak' => implode("\n", sm_yasaklar()), 'model' => sm_ayar('ai_model', 'gpt-5-mini'),
-        'site' => sm_magaza_url(), 'oto_yeni' => sm_ayar('oto_yeni', '1') === '1', 'ai_oto' => sm_ayar('ai_oto', '0') === '1', 'platformlar' => sm_platformlar(), 'gelistirme' => function_exists('ky_gelistirme') && ky_gelistirme(), 'sistem' => sm_sistem()]);
+        'site' => sm_magaza_url(), 'oto_yeni' => sm_ayar('oto_yeni', '1') === '1', 'ai_oto' => sm_ayar('ai_oto', '0') === '1', 'platformlar' => sm_platformlar(), 'renkler' => sm_renkler(), 'kullanim' => sm_kullanim(), 'gelistirme' => function_exists('ky_gelistirme') && ky_gelistirme(), 'sistem' => sm_sistem()]);
       $out(['ok' => false, 'hata' => 'bilinmeyen işlem'], 404);
     }
     ky_origin_guard();
@@ -72,6 +73,7 @@ if ($api !== '') {
       case 'yaz': $pl = (string)($b['platform'] ?? ''); $out(['ok' => true, 'paket' => sm_metin_yaz($pdo, $id, (string)($b['not'] ?? ''), isset(SM_PLATFORMLAR[$pl]) ? $pl : null)]);
       case 'kaydet': sm_gonderi_kaydet($pdo, (int)($b['gonderi_id'] ?? 0), $b); $out(['ok' => true]);
       case 'durum': sm_gonderi_durum($pdo, (int)($b['gonderi_id'] ?? 0), (string)($b['durum'] ?? ''), ($b['zaman'] ?? '') ?: null, (string)($b['dis_url'] ?? '')); $out(['ok' => true]);
+      case 'tasarim': sm_tasarim_kaydet($pdo, $id, $b); $out(['ok' => true]);
       case 'renk': sm_renk_kaydet($pdo, $id, (string)($b['renkler'] ?? '')); $out(['ok' => true]);
       case 'arsiv': sm_paket_arsiv($pdo, $id, !empty($b['geri'])); $out(['ok' => true]);
       case 'tara': $out(['ok' => true] + sm_isle($pdo, true, 2));
@@ -83,6 +85,8 @@ if ($api !== '') {
         if (isset($b['oto_yeni'])) sm_ayar_yaz('oto_yeni', $b['oto_yeni'] ? '1' : '0');
         if (isset($b['ai_oto'])) sm_ayar_yaz('ai_oto', $b['ai_oto'] ? '1' : '0');
         if (isset($b['platformlar'])) sm_platform_kaydet((array)$b['platformlar']);
+        foreach (['renk_bento', 'renk_editoryal', 'renk_story'] as $k) if (isset($b[$k]) && preg_match('/^#[0-9a-f]{6}$/i', (string)$b[$k])) sm_ayar_yaz($k, strtoupper((string)$b[$k]));
+        if (isset($b['kullanim']) && trim((string)$b['kullanim']) !== '') sm_ayar_yaz('kullanim', mb_substr(trim((string)$b['kullanim']), 0, 60));
         $out(['ok' => true]);
     }
     $out(['ok' => false, 'hata' => 'bilinmeyen işlem'], 404);

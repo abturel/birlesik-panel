@@ -1,5 +1,5 @@
 -- Tarayicida (localStorage) tutulan kayitlar sunucuya: kullaniciya ozel (arayuz tercihleri, taslaklar, anahtarlar)
--- ve ortak (sablonlar, kurallar). Anahtarlar beyaz listededir: icerik/app/depo.php. Ozel model baski dosyalari storage/ozel-baski/.
+-- ve ortak (sablonlar, kurallar). Anahtarlar beyaz listededir: icerik/app/depo.php.
 CREATE TABLE IF NOT EXISTS kullanici_depo (
   kullanici_id int NOT NULL,
   anahtar varchar(120) NOT NULL,

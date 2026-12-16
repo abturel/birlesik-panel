@@ -260,34 +260,6 @@ ky_ui_baslat('Ana sayfa', 'ana');
     var birak = $('birak'), dosya = $('ozel-dosya'), listeEl = $('ozel-liste'), adet = $('ozel-adet'), cari = $('ozel-cari'),
         yeniBtn = $('ozel-yeni'), yeniKutu = $('ozel-yeni-kutu'), yAd = $('ozel-yc-ad'), durum = $('ozel-durum'), uret = $('ozel-uret');
     var dosyalar = [], yeni = false, calisiyor = false, sonUrl = null;
-    // Taslak sunucuda (api/ozel-baski.php): dosyalar, adet, cari ve son PDF baska cihazdan da acilir
-    var OB = <?= json_encode(ky_app_url('api/ozel-baski.php'), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>, CSRF = <?= json_encode(csrf_token()) ?>, sonPdf = null, alanZaman = null;
-    function obIste(islem, govde) {
-      var o = { method: govde ? 'POST' : 'GET', credentials: 'same-origin', headers: { 'Accept': 'application/json' } };
-      if (govde) { o.headers['X-CSRF-Token'] = CSRF; if (govde instanceof FormData) o.body = govde; else { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(govde); } }
-      return fetch(OB + '?islem=' + islem, o).then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || ('HTTP ' + r.status)); return j; }); });
-    }
-    function obUrl(id, indir) { return OB + '?islem=dosya&id=' + encodeURIComponent(id) + (indir ? '&indir=1' : ''); }
-    function dosyaAl(d) { return fetch(obUrl(d.id), { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); }).then(function (b) { return { id: d.id, name: d.ad, file: new File([b], d.ad, { type: b.type }) }; }); }
-    function alanlariKaydet() {
-      clearTimeout(alanZaman);
-      alanZaman = setTimeout(function () {
-        obIste('alanlar', { adet: parseInt(adet.value, 10) || 1, cari: cari.value, yeni: yeni ? { ad: yAd.value, tel: $('ozel-yc-tel').value, fiyat: $('ozel-yc-fiyat').value } : null })
-          .catch(function (e) { yaz('Seçimler sunucuya kaydedilemedi: ' + e.message, 'hata'); });
-      }, 600);
-    }
-    function pdfGoster(p) {
-      sonPdf = p; if (!p) return;
-      durum.hidden = false; durum.className = 'ozel-durum tamam'; durum.textContent = '';
-      var t = document.createElement('span'); t.textContent = 'Son PDF: ' + (p.sayfa || '?') + ' sayfa' + (p.cari ? ' · ' + p.cari : '') + ' · ' + (p.zaman || '') + '. ';
-      var a = document.createElement('a'); a.href = obUrl(p.id, true); a.className = 'dg dg--kucuk'; a.id = 'ozel-indir'; a.textContent = 'PDF’i indir';
-      var y = document.createElement('button'); y.type = 'button'; y.className = 'dg dg--kucuk dg--sade'; y.textContent = 'Yeni baskı (dosyaları temizle)';
-      y.addEventListener('click', function () {
-        if (!confirm('Yüklenen tasarımlar ve son PDF sunucudan silinsin mi?')) return;
-        obIste('temizle', {}).then(function () { dosyalar = []; sonPdf = null; adet.value = 1; durum.hidden = true; ciz(); }).catch(function (e) { yaz(e.message, 'hata'); });
-      });
-      durum.appendChild(t); durum.appendChild(a); durum.appendChild(document.createTextNode(' ')); durum.appendChild(y);
-    }
 
     // sekmeler
     [].forEach.call(document.querySelectorAll('[data-etsek]'), function (b) {
@@ -309,26 +281,17 @@ ky_ui_baslat('Ana sayfa', 'ana');
         var s = document.createElement('span'); s.className = 'dosya';
         var a = document.createElement('i'); a.textContent = f.name; s.appendChild(a);
         var x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', f.name + ' kaldır'); x.textContent = '×';
-        x.addEventListener('click', function () { dosyalar.splice(i, 1); ciz(); if (f.id) obIste('sil', { id: f.id }).catch(function (e) { yaz('Sunucudan silinemedi: ' + e.message, 'hata'); }); });
+        x.addEventListener('click', function () { dosyalar.splice(i, 1); ciz(); });
         s.appendChild(x); listeEl.appendChild(s);
       });
       birak.classList.toggle('dolu', dosyalar.length > 0);
       gecerli();
     }
     function ekle(liste) {
-      var fd = new FormData(), yeniler = [];
       [].forEach.call(liste, function (f) {
-        if (/^image\//.test(f.type) || /\.(png|jpe?g|webp|gif|zip)$/i.test(f.name)) { fd.append('dosya[]', f, f.name); yeniler.push(f); }
+        if (/^image\//.test(f.type) || /\.(png|jpe?g|webp|gif|zip)$/i.test(f.name)) dosyalar.push(f);
       });
-      if (!yeniler.length) return;
-      yaz('Dosyalar sunucuya yükleniyor…'); uret.disabled = true;
-      obIste('yukle', fd).then(function (j) {
-        var bilinen = {}; dosyalar.forEach(function (d) { if (d.id) bilinen[d.id] = 1; });
-        var gelen = j.t.dosyalar.filter(function (d) { return !bilinen[d.id]; });
-        gelen.forEach(function (d, i) { var f = yeniler.find(function (x) { return x.name === d.ad; }) || yeniler[i]; dosyalar.push({ id: d.id, name: d.ad, file: f }); });
-        if (j.hatalar && j.hatalar.length) yaz(j.hatalar.join(' · '), 'hata'); else if (sonPdf) pdfGoster(sonPdf); else durum.hidden = true;
-        ciz();
-      }).catch(function (e) { yaz('Yüklenemedi: ' + e.message, 'hata'); gecerli(); });
+      ciz();
     }
     function yaz(m, tur) {
       durum.hidden = false; durum.className = 'ozel-durum' + (tur ? ' ' + tur : ''); durum.textContent = m;
@@ -339,12 +302,10 @@ ky_ui_baslat('Ana sayfa', 'ana');
     ['dragenter', 'dragover'].forEach(function (ev) { birak.addEventListener(ev, function (e) { e.preventDefault(); birak.classList.add('surukle'); }); });
     ['dragleave', 'drop'].forEach(function (ev) { birak.addEventListener(ev, function (e) { e.preventDefault(); birak.classList.remove('surukle'); }); });
     birak.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files) ekle(e.dataTransfer.files); });
-    adet.addEventListener('input', function () { gecerli(); alanlariKaydet(); }); cari.addEventListener('change', function () { gecerli(); alanlariKaydet(); });
-    yAd.addEventListener('input', function () { gecerli(); alanlariKaydet(); });
-    $('ozel-yc-tel').addEventListener('input', alanlariKaydet); $('ozel-yc-fiyat').addEventListener('input', alanlariKaydet);
+    adet.addEventListener('input', gecerli); cari.addEventListener('change', gecerli); yAd.addEventListener('input', gecerli);
     yeniBtn.addEventListener('click', function () {
       yeni = !yeni; yeniKutu.hidden = !yeni; cari.disabled = yeni; yeniBtn.textContent = yeni ? 'Var olan cari' : '+ Yeni cari';
-      if (yeni) yAd.focus(); gecerli(); alanlariKaydet();
+      if (yeni) yAd.focus(); gecerli();
     });
 
     function cariyiGuncelle(liste, secili) {
@@ -369,7 +330,7 @@ ky_ui_baslat('Ana sayfa', 'ana');
         var d = e.data; if (!d || d.ky !== 'ozel-baski-yanit' || bitti) return;
         if (d.tip === 'hazir') {
           clearTimeout(zamanAsimi); zamanAsimi = setTimeout(function () { if (!bitti) { kapat(); yaz('İşlem zaman aşımına uğradı. Sayfayı yenileyip tekrar dene.', 'hata'); } }, 300000);
-          var veri = { ky: 'ozel-baski', files: dosyalar.map(function (d) { return d.file; }), adet: parseInt(adet.value, 10) || 1 };
+          var veri = { ky: 'ozel-baski', files: dosyalar, adet: parseInt(adet.value, 10) || 1 };
           if (yeni) veri.yeniCari = { name: yAd.value.trim(), phone: $('ozel-yc-tel').value, price: $('ozel-yc-fiyat').value }; else veri.cariId = cari.value;
           fr.contentWindow.postMessage(veri, location.origin);
         } else if (d.tip === 'durum') { yaz(d.m + '…');
@@ -379,29 +340,17 @@ ky_ui_baslat('Ana sayfa', 'ana');
           cariyiGuncelle(d.cariler || [], d.cari && d.cari.id);
           if (yeni) { yeniBtn.click(); }
           durum.hidden = false; durum.className = 'ozel-durum tamam'; durum.textContent = '';
-          var t = document.createElement('span'); t.textContent = d.sheets + ' sayfa PDF hazır · ' + (d.cari && d.cari.name || '') + ' carisine kaydedildi' + (d.kayit ? '' : ' (sunucu kaydı doğrulanamadı, Etiket aracında cariyi kontrol et)') + '. PDF sunucuya kaydediliyor… ';
+          var t = document.createElement('span'); t.textContent = d.sheets + ' sayfa PDF hazır · ' + (d.cari && d.cari.name || '') + ' carisine kaydedildi' + (d.kayit ? '' : ' (sunucu kaydı doğrulanamadı, Etiket aracında cariyi kontrol et)') + '. ';
           var a = document.createElement('a'); a.href = sonUrl; a.download = d.fname || 'ky-home-baski.pdf'; a.className = 'dg dg--kucuk'; a.id = 'ozel-indir'; a.textContent = 'PDF’i indir';
           durum.appendChild(t); durum.appendChild(a);
           kapat(); a.click();
-          var pf = new FormData(); pf.append('pdf', blob, d.fname || 'ky-home-baski.pdf'); pf.append('ad', d.fname || 'ky-home-baski.pdf'); pf.append('sayfa', d.sheets || 0); pf.append('cari', (d.cari && d.cari.name) || '');
-          obIste('pdf', pf).then(function (j) { pdfGoster(j.t.pdf); alanlariKaydet(); }).catch(function (e) { t.textContent = t.textContent.replace('PDF sunucuya kaydediliyor… ', 'PDF sunucuya kaydedilemedi (' + e.message + '); bu cihazdan indir. '); });
         }
       }
       window.addEventListener('message', al);
       zamanAsimi = setTimeout(function () { if (!bitti) { kapat(); yaz('Etiket aracı açılamadı. Sayfayı yenileyip tekrar dene.', 'hata'); } }, 40000);
       document.body.appendChild(fr);
     });
-    // Kaldigin yerden: sunucudaki taslagi yukle
     ciz();
-    obIste('durum').then(function (j) {
-      var t = j.t; adet.value = t.adet || 1;
-      if (t.yeni && t.yeni.ad) { yeniBtn.click(); yAd.value = t.yeni.ad; $('ozel-yc-tel').value = t.yeni.tel || ''; $('ozel-yc-fiyat').value = t.yeni.fiyat || '0'; }
-      else if (t.cari) cari.value = t.cari;
-      if (t.pdf) pdfGoster(t.pdf);
-      if (!t.dosyalar.length) { gecerli(); return; }
-      yaz(t.dosyalar.length + ' tasarım sunucudan getiriliyor…');
-      return Promise.all(t.dosyalar.map(dosyaAl)).then(function (l) { dosyalar = l; if (t.pdf) pdfGoster(t.pdf); else durum.hidden = true; ciz(); });
-    }).catch(function (e) { yaz('Kayıtlı taslak getirilemedi: ' + e.message, 'hata'); });
   })();
 
   var sek = [].slice.call(document.querySelectorAll('[data-sekme]')), paneller = [].slice.call(document.querySelectorAll('[data-panel]'));

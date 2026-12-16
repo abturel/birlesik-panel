@@ -23,8 +23,6 @@ const KY_DEPO = [
   ],
   // Ana sayfa: etiket yapistirma alani ve secimler
   'ana' => ['k' => ['ana_etiket_liste', 'ana_etiket_secim'], 'o' => []],
-  // Ozel model baski taslagi (api/ozel-baski.php yazar; dosyalar storage/ozel-baski/<kullanici>/)
-  'ozel-baski' => ['k' => ['ozel_baski'], 'o' => []],
   // Eski ikas yeni urun modulu
   'ikas-eski' => [
     'k' => ['ky_newprod_settings', 'ky_ai_provider', 'ky_openai_key', 'ky_anthropic_key', 'ky_test_mode'],

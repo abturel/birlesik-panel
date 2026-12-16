@@ -31,7 +31,9 @@ $app = static fn(string $p) => ky_e(ky_app_url($p));
 ky_ui_baslat('Monitör ayarları', 'ayar');
 ?>
   <style>
-    .ma-kutu { background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--k); padding: var(--b5); margin-bottom: var(--b5); max-width: 760px; }
+    .ma-kutu { background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--k); padding: var(--b5); margin-bottom: 0; min-width: 0; }
+    .ma-duzen { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: var(--b5); align-items: start; }
+    @media (max-width: 860px) { .ma-duzen { grid-template-columns: minmax(0, 1fr); } }
     .ma-kutu h2 { font-size: var(--fs-lg); margin-bottom: var(--b2); }
     .ma-kutu p { color: var(--yazi-2); font-size: var(--fs-sm); margin-bottom: var(--b3); }
     .ma-kutu label { display: block; font-size: var(--fs-sm); font-weight: 600; margin: var(--b3) 0 4px; }
@@ -44,6 +46,7 @@ ky_ui_baslat('Monitör ayarları', 'ayar');
   </style>
   <header class="ust"><div><h1>Monitör ayarları</h1><p>Atölye ekranı: <a href="<?= $app('monitor.php') ?>" target="_blank" rel="noopener"><b>monitor.php</b></a> · duyurular: <a href="<?= $app('modules/atolye/duyurular_yonet.php') ?>"><b>Duyuru panosu</b></a></p></div></header>
 
+  <div class="ma-duzen">
 <?php if ($yeni !== ''): ?>
   <section class="ma-kutu">
     <h2>Yeni monitör anahtarı</h2>
@@ -70,5 +73,6 @@ ky_ui_baslat('Monitör ayarları', 'ayar');
       <p style="margin-top:12px"><button class="dg dg--ana">Anahtar üret</button></p>
     </form>
   </section>
+  </div>
 
 <?php ky_ui_bitir('ayar');

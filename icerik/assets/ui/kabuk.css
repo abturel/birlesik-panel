@@ -154,6 +154,8 @@
 /* ---------- Kontrol paneli (ana sayfa) ---------- */
 .kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--b3); margin-bottom: var(--b8); }
 @media (min-width: 1800px) { .kpi { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+@media (min-width: 861px) { .kpi.kpi--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+div.kpi-k:hover { box-shadow: none; border-color: var(--cizgi); }
 .kpi-k { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--k-lg);
   min-width: 0; transition: border-color var(--gecis), box-shadow var(--gecis); }
 .kpi-k:hover { border-color: var(--cizgi-2); box-shadow: var(--golge); }

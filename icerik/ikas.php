@@ -122,7 +122,7 @@ $app = static fn(string $p) => ky_e(ky_app_url($p));
 ky_ui_baslat('ikas siparişleri', 'urun', ['alt_aktif' => 'ikas-siparis']);
 ?>
   <style>
-    .ik-kutu { background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--k); padding: var(--b5); margin-bottom: var(--b5); max-width: 980px; }
+    .ik-kutu { background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--k); padding: var(--b5); margin-bottom: var(--b5); min-width: 0; }
     .ik-kutu h2 { font-size: var(--fs-lg); margin-bottom: var(--b2); }
     .ik-kutu p, .ik-not { color: var(--yazi-2); font-size: var(--fs-sm); margin-bottom: var(--b3); }
     .ik-kutu label { display: block; font-size: var(--fs-sm); font-weight: 600; margin: var(--b2) 0 4px; }
@@ -133,16 +133,30 @@ ky_ui_baslat('ikas siparişleri', 'urun', ['alt_aktif' => 'ikas-siparis']);
     .ik-satir span { color: var(--soluk); }
     .ik-satir form { margin: 0; }
     .ik-form { border-top: 1px solid var(--cizgi); padding: var(--b3) 0; }
-    .ik-msj { background: var(--yarin-50); color: var(--yarin); border-radius: var(--k-sm); padding: 10px 14px; margin-bottom: var(--b4); max-width: 980px; }
-    .ik-uyari { background: var(--bugun-50); color: var(--bugun); border-radius: var(--k-sm); padding: 10px 14px; margin-bottom: var(--b4); max-width: 980px; font-weight: 600; }
+    .ik-msj { background: var(--yarin-50); color: var(--yarin); border-radius: var(--k-sm); padding: 10px 14px; margin-bottom: var(--b4); }
+    .ik-uyari { background: var(--bugun-50); color: var(--bugun); border-radius: var(--k-sm); padding: 10px 14px; margin-bottom: var(--b4); font-weight: 600; }
     .ik-onay { display: flex; align-items: center; gap: 8px; font-weight: 600; margin: var(--b2) 0; }
     .ik-onay input { width: 20px; height: 20px; }
+    /* Duzen: genis ekranda iki sutun (solda gunluk is: baglanti, eslesmeyen, son siparisler; sagda kurallar/eslemeler) */
+    .ik-duzen { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--b5); align-items: start; }
+    .ik-duzen > div { min-width: 0; }
+    .ik-satir b { min-width: 0; overflow-wrap: anywhere; }
+    @media (max-width: 1200px) { .ik-duzen { grid-template-columns: minmax(0, 1fr); } }
   </style>
   <header class="ust"><div><h1>ikas siparişleri</h1><p>ikas'taki siparişler otomatik sipariş listesine düşer (yalnız okuma; ikas'a yazılmaz). Her sipariş satırı ayrı bir sipariş olur.</p></div><span class="bosluk"></span><a class="dg dg--ana" href="<?= $app('ikas-urunler.php') ?>">Ürün eşleme</a></header>
+
+  <section class="kpi kpi--4" aria-label="ikas özeti">
+    <div class="kpi-k<?= $tanimli ? ' kpi-k--tamam' : ' kpi-k--uyari' ?>"><span class="kpi-ust"><?= ky_ui_ikon('magaza', 'i-sm') ?>Bağlantı</span><b><?= $tanimli ? 'Bağlı' : 'Kapalı' ?></b><small><?= $tanimli ? ky_e(IKAS_STORE) . '.myikas.com · yalnız okuma' : 'config.php ayarı eksik' ?></small></div>
+    <div class="kpi-k<?= is_array($son) && empty($son['ok']) ? ' kpi-k--uyari' : '' ?>"><span class="kpi-ust"><?= ky_ui_ikon('saat', 'i-sm') ?>Son çekim</span><b><?= $sonMs ? ky_e(date('H:i', intdiv($sonMs, 1000))) : '—' ?></b><small><?= $sonMs ? ky_e(date('d.m.Y', intdiv($sonMs, 1000))) : 'henüz yok' ?><?= is_array($son) ? ' · ' . (!empty($son['ok']) ? 'tamam' : 'hata') : '' ?></small></div>
+    <a class="kpi-k<?= $eslesmeyen ? ' kpi-k--uyari' : '' ?>" href="<?= $eslesmeyen ? '#eslesmeyen' : $app('ikas-urunler.php') ?>"><span class="kpi-ust"><?= ky_ui_ikon('uyari', 'i-sm') ?>Eşleşmeyen ürün</span><b><?= count($eslesmeyen) ?></b><small><?= $eslesmeyen ? 'parçası çıkmadı, eşleyin' : 'hepsi eşleşti' ?></small></a>
+    <div class="kpi-k"><span class="kpi-ust"><?= ky_ui_ikon('katman', 'i-sm') ?>Kurallar</span><b><?= count($kurallar) ?></b><small>parça kuralı · <?= count($alanEsleme) ?> seçenek eşlemesi</small></div>
+  </section>
 
 <?php if ($mesaj !== ''): ?><div class="ik-msj" role="status"><?= ky_e($mesaj) ?></div><?php endif; ?>
 <?php if ($eslesmeyen): ?><div class="ik-uyari">Eşleşmeyen ürün var (<?= count($eslesmeyen) ?>): bu siparişler listeye düştü ama ürün şablonu/aşamaları yok. Aşağıdan eşleyin.</div><?php endif; ?>
 
+  <div class="ik-duzen">
+  <div>
   <section class="ik-kutu">
     <h2>Bağlantı</h2>
     <p>
@@ -170,7 +184,7 @@ ky_ui_baslat('ikas siparişleri', 'urun', ['alt_aktif' => 'ikas-siparis']);
   </section>
 
 <?php if ($eslesmeyen): ?>
-  <section class="ik-kutu">
+  <section class="ik-kutu" id="eslesmeyen">
     <h2>Eşleşmeyen ürünler</h2>
     <p>Bu ürünlerden parça çıkmadı. Parçalarını, folyolarını ve çikolata adedini <a href="<?= $app('ikas-urunler.php') ?>">Ürün eşleme</a> ekranında girin
       (ya da "üretim gerekmez" işaretleyin); sonraki çekimde siparişe uygulanır. Ürün şablonu eşlemesi artık kullanılmıyor (eski siparişler etkilenmez).</p>
@@ -197,6 +211,8 @@ ky_ui_baslat('ikas siparişleri', 'urun', ['alt_aktif' => 'ikas-siparis']);
 <?php endforeach; ?>
   </section>
 
+  </div>
+  <div>
   <section class="ik-kutu">
     <h2>Parça kuralları (ürün adından)</h2>
     <p>Açık ürün eşlemesi yoksa ürünün <b>adındaki</b> anahtar kelimelerden parça listesi çıkarılır. Kelime başında eşleşir ve büyük/küçük harf, Türkçe karakter, kesme işareti önemsizdir (“gül” → “gülü”, “annegülü” içinde değil; “anne gülü” varken “gül” ayrıca saymaz). Parçalar bu tablodaki sırayla dizilir, aynı parça bir kez olur. Hiç kural tutmazsa ürün “eşleşmedi” kalır. “Ekstra Çikolata”, “Sunumluk Modeli” gibi seçenekler parça eklemez, yalnız notta görünür.</p>
@@ -268,4 +284,6 @@ ky_ui_baslat('ikas siparişleri', 'urun', ['alt_aktif' => 'ikas-siparis']);
       <button class="dg dg--yumusak dg--kucuk" type="submit" style="margin-top:var(--b3)">Ekle / güncelle</button>
     </form>
   </section>
+  </div>
+  </div>
 <?php ky_ui_bitir('urun'); ?>

@@ -28,7 +28,7 @@
 .ue-d--hata { color: var(--gec); background: var(--gec-50); }
 
 /* yeni */
-.ue-yeni, .ue-panel { background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--r); padding: 18px; max-width: 920px; }
+.ue-yeni, .ue-panel { background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--r); padding: 18px; }
 .ue-panel { max-width: none; margin-bottom: 14px; }
 .ue-panel h2 { font-size: 17px; margin: 0 0 4px; }
 .ue-adim { display: flex; align-items: center; gap: 10px; margin: 18px 0 8px; }

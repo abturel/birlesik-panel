@@ -40,13 +40,14 @@ function ky_etiket_pdf(array $cikti, array $t, string $duzen = 'tabaka'): string
       $kids[] = $ekle("<< /Type /Page /Parent $sayfalar 0 R /MediaBox [0 0 {$pt($s)} {$pt($s)}] /Resources $res /Contents $st 0 R >>");
       continue;
     }
-    $c0 = $t['cell']; $g = $t['gap']; $parca = [];
+    $kalip = ky_etiket_kalip(); if (!$kalip) throw new RuntimeException('Kalıp (ARMS + KY) okunamadı; tabaka üretilmedi.');
+    $c0 = $t['cell']; $g = $t['gap']; $parca = ["q\n" . $kalip['icerik'] . "\nQ"]; // sabit kalip: ARMS isaretleri + ust/alt KY
     for ($r = 0; $r < $t['rows']; $r++) for ($k = 0; $k < $t['cols']; $k++) {
       $x = $t['mx'] + $k * ($c0 + $g); $yUst = $t['my'] + $r * ($c0 + $g);
       $y = $t['ph'] - $yUst - $c0; // PDF koordinati alttan
       $parca[] = "q {$pt($c0)} 0 0 {$pt($c0)} {$pt($x)} {$pt($y)} cm /Im0 Do Q";
     }
-    if ($t['marks']) { // kesim isaretleri: izgaranin disinda, her kolon/satir sinirinda 4 mm cizgi
+    if (false) { // eski kesim isaretleri: sabit ARMS kalibi varken cizilmez (aracla ayni)
       $parca[] = '0 G 0.25 w';
       $gw = $t['cols'] * $c0 + ($t['cols'] - 1) * $g; $gh = $t['rows'] * $c0 + ($t['rows'] - 1) * $g;
       $x0 = $t['mx']; $yT = $t['ph'] - $t['my']; $yB = $yT - $gh;
@@ -58,7 +59,7 @@ function ky_etiket_pdf(array $cikti, array $t, string $duzen = 'tabaka'): string
     $icerik = implode("\n", $parca);
     $st = $ekle('<< /Length ' . strlen($icerik) . " >>\nstream\n$icerik\nendstream");
     for ($i = 0; $i < $c['sayfa']; $i++) // ayni icerik ve gorsel tekrar kullanilir (dosya kucuk kalir)
-      $kids[] = $ekle("<< /Type /Page /Parent $sayfalar 0 R /MediaBox [0 0 {$pt($t['pw'])} {$pt($t['ph'])}] /Resources $res /Contents $st 0 R >>");
+      $kids[] = $ekle("<< /Type /Page /Parent $sayfalar 0 R /MediaBox [0 0 {$kalip['w']} {$kalip['h']}] /Resources $res /Contents $st 0 R >>");
   }
   $obj[$katalog - 1] = "<< /Type /Catalog /Pages $sayfalar 0 R >>";
   $obj[$sayfalar - 1] = '<< /Type /Pages /Kids [' . implode(' ', array_map(static fn($k) => "$k 0 R", $kids)) . '] /Count ' . count($kids) . ' >>';
@@ -102,7 +103,9 @@ function ky_etiket_tabaka_png(array $c, array $t, int $dpi = 300): string {
   for ($r = 0; $r < $t['rows']; $r++) for ($k = 0; $k < $t['cols']; $k++)
     imagecopy($sheet, $tek, $px($t['mx'] + $k * $adim), $px($t['my'] + $r * $adim), 0, 0, $cs, $cs);
   imagedestroy($tek);
-  if ($t['marks']) { // PDF ile ayni: izgara disinda her kolon/satir sinirinda 4 mm cizgi (1 mm bosluk)
+  $kalip = ky_etiket_kalip(); if (!$kalip) throw new RuntimeException('Kalıp (ARMS + KY) okunamadı; tabaka üretilmedi.');
+  ky_etiket_kalip_gd($sheet, $kalip, $dpi); // sabit kalip: ARMS isaretleri + ust/alt KY
+  if (false) { // eski kesim isaretleri: sabit kalip varken cizilmez: izgara disinda her kolon/satir sinirinda 4 mm cizgi (1 mm bosluk)
     $siyah = imagecolorallocate($sheet, 0, 0, 0); imagesetthickness($sheet, max(1, (int)round($dpi / 300)));
     $gw = $t['cols'] * $t['cell'] + ($t['cols'] - 1) * $t['gap']; $gh = $t['rows'] * $t['cell'] + ($t['rows'] - 1) * $t['gap'];
     for ($k = 0; $k <= $t['cols']; $k++) { $x = $px($t['mx'] + $k * $adim - ($k === $t['cols'] ? $t['gap'] : 0));
@@ -120,4 +123,61 @@ function ky_etiket_oneri_adet(array $s, int $per): int {
   if ($c > 0) return min($c, $per * 20);
   $sy = (int)($s['etiket_sayfa'] ?? 0);
   return $per * max(1, min(20, $sy ?: 1));
+}
+
+/* ===== Sabit kalip ve KY korumasi (16.12.2026, Ahmet) =====
+ * Her tabaka (PDF/PNG) ARMS bos sablonunun (etiket-kalip/ky-329x483-arms.pdf) aynisi: ust/alt "KY" (KY Home isareti) her sayfada,
+ * yeri/boyutu degismez, kaldirilamaz; etiketler KY'ye ve ARMS isaretlerine binmez. Kalip okunamazsa tabaka URETILMEZ. */
+const KY_ETIKET_KY_ALAN = [[160.1, 3.9, 8.8, 5.0], [151.2, 469.2, 8.8, 5.1]]; // mm [x, ustten y, w, h]
+const KY_ETIKET_ARMS_ALAN = [[5, 4.5, 20, 1], [4.5, 5, 1, 20], [304, 4.5, 20, 1], [323.5, 5, 1, 20], [4.5, 428, 1, 20], [5, 437.5, 5, 1], [323.5, 428, 1, 20], [319, 437.5, 5, 1]]; // ARMS cubuklari (kaliptan, mm)
+
+/** Kalip PDF'inin tek sayfalik vektor icerigi: ['w'=>pt,'h'=>pt,'icerik'=>string]; yalniz yol/renk komutlari. */
+function ky_etiket_kalip(): ?array {
+  static $k = false; if ($k !== false) return $k;
+  $k = null; $d = @file_get_contents(__DIR__ . '/etiket-kalip/ky-329x483-arms.pdf');
+  if ($d === false || !str_starts_with($d, '%PDF')) return null;
+  if (!preg_match('~/MediaBox\s*\[\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\]~', $d, $mb) || !preg_match('~/Contents\s+(\d+)\s+0\s+R~', $d, $c)) return null;
+  if (!preg_match('~(?:^|[\r\n])' . $c[1] . '\s+0\s+obj\s*<<(.*?)>>\s*stream\r?\n~s', $d, $o, PREG_OFFSET_CAPTURE) || !preg_match('~/Length\s+(\d+)~', $o[1][0], $ln)) return null;
+  $ham = substr($d, $o[0][1] + strlen($o[0][0]), (int)$ln[1]);
+  if (str_contains($o[1][0], 'FlateDecode')) { $ham = @gzuncompress($ham); if ($ham === false) return null; }
+  if (preg_match('~(?:^|\s)(?:Tf|Do|BI|cs|CS|scn|SCN|gs|sh)(?:\s|$)~', $ham)) return null;
+  return $k = ['w' => (float)$mb[3] - (float)$mb[1], 'h' => (float)$mb[4] - (float)$mb[2], 'icerik' => trim($ham)];
+}
+
+/** Yerlesim KY/ARMS/sayfa denetimi; sorun varsa aciklama, yoksa null. */
+function ky_etiket_ky_kontrol(array $t): ?string {
+  if (abs($t['pw'] - 329) > 0.5 || abs($t['ph'] - 483) > 0.5) return 'Sayfa ölçüsü kalıpla aynı olmalı (329 × 483 mm).';
+  $kes = static fn(array $a, array $b, float $p): bool => $a[0] < $b[0] + $b[2] + $p && $b[0] < $a[0] + $a[2] + $p && $a[1] < $b[1] + $b[3] + $p && $b[1] < $a[1] + $a[3] + $p;
+  for ($r = 0; $r < $t['rows']; $r++) for ($k = 0; $k < $t['cols']; $k++) {
+    $h = [$t['mx'] + $k * ($t['cell'] + $t['gap']), $t['my'] + $r * ($t['cell'] + $t['gap']), $t['cell'], $t['cell']];
+    $yer = 'satır ' . ($r + 1) . ', sütun ' . ($k + 1);
+    if ($h[0] < 0 || $h[1] < 0 || $h[0] + $h[2] > $t['pw'] || $h[1] + $h[3] > $t['ph']) return "Etiket sayfa dışına taşıyor ($yer).";
+    foreach (KY_ETIKET_KY_ALAN as $a) if ($kes($h, $a, 1)) return "Etiket KY yazısının üstüne biniyor ($yer).";
+    foreach (KY_ETIKET_ARMS_ALAN as $a) if ($kes($h, $a, 1)) return "Etiket ARMS işaretinin üstüne biniyor ($yer).";
+  }
+  return null;
+}
+
+/** Kalibin vektor yollarini GD tuvaline doldurur (tabaka PNG). $px: mm -> piksel. */
+function ky_etiket_kalip_gd(\GdImage $im, array $kalip, float $dpi): void {
+  $s = $dpi / 72; $H = $kalip['h']; $renk = imagecolorallocate($im, 0, 0, 0); $yollar = []; $yol = []; $cur = [0, 0]; $yigin = [];
+  $bit = static function () use (&$yol, &$yollar) { if (count($yol) >= 3) $yollar[] = $yol; $yol = []; };
+  foreach (preg_split('~\s+~', $kalip['icerik']) as $tok) {
+    if ($tok === '') continue;
+    if (is_numeric($tok)) { $yigin[] = (float)$tok; continue; }
+    $a = $yigin; $yigin = [];
+    switch ($tok) {
+      case 'rg': $renk = imagecolorallocate($im, (int)round($a[0] * 255), (int)round($a[1] * 255), (int)round($a[2] * 255)); break;
+      case 'm': $bit(); $cur = [$a[0], $a[1]]; $yol[] = $cur; break;
+      case 'l': $cur = [$a[0], $a[1]]; $yol[] = $cur; break;
+      case 'c': [$x0, $y0] = $cur; for ($i = 1; $i <= 12; $i++) { $u = $i / 12; $v = 1 - $u;
+          $yol[] = [$v*$v*$v*$x0 + 3*$v*$v*$u*$a[0] + 3*$v*$u*$u*$a[2] + $u*$u*$u*$a[4], $v*$v*$v*$y0 + 3*$v*$v*$u*$a[1] + 3*$v*$u*$u*$a[3] + $u*$u*$u*$a[5]]; }
+        $cur = [$a[4], $a[5]]; break;
+      case 'h': $bit(); break;
+      case 'f*': case 'f': $bit();
+        foreach ($yollar as $p) { $n = []; foreach ($p as [$x, $y]) { $n[] = (int)round($x * $s); $n[] = (int)round(($H - $y) * $s); }
+          if (max(array_column($p, 1)) > 0) imagefilledpolygon($im, $n, $renk); }
+        $yollar = []; break;
+    }
+  }
 }

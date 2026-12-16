@@ -254,14 +254,14 @@ et06/Fikriye & Rahmi/16-11-2024/siyah</textarea>
           <div style="display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:10px;align-items:center;font-size:12px;color:var(--muted)">
             <label>Dizim<br><select id="shMode"><option value="fill">Tek tasarım → sayfayı doldur (88)</option><option value="seq">Sırayla diz (karışık)</option></select></label>
             <label class="opt" style="margin:0"><input type="checkbox" id="shCut"> Kesim çizgileri</label>
-            <label class="opt" style="margin:0"><input type="checkbox" id="shMarks"> Köşe poz işaretleri</label>
+            <label class="opt" style="margin:0;display:none"><input type="checkbox" id="shMarks"> Köşe poz işaretleri</label>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center">
             <button class="act ghost sm" id="kalipBtn">Kalıp PDF yükle (boş)</button>
             <span id="kalipStat" style="font-size:12px;color:var(--muted)">Kalıp yok — düz beyaz sayfa + işaretler</span>
             <button class="act ghost sm" id="kalipDel" style="display:none">Kaldır</button>
           </div>
-          <div class="hint" style="margin-top:8px">En sağlamı: kesim kalıbının <b>boş PDF</b>'ini bir kez yükle — her baskıda poz/kesim işaretleri sabit kalır, etiketler tam karelere oturur. Kalıp yüklemezsen ölçülere göre beyaz sayfaya dizer (Sol/Üst'ü kalıbınla aynı yap: örn. 17 / 20 / boşluk 0).</div>
+          <div class="hint" style="margin-top:8px">Her baskı sayfası sabit ARMS kalıbının (329 × 483) aynısıdır: köşe işaretleri ve üst/alt <b>KY</b> yazıları her sayfada aynı yerde ve boyutta çıkar, kaldırılamaz. Etiketler KY'nin ya da ARMS işaretlerinin üstüne binecek bir ayarda PDF üretilmez (varsayılan: Sol 17 / Üst 20 / boşluk 0).</div>
         </details>
         <input type="file" id="fileKalip" accept="application/pdf,.pdf" style="display:none">
         <div class="err" id="bulkErr"></div>
@@ -602,7 +602,24 @@ const SHDEF={pw:329,ph:483,cell:37,cols:8,rows:11,mx:17,my:20,gap:0,cut:false,ma
 const KKEY="kyhome_kalip_v1";let KALIP=null;
 function loadKalip(){try{KALIP=KV.getItem(KKEY)||null;}catch(e){KALIP=null;}updateKalipUI();}
 function saveKalip(){try{if(KALIP)KV.setItem(KKEY,KALIP);else KV.removeItem(KKEY);}catch(e){toast('Kalıp çok büyük — sunucu sürümünü kullan');}}
-function updateKalipUI(){const st=document.getElementById('kalipStat'),del=document.getElementById('kalipDel');if(!st)return;if(KALIP){st.textContent='Kalıp yüklü ✓ — baskı bunun üstüne dizilecek';del.style.display='';}else{st.textContent='Kalıp yok — düz beyaz sayfa + işaretler';del.style.display='none';}}
+function updateKalipUI(){const st=document.getElementById('kalipStat'),del=document.getElementById('kalipDel'),bt=document.getElementById('kalipBtn');if(!st)return;
+  st.textContent='Sabit kalıp: ARMS işaretli boş şablon (329×483) — üst ve alt KY yazıları her sayfada, kaldırılamaz';if(del)del.style.display='none';if(bt)bt.style.display='none';}
+/* ---- Sabit kalip ve KY korumasi (16.12.2026, Ahmet): her baski sayfasi ARMS bos sablonunun aynisi; ust/alt "KY" (KY Home isareti) her sayfada,
+   yeri/boyutu degismez, hicbir secenekle kaldirilamaz (atolyede baska firmalarin etiketleriyle karismasin). Etiket ve cari yazisi KY'ye binmez.
+   Kalip okunamazsa PDF URETILMEZ (KY'siz sayfa cikmaz). Yuklenen kalip (KALIP) baskida kullanilmaz. */
+const KALIP_SABIT_URL='../atolye/api/etiket-kalip/ky-329x483-arms.pdf';let KALIP_SABIT=null;
+const KY_ALAN=[{x:160.1,y:3.9,w:8.8,h:5.0},{x:151.2,y:469.2,w:8.8,h:5.1}]; // mm, ustten (kaliptaki KY yazilari)
+const ARMS_ALAN=[{x:5,y:4.5,w:20,h:1},{x:4.5,y:5,w:1,h:20},{x:304,y:4.5,w:20,h:1},{x:323.5,y:5,w:1,h:20},{x:4.5,y:428,w:1,h:20},{x:5,y:437.5,w:5,h:1},{x:323.5,y:428,w:1,h:20},{x:319,y:437.5,w:5,h:1}]; // ARMS cubuklari (kaliptan, mm, ustten)
+async function sabitKalip(){if(KALIP_SABIT)return KALIP_SABIT;const r=await fetch(KALIP_SABIT_URL,{credentials:'same-origin'});if(!r.ok)throw new Error('Kalıp (ARMS + KY) okunamadı; PDF üretilmedi.');
+  const b=new Uint8Array(await r.arrayBuffer());if(String.fromCharCode(b[0],b[1],b[2],b[3])!=='%PDF')throw new Error('Kalıp (ARMS + KY) okunamadı; PDF üretilmedi.');return KALIP_SABIT=b;}
+function kesisir(a,b,pay){return a.x<b.x+b.w+pay&&b.x<a.x+a.w+pay&&a.y<b.y+b.h+pay&&b.y<a.y+a.h+pay;}
+function yerlesimKontrol(S,sheets){
+  if(Math.abs(S.pw-329)>0.5||Math.abs(S.ph-483)>0.5)throw new Error('Sayfa ölçüsü kalıpla aynı olmalı (329 × 483 mm). Baskı Sayfası ayarını düzeltin.');
+  const n=Math.max(0,...sheets.map(a=>a.length));
+  for(let i=0;i<n;i++){const r=Math.floor(i/S.cols),c=i%S.cols;const h={x:S.mx+c*(S.cell+S.gap),y:S.my+r*(S.cell+S.gap),w:S.cell,h:S.cell};
+    if(h.x<0||h.y<0||h.x+h.w>S.pw||h.y+h.h>S.ph)throw new Error('Etiket sayfa dışına taşıyor (satır '+(r+1)+', sütun '+(c+1)+'). Baskı Sayfası ayarını düzeltin.');
+    if(KY_ALAN.some(k=>kesisir(h,k,1)))throw new Error('Etiket KY yazısının üstüne biniyor (satır '+(r+1)+', sütun '+(c+1)+'). Baskı Sayfası ayarını düzeltin.');
+    if(ARMS_ALAN.some(k=>kesisir(h,k,1)))throw new Error('Etiket ARMS işaretinin üstüne biniyor (satır '+(r+1)+', sütun '+(c+1)+'). Baskı Sayfası ayarını düzeltin.');}}
 function loadSheet(){let s=SHDEF;try{s=Object.assign({},SHDEF,JSON.parse(KV.getItem(SHKEY)||"{}"));}catch(e){}
   const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v;};
   set('shPW',s.pw);set('shPH',s.ph);set('shCell',s.cell);set('shCols',s.cols);set('shRows',s.rows);set('shMX',s.mx);set('shMY',s.my);set('shGap',s.gap);set('shMode',s.mode||'fill');
@@ -626,18 +643,20 @@ function ordersToSheets(orders,S){const per=S.cols*S.rows;const sheets=[];
   else{const flat=[];orders.forEach(o=>{const url=o._full.toDataURL('image/jpeg',0.92);const q=o.qty||1;for(let k=0;k<q;k++)flat.push(url);});for(let i=0;i<flat.length;i+=per)sheets.push(flat.slice(i,i+per));}
   return sheets;}
 async function ordersToPDFBytes(orders,label){const S=readSheet();return sheetsToPDFBytes(ordersToSheets(orders,S),S,label);}
-async function sheetsToPDFBytes(sheets,S,label,kalipBytes){const mm=v=>v*72/25.4;
+async function sheetsToPDFBytes(sheets,S,label){const mm=v=>v*72/25.4;
   if(!sheets.length)return null;
-  const out=await PDFLib.PDFDocument.create();let tmpl=null;if(KALIP||kalipBytes){try{tmpl=await PDFLib.PDFDocument.load(KALIP?dataURLtoBytes(KALIP):kalipBytes);}catch(e){toast('Kalıp okunamadı, beyaz sayfa');}}
+  yerlesimKontrol(S,sheets);
+  const out=await PDFLib.PDFDocument.create();let tmpl;try{tmpl=await PDFLib.PDFDocument.load(await sabitKalip());}catch(e){throw new Error('Kalıp (ARMS + KY) okunamadı; PDF üretilmedi.');}
   let lbl=null;if(label){try{const li=labelImg(label);lbl={im:await out.embedPng(dataURLtoBytes(li.url)),w:li.w,h:li.h};}catch(e){}}
   const emb={};async function img(u){if(!emb[u])emb[u]=await out.embedJpg(dataURLtoBytes(u));return emb[u];}
   for(const arr of sheets){let page;if(tmpl){const [cp]=await out.copyPages(tmpl,[0]);page=out.addPage(cp);}else page=out.addPage([mm(S.pw),mm(S.ph)]);const PH=page.getHeight();
     for(let idx=0;idx<arr.length;idx++){if(!arr[idx])continue;const r=Math.floor(idx/S.cols),c=idx%S.cols;const x=mm(S.mx+c*(S.cell+S.gap)),y=PH-mm(S.my+r*(S.cell+S.gap))-mm(S.cell);page.drawImage(await img(arr[idx]),{x,y,width:mm(S.cell),height:mm(S.cell)});if(S.cut)page.drawRectangle({x,y,width:mm(S.cell),height:mm(S.cell),borderColor:PDFLib.rgb(.75,.75,.75),borderWidth:0.3});}
-    if(S.marks&&!tmpl)drawMarks(page,S,mm);
-    if(lbl){const hmm=6.5,wmm=hmm*lbl.w/lbl.h,cx=mm(S.pw/2)-mm(wmm)/2;page.drawImage(lbl.im,{x:cx,y:PH-mm(6)-mm(hmm),width:mm(wmm),height:mm(hmm)});page.drawImage(lbl.im,{x:cx,y:mm(6),width:mm(wmm),height:mm(hmm)});}
+
+    if(lbl){const hmm=5,wmm=Math.min(100,hmm*lbl.w/lbl.h),h2=wmm*lbl.h/lbl.w; // cari adi: KY'nin saginda, KY ile ayni hizada (KY'ye ve ARMS'a binmez)
+      page.drawImage(lbl.im,{x:mm(176),y:PH-mm(3.9+(5-h2)/2)-mm(h2),width:mm(wmm),height:mm(h2)});page.drawImage(lbl.im,{x:mm(176),y:PH-mm(469.2+(5.1-h2)/2)-mm(h2),width:mm(wmm),height:mm(h2)});}
     await new Promise(r=>setTimeout(r,0));}
   return {bytes:await out.save(),sheets:sheets.length};}
-async function downloadPDF(orders,fname,label){if(!window.PDFLib){toast('PDF motoru yüklenemedi (internet?)');return 0;}toast('PDF hazırlanıyor…');const res=await ordersToPDFBytes(orders,label);if(!res){toast('Çizilecek etiket yok');return 0;}const blob=new Blob([res.bytes],{type:'application/pdf'});const a=document.createElement('a');a.download=fname||'ky-home-baski.pdf';a.href=URL.createObjectURL(blob);a.click();return res.sheets;}
+async function downloadPDF(orders,fname,label){if(!window.PDFLib){toast('PDF motoru yüklenemedi (internet?)');return 0;}toast('PDF hazırlanıyor…');let res;try{res=await ordersToPDFBytes(orders,label);}catch(e){toast(String(e&&e.message||e));return 0;}if(!res){toast('Çizilecek etiket yok');return 0;}const blob=new Blob([res.bytes],{type:'application/pdf'});const a=document.createElement('a');a.download=fname||'ky-home-baski.pdf';a.href=URL.createObjectURL(blob);a.click();return res.sheets;}
 function renderSnap(s){const tpl=findTpl(s.code)||plainTpl();const c=document.createElement('canvas');c.width=c.height=SIZE;drawTpl(c.getContext('2d'),tpl,{n1:s.n1,n2:s.n2,dt:s.dt,color:s.color});return c;}
 function imgToCanvas(url){return new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=SIZE;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,SIZE,SIZE);x.drawImage(im,0,0,SIZE,SIZE);res(c);};im.onerror=()=>{const c=document.createElement('canvas');c.width=c.height=SIZE;res(c);};im.src=url;});}
 function fileToDataURL(f){return new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(f);});}
@@ -945,7 +964,7 @@ setTimeout(()=>{drawSingle();},700);
 /* ---------- siparis etiket baskisi koprusu (assets/ui/etiket-baski.js; yalniz ayni kokenli ust pencere) ----------
    {ky:'etiket-kontrol', satirlar:[{id,satir}]} -> her satir Toplu Liste ile ayni okunur (sablon, isimler, tarih, renk) + kucuk onizleme.
    {ky:'etiket-baski', satirlar:[{id,satir,adet}], yerlesim:'sayfa'|'seq'|'fill'} -> Toplu Liste/Ozel model ile AYNI cizim (drawTpl) ve
-   AYNI PDF (sheetsToPDFBytes; kalip: aracta yuklu kalip, yoksa ARMS bos sablonu). Cari kaydi yapilmaz. */
+   AYNI PDF (sheetsToPDFBytes; sabit ARMS + KY kalibi). Cari kaydi yapilmaz. */
 (function(){
   if(window.parent===window)return;
   const ORG=location.origin;let mesgul=false;
@@ -970,11 +989,10 @@ setTimeout(()=>{drawSingle();},700);
       say({tip:'durum',m:'Etiketler çiziliyor'});const url=gec.map(o=>ciz(o).toDataURL('image/jpeg',0.92));let sheets;
       if(ys==='fill'||ys==='seq'){S.mode=ys;sheets=ordersToSheets(gec.map((o,i)=>({_full:{toDataURL:()=>url[i]},qty:ys==='fill'?Math.ceil(o.adet/per):o.adet})),S);}
       else{sheets=[];gec.forEach((o,i)=>{for(let k=0;k<o.adet;k+=per)sheets.push(Array.from({length:Math.min(per,o.adet-k)},()=>url[i]));});}
-      let kb=null;if(!KALIP){try{kb=new Uint8Array(await (await fetch('../atolye/api/etiket-kalip/ky-329x483-arms.pdf',{credentials:'same-origin'})).arrayBuffer());}catch(x){}}
       say({tip:'durum',m:'PDF hazırlanıyor ('+sheets.length+' sayfa)'});
-      const res=await sheetsToPDFBytes(sheets,S,null,kb);if(!res)throw new Error('PDF üretilemedi');
+      const res=await sheetsToPDFBytes(sheets,S,null);if(!res)throw new Error('PDF üretilemedi');
       const buf=res.bytes.buffer.slice(res.bytes.byteOffset,res.bytes.byteOffset+res.bytes.byteLength);
-      say({tip:'pdf',bytes:buf,sayfa:res.sheets,idler:gec.map(o=>o.id),toplam:sheets.reduce((t,a)=>t+a.length,0),kalip:!!(KALIP||kb)},[buf]);
+      say({tip:'pdf',bytes:buf,sayfa:res.sheets,idler:gec.map(o=>o.id),toplam:sheets.reduce((t,a)=>t+a.length,0),kalip:true},[buf]);
     }catch(err){say({tip:'hata',m:String(err&&err.message||err)});}
     finally{mesgul=false;}
   });

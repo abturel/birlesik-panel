@@ -87,6 +87,31 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       $cik(['ok' => true, 'isler' => $isler, 'eksik' => $eksik, 'ayar' => ['width' => (float)$ayar['width'], 'gap' => (float)$ayar['gap'], 'margin' => (float)$ayar['margin'], 'rotate' => (bool)$ayar['rotate']]]);
     }
     if ($id <= 0) $cik(['ok' => false, 'hata' => 'Sipariş yok.'], 400);
+    if ($eylem === 'detay') { // sag panel (yalniz okuma): notlar, folyo kalemleri, gecmis, kaynak
+      $st = $pdo->prepare('SELECT s.siparis_no, s.notlar, s.uyari_notu, s.detaylar, s.olusturma, s.web_siparis_no, s.etiket_sayfa, s.cikolata_adedi, s.metal_renk,
+          es.kod sablon, (SELECT x.siparis_no_ikas FROM ikas_siparis_satir x WHERE x.siparis_id = s.id ORDER BY x.id LIMIT 1) ikas_no
+        FROM siparisler s LEFT JOIN etiket_sablonlari es ON es.id = s.etiket_sablon_id WHERE s.id = ?');
+      $st->execute([$id]); $d = $st->fetch();
+      if (!$d) $cik(['ok' => false, 'hata' => 'Sipariş bulunamadı.'], 404);
+      $notlar = []; $musteri = '';
+      foreach (preg_split('/\R/u', (string)$d['notlar']) ?: [] as $l) {
+        $l = trim($l); if ($l === '') continue;
+        if (preg_match('/^Müşteri notu:\s*(.*)$/iu', $l, $m)) { $musteri = trim($m[1]); continue; }
+        if ($musteri !== '') { $musteri .= ' ' . $l; continue; }
+        if (preg_match('/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i', $l)) continue;
+        $notlar[] = $l;
+      }
+      $k = array_map(static fn($r) => ['id' => (int)$r['id'], 'tur' => (string)$r['tur'], 'adet' => (int)$r['adet'], 'durum' => (string)$r['durum'], 'is' => (int)$r['job_id'] > 0,
+        'metin' => $r['metin_mod'] === 'ozel' ? (string)$r['ozel_metin'] : ($r['metin_mod'] === 'isim' ? 'isim (tarihsiz)' : 'isim + tarih')], folyo_siparis_kalemleri($pdo, $id));
+      $g = $pdo->prepare('SELECT kullanici_adi, degisen_alan, eski_deger, yeni_deger, tarih FROM siparis_gecmis WHERE siparis_id = ? ORDER BY id DESC LIMIT 25');
+      $g->execute([$id]);
+      $gec = array_map(static fn($r) => ['kim' => (string)$r['kullanici_adi'], 'alan' => (string)$r['degisen_alan'], 'eski' => mb_strimwidth((string)$r['eski_deger'], 0, 80, '…', 'UTF-8'),
+        'yeni' => mb_strimwidth((string)$r['yeni_deger'], 0, 120, '…', 'UTF-8'), 'zaman' => (string)$r['tarih']], $g->fetchAll());
+      $cik(['ok' => true, 'no' => (string)$d['siparis_no'], 'ikas_no' => (string)$d['ikas_no'], 'web_no' => (string)$d['web_siparis_no'], 'olusturma' => (string)$d['olusturma'],
+        'notlar' => $notlar, 'musteri_notu' => $musteri, 'uyari' => trim((string)$d['uyari_notu']), 'detay' => (string)$d['detaylar'],
+        'etiket' => ['sablon' => (string)$d['sablon'], 'sayfa' => $d['etiket_sayfa'] === null ? null : (int)$d['etiket_sayfa'], 'cikolata' => $d['cikolata_adedi'] === null ? null : (int)$d['cikolata_adedi']],
+        'renk' => ky_renk_etiketi($d['metal_renk']), 'kalemler' => $k, 'gecmis' => $gec]);
+    }
     $var = $pdo->prepare('SELECT oncelik, etkinlik_tarihi, detaylar, etiket_sayfa, ikas_urun_id FROM siparisler WHERE id = ?');
     $var->execute([$id]);
     $eski = $var->fetch();
@@ -257,69 +282,81 @@ $rozet = static function (array $o): array {
   return ['rz--sonra', $f . ' gün kaldı'];
 };
 
-$satir = static function (array $o) use ($app, $rozet, $kalemler, $eslemeAra): void {
+/* Panel ve toplu islem icin secenekler (yalniz okuma) */
+$durumSec = db()->query('SELECT id, ad FROM durumlar WHERE listeden_dus = 0 ORDER BY sira, id')->fetchAll();
+$kisiSec = db()->query('SELECT id, COALESCE(NULLIF(ad_soyad, ""), kullanici_adi) ad FROM kullanicilar WHERE aktif = 1 ORDER BY ad')->fetchAll();
+$panel = []; // sag panel: parca ilerlemesi (listede gorunmez)
+
+/** Asama: Etiket -> Hazir -> Paket -> Kargo tek ilerleme (folyo cikti ikonlarinda). [adimlar, yazi] */
+$asama = static function (array $o): array {
+  $ad = ['etiket' => 'Etiket', 'hazir' => 'Üretim', 'paket' => 'Paket', 'kargo' => 'Kargo'];
+  $adim = []; $yazi = '';
+  foreach ($o['serit'] as $a) {
+    if (!isset($ad[$a['k']])) continue;
+    $adim[] = ['ad' => $a['k'] === 'hazir' ? 'Hazır' : $ad[$a['k']], 'durum' => $a['durum']];
+    if ($yazi === '' && $a['durum'] === 'sirada') $yazi = $ad[$a['k']] . ($a['k'] === 'hazir' && $o['toplam'] > 0 ? ' ' . $o['biten'] . '/' . $o['toplam'] : '');
+  }
+  if ($o['bekle']) $yazi = 'Beklemede';
+  elseif ($o['hazir'] && $yazi === '') $yazi = 'Kargoya hazır';
+  return [$adim, $yazi !== '' ? $yazi : 'Sırada'];
+};
+
+$satir = static function (array $o) use ($app, $rozet, $kalemler, $eslemeAra, $asama, &$panel): void {
   [$rs, $ry] = $rozet($o);
+  [$adim, $asamaYazi] = $asama($o);
   $sabit = $o['manuel_sira'] !== null;
   $ad = $o['cift'] !== '' ? $o['cift'] : $o['musteri'];
-  $tamam = count(array_filter($o['parcalar'], static fn($p) => $p['tamam']));
+  $urun = $o['kategori'] !== '' ? $o['kategori'] : $o['urun'];
+  $kl = $kalemler[(int)$o['id']] ?? [];
+  $notVar = $o['uyari'] !== '' || $o['not'];
+  $panel[(int)$o['id']] = ['ad' => $ad, 'urun' => $o['urun'], 'kategori' => $o['kategori'], 'tarih' => $o['tarih'] ? ky_tarih_tr($o['tarih']) : '', 'rozet' => [$rs, $ry],
+    'asama' => $asamaYazi, 'atanan' => $o['atanan'], 'gorsel' => $o['gorsel'], 'renk' => $o['renk'], 'oncelik' => $o['oncelik'], 'ikas' => $o['ikas'],
+    'parcalar' => array_map(static fn($p) => ['ad' => $p['ad'], 'durum' => $p['durum'], 'kim' => $p['kim'], 'zaman' => $p['zaman']], $o['parcalar'])];
+  $ara = mb_strtolower($ad . ' ' . $o['musteri'] . ' ' . $o['no'] . ' ' . $urun . ' ' . $o['urun'] . ' ' . $o['atanan'], 'UTF-8');
   ?>
-        <li class="sp sp--<?= (int)$o['sev'] ?><?= $sabit ? ' sp--sabit' : '' ?><?= ($o['fark'] !== null && $o['fark'] < 0 && !$o['hazir']) ? ' sp--gec' : '' ?>" data-id="<?= (int)$o['id'] ?>" data-sabit="<?= $sabit ? 1 : 0 ?>" data-sev="<?= (int)$o['sev'] ?>" draggable="false">
+        <li class="sp sp--<?= (int)$o['sev'] ?><?= $sabit ? ' sp--sabit' : '' ?><?= ($o['fark'] !== null && $o['fark'] < 0 && !$o['hazir']) ? ' sp--gec' : '' ?>" data-id="<?= (int)$o['id'] ?>" data-sabit="<?= $sabit ? 1 : 0 ?>" data-sev="<?= (int)$o['sev'] ?>" data-ara="<?= ky_e($ara) ?>" tabindex="0" aria-label="<?= ky_e($ad) ?>: ayrıntıları aç">
           <button type="button" class="sp-tut" data-tut aria-label="Sürükleyerek sırala: <?= ky_e($ad) ?>" title="Sürükleyerek sırala"><span></span><span></span><span></span></button>
-          <div class="sp-ad">
-            <label class="sp-sec" title="Seç (toplu folyo / etiket)"><input type="checkbox" data-sec value="<?= (int)$o['id'] ?>" aria-label="Seç: <?= ky_e($ad) ?>"></label>
-            <?= ky_urun_gorsel($o['gorsel'], $o['urun'], 44, 'ug--sp') ?>
-            <div class="sp-ad-m">
-            <b><?= ky_e($ad) ?></b> <?php if ($o['ikas']): ?><span class="sp-kaynak sp-kaynak--ikas" title="ikas'tan geldi"><?= ky_ui_ikon('magaza') ?>ikas</span><?php else: ?><span class="sp-kaynak" title="Elle girildi<?= $o['kaynak'] !== '' ? ' (' . ky_e($o['kaynak']) . ')' : '' ?>"><?= ky_ui_ikon('kalem') ?>Elle</span><?php endif; ?><?php if ($sabit): ?> <span class="cip cip--marka">Sabit</span><?php endif; ?>
-            <small><?= ky_e($o['kategori'] !== '' ? $o['kategori'] : $o['urun']) ?> · <?= ky_e($o['no']) ?><?php if ($o['uyari'] !== ''): ?> · <em class="sp-uyari"><?= ky_e(mb_strimwidth($o['uyari'], 0, 60, '…', 'UTF-8')) ?></em><?php endif; ?>
-            <?php if ($o['parca_eksik']): ?><span class="sp-mini sp-mini--isaret" title="Üründen parça çıkmadı: Ürün eşleme ekranında parçalarını gir">Parça eşlenmemiş</span><?php endif; ?>
-</small>
-            </div>
+          <label class="sp-sec" title="Seç (toplu işlem)"><input type="checkbox" data-sec value="<?= (int)$o['id'] ?>" aria-label="Seç: <?= ky_e($ad) ?>"></label>
+          <div class="sr-ad">
+            <b><?= ky_e($ad) ?></b>
+            <?php if ($o['ikas']): ?><span class="sr-ik" title="ikas'tan geldi"><?= ky_ui_ikon('magaza') ?></span><?php endif; ?>
+            <?php if ($notVar): ?><span class="sr-not" title="<?= ky_e(mb_strimwidth(trim($o['uyari'] . ' ' . implode(' · ', $o['not'])), 0, 160, '…', 'UTF-8')) ?>" aria-label="Not var">💬</span><?php endif; ?>
+            <?php if ($o['oncelik'] !== 'normal'): ?><span class="sr-onc sr-onc--<?= ky_e($o['oncelik']) ?>"><?= ky_e(KY_ONCELIK_AD[$o['oncelik']] ?? $o['oncelik']) ?></span><?php endif; ?>
+            <?php if ($sabit): ?><span class="sr-sabit" title="En üste sabitlendi">Sabit</span><?php endif; ?>
+            <small><?= ky_e($o['no']) ?></small>
           </div>
-          <div class="sp-tarih">
-            <span class="rz <?= $rs ?>"><?= ky_e($ry) ?></span>
-            <span class="sp-tarih-duz">
-              <button type="button" class="sp-tarih-btn" data-tarih-ac title="Etkinlik tarihini değiştir"><?= $o['tarih'] ? ky_e(ky_tarih_tr($o['tarih'])) : 'Tarih ekle' ?></button>
-              <input type="date" class="sp-tarih-in" value="<?= ky_e((string)$o['tarih']) ?>" aria-label="Etkinlik tarihi" hidden>
-            </span>
+          <div class="sr-urun" title="<?= ky_e($o['urun']) ?>"><?= ky_e($urun) ?></div>
+          <div class="sr-teslim"><span class="rz <?= $rs ?>"><?= ky_e($ry) ?></span><small><?= $o['tarih'] ? ky_e(ky_tarih_tr($o['tarih'])) : '' ?></small></div>
+          <div class="sr-asama" title="<?= ky_e(implode(' → ', array_map(static fn($a) => $a['ad'] . ($a['durum'] === 'tamam' ? ' ✓' : ''), array_filter($adim, static fn($a) => $a['durum'] !== 'yok')))) ?>">
+            <span class="ilr"><?php foreach ($adim as $a): ?><i class="ilr-<?= ky_e($a['durum']) ?>"></i><?php endforeach; ?></span>
+            <small><?= ky_e($asamaYazi) ?></small>
           </div>
-          <div class="sp-onc">
-            <select data-oncelik aria-label="Öncelik">
-<?php foreach (KY_ONCELIK_AD as $k => $y): ?>
-              <option value="<?= $k ?>"<?= $o['oncelik'] === $k ? ' selected' : '' ?>><?= ky_e($y) ?></option>
-<?php endforeach; ?>
-            </select>
-          </div>
-          <div class="sp-par" aria-label="Parçalar: <?= $tamam ?>/<?= count($o['parcalar']) ?> tamam">
-<?php if (!$o['parcalar']): ?>
-            <span class="par par--yok">Parça tanımı yok</span>
-<?php endif; foreach ($o['parcalar'] as $p): ?>
-            <span class="par <?= ['tamam' => 'par--ok', 'ustlendi' => 'par--yap', 'bosta' => 'par--bek'][$p['durum']] ?>"><?= ky_e($p['ad']) ?><?= $p['durum'] === 'ustlendi' ? ' · ' . ky_e($p['kim']) : '' ?><span class="gizli"><?= ['tamam' => ' tamam', 'ustlendi' => ' yapılıyor', 'bosta' => ' boşta'][$p['durum']] ?></span></span>
-<?php endforeach; ?>
-            <?php if ($o['parcalar']): ?><span class="par-say"><?= $tamam ?>/<?= count($o['parcalar']) ?></span><?php endif; ?>
-          </div>
-          <button type="button" class="sp-menu-btn" data-menu aria-expanded="false" aria-label="İşlemler: <?= ky_e($ad) ?>">⋯<span>İşlemler</span></button>
-          <div class="sp-kisi"><?= $o['atanan'] !== '' ? ky_e($o['atanan']) : '<span class="soluk">Atanmadı</span>' ?></div>
-          <div class="sp-eylem">
-            <button type="button" class="dg dg--kucuk sp-yon" data-yon="-1" aria-label="Yukarı taşı">Yukarı</button>
-            <button type="button" class="dg dg--kucuk sp-yon" data-yon="1" aria-label="Aşağı taşı">Aşağı</button>
-            <button type="button" class="dg dg--kucuk <?= $sabit ? '' : 'dg--yumusak' ?>" data-sabit-btn><?= $sabit ? 'Sabiti kaldır' : 'En üste sabitle' ?></button>
-            <a class="dg dg--kucuk" href="<?= $app('siparis-yeni.php?id=' . (int)$o['id']) ?>">Düzenle</a>
-          </div>
-          <?= ky_serit_html($o['serit'], 'sp-serit') ?>
-<?php $kl = $kalemler[(int)$o['id']] ?? []; $ciktiSay = 1 + count(array_filter($kl, static fn($k) => $k['is'])); ?>
-          <div class="sp-cikti" data-no="<?= ky_e($o['no']) ?>" role="group" aria-label="Çıktı: <?= ky_e($ad) ?>">
-            <span class="sp-cikti-bas">Çıktı</span>
-            <button type="button" class="ck<?= $o['etiket'] ? ' ck--ok' : '' ?>" data-ck="etiket" title="Bu siparişin etiketini PDF (baskı tabakası) olarak indir; 'etiket basıldı' işaretlenir"><?= ky_ui_ikon($o['etiket'] ? 'tik' : 'etiket') ?>Etiket</button>
+          <div class="sr-kisi"><?php if ($o['atanan'] !== ''): ?><span class="sr-av"><?= ky_e(mb_strtoupper(mb_substr($o['atanan'], 0, 1, 'UTF-8'), 'UTF-8')) ?></span><span class="sr-kisi-ad"><?= ky_e($o['atanan']) ?></span><?php else: ?><span class="soluk">—</span><?php endif; ?></div>
+          <div class="sp-cikti sr-cikti" data-sid="<?= (int)$o['id'] ?>" data-no="<?= ky_e($o['no']) ?>" role="group" aria-label="Çıktı">
+            <button type="button" class="ci<?= $o['etiket'] ? ' ci--ok' : '' ?>" data-ck="etiket" title="Etiket<?= $o['etiket'] ? ' (basıldı)' : '' ?> — PDF indir" aria-label="Etiket"><?= ky_ui_ikon('etiket') ?></button>
 <?php foreach ($kl as $k): ?>
-            <button type="button" class="ck<?= $k['kesildi'] ? ' ck--ok' : '' ?>" data-ck="folyo" data-kalem="<?= $k['id'] ?>"<?= $k['is'] ? '' : ' disabled' ?> title="<?= $k['is'] ? 'Yalnız bu folyoyu SVG olarak indir; kesildi sayılır' : 'Folyo işi oluşmadı (isim/şablon eksik olabilir): Ayarla' ?>"><?= ky_ui_ikon($k['kesildi'] ? 'tik' : 'makas') ?><?= ky_e($k['tur']) ?><?= $k['adet'] > 1 ? ' <small>×' . $k['adet'] . '</small>' : '' ?></button>
+            <button type="button" class="ci<?= $k['kesildi'] ? ' ci--ok' : '' ?>" data-ck="folyo" data-kalem="<?= $k['id'] ?>"<?= $k['is'] ? '' : ' disabled data-bos' ?> title="<?= ky_e($k['tur']) . ($k['adet'] > 1 ? ' ×' . $k['adet'] : '') . ($k['kesildi'] ? ' (kesildi)' : '') . ($k['is'] ? ' — SVG indir' : ' — iş oluşmadı') ?>" aria-label="<?= ky_e($k['tur']) ?>"><?= ky_ui_ikon('makas') ?></button>
 <?php endforeach; ?>
-<?php if ($ciktiSay > 1): ?>
-            <button type="button" class="ck ck--tumu" data-ck="tumu" title="Etiketi ve bütün folyoları birlikte indir"><?= ky_ui_ikon('indir') ?>Tümü</button>
-<?php endif; ?>
 <?php if ($o['folyo_eksik']): ?>
-            <a class="ck ck--eksik" href="<?= $app('ikas-urunler.php?f=tum&q=' . rawurlencode($eslemeAra[(int)$o['id']] ?? $o['urun'])) ?>" title="Ürünün folyo eşlemesi yok: Ürün eşlemede folyolarını gir"><?= ky_ui_ikon('uyari') ?>Folyo eşlenmemiş<?= ky_ui_ikon('sag') ?></a>
+            <a class="ci ci--eksik" href="<?= $app('ikas-urunler.php?f=tum&q=' . rawurlencode($eslemeAra[(int)$o['id']] ?? $o['urun'])) ?>" title="Folyo eşlenmemiş — Ürün eşlemede aç" aria-label="Folyo eşlenmemiş"><?= ky_ui_ikon('uyari') ?></a>
 <?php endif; ?>
-            <button type="button" class="ck ck--sade" data-folyo data-ad="<?= ky_e($ad) ?>" title="Folyo yazısı, adet, etiket sayfası ve şablonu"><?= ky_ui_ikon('ayar') ?>Ayarla</button>
+          </div>
+          <div class="sr-menu">
+            <button type="button" class="sr-menu-btn" data-menu aria-expanded="false" aria-haspopup="true" aria-label="İşlemler: <?= ky_e($ad) ?>">⋯</button>
+            <div class="sr-menu-ic" role="menu" hidden>
+              <label class="sr-menu-onc">Öncelik
+                <select data-oncelik aria-label="Öncelik">
+<?php foreach (KY_ONCELIK_AD as $k => $y): ?>
+                  <option value="<?= $k ?>"<?= $o['oncelik'] === $k ? ' selected' : '' ?>><?= ky_e($y) ?></option>
+<?php endforeach; ?>
+                </select></label>
+              <label class="sr-menu-onc">Söz tarihi<input type="date" class="sp-tarih-in" value="<?= ky_e((string)$o['tarih']) ?>" aria-label="Etkinlik tarihi"></label>
+              <button type="button" role="menuitem" data-sabit-btn><?= ky_ui_ikon('sira') ?><?= $sabit ? 'Sabiti kaldır' : 'En üste sabitle' ?></button>
+              <button type="button" role="menuitem" class="sp-yon" data-yon="-1">↑ Yukarı taşı</button>
+              <button type="button" role="menuitem" class="sp-yon" data-yon="1">↓ Aşağı taşı</button>
+              <button type="button" role="menuitem" data-folyo data-ad="<?= ky_e($ad) ?>"><?= ky_ui_ikon('ayar') ?>Folyo &amp; etiket ayarı</button>
+              <a role="menuitem" href="<?= $app('siparis-yeni.php?id=' . (int)$o['id']) ?>"><?= ky_ui_ikon('siparis') ?>Düzenle</a>
+            </div>
           </div>
         </li>
 <?php
@@ -335,17 +372,20 @@ ky_ui_baslat('Siparişler', 'siparisler');
     </div>
     <span class="bosluk"></span>
     <a class="dg sp-klasik" href="<?= $app('ac.php?m=siparisler') ?>">Klasik görünüm</a>
-    <a class="dg dg--yeni dg--ana" href="<?= $app('siparis-yeni.php') ?>">Yeni sipariş</a>
+    <a class="dg dg--yeni dg--ana" href="<?= $app('siparis-yeni.php') ?>"><?= ky_ui_ikon('arti') ?>Yeni sipariş</a>
   </header>
 
-  <div class="sekme" role="tablist" aria-label="Sipariş grupları" id="sp-sekme">
+  <div class="sp-arac">
+    <div class="sekme" role="tablist" aria-label="Sipariş grupları" id="sp-sekme">
 <?php foreach ($sekmeler as $k => $s): ?>
-    <button type="button" role="tab" data-sekme="<?= $k ?>" class="<?= $k === $ilk ? 'on' : '' ?>" aria-selected="<?= $k === $ilk ? 'true' : 'false' ?>"><?= ky_e($s[0]) ?> <b><?= (int)$s[1] ?></b></button>
+      <button type="button" role="tab" data-sekme="<?= $k ?>" class="<?= $k === $ilk ? 'on' : '' ?>" aria-selected="<?= $k === $ilk ? 'true' : 'false' ?>"><?= ky_e($s[0]) ?> <b><?= (int)$s[1] ?></b></button>
 <?php endforeach; ?>
+    </div>
+    <label class="sp-ara"><?= ky_ui_ikon('ara') ?><input type="search" id="sp-ara" placeholder="Çift, sipariş no, ürün, kişi…" aria-label="Siparişlerde ara" autocomplete="off"></label>
   </div>
-  <p class="sp-not" id="sp-not">Kırmızı kenar: gecikti. Turuncu kenar: 2 gün içinde ya da çok acil. Elle sıraladıkların “Sabit” kalır. Kaynak: mağaza simgesi ikas'tan geldi, kalem elle girildi.</p>
   <p class="sp-durum" id="sp-durum" role="status" aria-live="polite" hidden></p>
 
+  <div class="sp-baslik" aria-hidden="true"><span></span><span></span><span>Çift / sipariş</span><span>Ürün</span><span>Teslim</span><span>Aşama</span><span>Atanan</span><span>Çıktı</span><span></span></div>
   <ol class="sp-liste" id="sp-aktif" data-csrf="<?= ky_e(csrf_token()) ?>">
 <?php foreach ($aktif as $o) $satir($o); ?>
   </ol>
@@ -353,16 +393,22 @@ ky_ui_baslat('Siparişler', 'siparisler');
 <?php foreach ($bekle as $o) $satir($o); ?>
   </ol>
   <p class="bos-not" id="sp-bos" hidden>Bu grupta sipariş yok.</p>
-  <div class="sp-secim" id="sp-secim" hidden data-folyo-kok="<?= $app('modules/folyo-kesim/') ?>" data-etiket-url="<?= $app('modules/atolye/api/etiket_zip_olustur.php') ?>">
+
+  <div class="sp-secim" id="sp-secim" hidden data-folyo-kok="<?= $app('modules/folyo-kesim/') ?>" data-etiket-url="<?= $app('modules/atolye/api/etiket_zip_olustur.php') ?>" data-api="<?= $app('modules/atolye/api/siparisler.php') ?>">
     <b id="sp-secim-say">0 seçili</b>
-    <button type="button" class="dg dg--kucuk dg--ana" data-secim="folyo" title="Seçili siparişlerin folyo yazıları tek SVG'de yerleşir (SignMaster). Gold ve gümüş ayrı dosya. İndirince 'folyo kesildi' işaretlenir; tekrar gerekirse yine seçip indirin.">Folyo SVG</button>
-    <button type="button" class="dg dg--kucuk" data-secim="etiket" title="Seçili siparişlerin etiketleri, etiket şablonlarından, baskı tabakası PDF'i olarak (etiket sayfası kadar). İndirince 'etiket basıldı' işaretlenir.">Etiket PDF (tabaka)</button>
-    <button type="button" class="dg dg--kucuk" data-secim="etiket-tek" title="Her siparişe tek etiket, etiket ölçüsünde sayfa (etiket yazıcısı)">Etiket PDF (tek tek)</button>
-    <button type="button" class="dg dg--kucuk" data-secim="etiket-png" title="Tabaka PDF'i ile aynı yerleşim, PNG resim (300 dpi). Siparişe bir tabaka; birden çok siparişte ZIP.">Etiket PNG (tabaka)</button>
-    <button type="button" class="dg dg--kucuk" data-secim="etiket-png-tek" title="Her siparişe tek etiket PNG'si (37 mm ölçüsü dosyada kayıtlı). Birden çok siparişte ZIP.">Etiket PNG (tek tek)</button>
+    <button type="button" class="dg dg--kucuk dg--ana" data-secim="etiket" title="Seçili siparişlerin etiketleri baskı tabakası PDF'i; 'etiket basıldı' işaretlenir"><?= ky_ui_ikon('etiket') ?>Etiket çıkar</button>
+    <button type="button" class="dg dg--kucuk dg--ana" data-secim="folyo" title="Seçili siparişlerin folyoları tek SVG'de (renk başına dosya); 'kesildi' işaretlenir"><?= ky_ui_ikon('makas') ?>Folyo çıkar</button>
+    <select class="sp-secim-sec" data-toplu="durum_id" aria-label="Aşama değiştir"><option value="">Aşama değiştir…</option><?php foreach ($durumSec as $d): ?><option value="<?= (int)$d['id'] ?>"><?= ky_e($d['ad']) ?></option><?php endforeach; ?></select>
+    <select class="sp-secim-sec" data-toplu="atanan_kullanici_id" aria-label="Kişi ata"><option value="">Kişi ata…</option><option value="0">Atamayı kaldır</option><?php foreach ($kisiSec as $kk): ?><option value="<?= (int)$kk['id'] ?>"><?= ky_e($kk['ad']) ?></option><?php endforeach; ?></select>
+    <details class="sp-secim-diger"><summary>Diğer etiket biçimleri</summary><div>
+      <button type="button" class="dg dg--kucuk" data-secim="etiket-tek">PDF (tek tek)</button>
+      <button type="button" class="dg dg--kucuk" data-secim="etiket-png">PNG (tabaka)</button>
+      <button type="button" class="dg dg--kucuk" data-secim="etiket-png-tek">PNG (tek tek)</button></div></details>
     <button type="button" class="dg dg--kucuk dg--sade" data-secim="temizle">Seçimi temizle</button>
   </div>
-  <p class="sp-alt-link"><a href="<?= $app('ac.php?m=siparisler') ?>">Klasik görünüm</a></p>
+
+  <dialog class="dp" id="dp" aria-labelledby="dp-ad"><div class="dp-ic" id="dp-ic"></div></dialog>
+  <script type="application/json" id="sp-panel"><?= json_encode(['siparis' => $panel, 'duzenle' => ky_app_url('siparis-yeni.php?id='), 'esleme' => ky_app_url('ikas-urunler.php')], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
   <script src="<?= $app('assets/ui/gorsel.js') ?>"></script>
   <script src="<?= $app('assets/ui/siparisler.js') . $v('siparisler.js') ?>"></script>
   <dialog class="gl" id="gl-dlg" aria-label="Ürün görseli"><form method="dialog"><img id="gl-img" alt="" width="360" height="360"><p id="gl-ad"></p><button class="dg dg--kucuk">Kapat</button></form></dialog>
@@ -372,4 +418,5 @@ ky_ui_baslat('Siparişler', 'siparisler');
   <script src="<?= $app('assets/ui/siparis-folyo-svg.js') . $v('siparis-folyo-svg.js') ?>"></script>
   <script src="<?= $app('assets/ui/siparis-secim.js') . $v('siparis-secim.js') ?>"></script>
   <script src="<?= $app('assets/ui/siparis-cikti.js') . $v('siparis-cikti.js') ?>"></script>
+  <script src="<?= $app('assets/ui/siparis-panel.js') . $v('siparis-panel.js') ?>"></script>
 <?php ky_ui_bitir('siparisler');

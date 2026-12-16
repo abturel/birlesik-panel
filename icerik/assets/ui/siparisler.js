@@ -21,6 +21,7 @@
   function hata(e) { mesaj(e && e.message ? e.message : 'Kaydedilemedi.'); }
 
   /* ---- sekmeler ---- */
+  var araEl = document.getElementById('sp-ara'), araQ = '';
   function goster(k) {
     sekme = k;
     Array.prototype.forEach.call(sekmeler.querySelectorAll('button'), function (b) {
@@ -31,13 +32,15 @@
     var liste = bk ? bekle : aktif, say = 0;
     Array.prototype.forEach.call(liste.children, function (li) {
       var sev = +li.dataset.sev, sabit = li.dataset.sabit === '1', g = bk || k === 'tumu' || (k === 'acil' && (sev === 0 || sabit)) || (k === 'hafta' && (sev <= 1 || sabit));
+      if (araQ) g = (li.dataset.ara || '').indexOf(araQ) >= 0 && (bk || true); // aramada sekme yerine tum grup
       li.hidden = !g; if (g) say++;
     });
-    var sirala = k === 'tumu' || bk;
+    var sirala = (k === 'tumu' || bk) && !araQ;
     aktif.classList.toggle('sp-sirala', sirala && !bk); bekle.classList.toggle('sp-sirala', sirala && bk);
     bos.hidden = say > 0;
     mesaj('');
   }
+  if (araEl) araEl.addEventListener('input', function () { araQ = araEl.value.trim().toLowerCase(); goster(sekme); });
   sekmeler.addEventListener('click', function (e) {
     var b = e.target.closest('button[data-sekme]'); if (b) goster(b.dataset.sekme);
   });
@@ -85,7 +88,7 @@
     var li = e.target.closest('.sp'); if (!li) return;
     var id = li.dataset.id;
     var mb = e.target.closest('[data-menu]');
-    if (mb) { var ac = !li.classList.contains('acik'); li.classList.toggle('acik', ac); mb.setAttribute('aria-expanded', ac ? 'true' : 'false'); return; }
+    if (mb) { var ic = li.querySelector('.sr-menu-ic'), ac = ic.hidden; menuKapat(); ic.hidden = !ac; li.classList.toggle('menu-acik', ac); mb.setAttribute('aria-expanded', ac ? 'true' : 'false'); return; }
     var yon = e.target.closest('[data-yon]');
     if (yon) {
       var liste = li.parentNode, d = +yon.dataset.yon, kom = d < 0 ? li.previousElementSibling : li.nextElementSibling;
@@ -97,11 +100,16 @@
       mesaj('Kaydediliyor…');
       gonder({ eylem: li.dataset.sabit === '1' ? 'kaldir' : 'sabitle', id: id }).then(yenile).catch(hata); return;
     }
-    var tb = e.target.closest('[data-tarih-ac]');
-    if (tb) {
-      var inp = li.querySelector('.sp-tarih-in'); inp.hidden = false; tb.hidden = true;
-      inp.focus(); try { if (inp.showPicker) inp.showPicker(); } catch (x) {}
-    }
+    // satira tiklayinca sag panel (etkilesimli ogeler haric)
+    if (!e.target.closest('button, a, input, select, label, .sr-menu-ic, .sp-cikti') && window.kyPanel) window.kyPanel(+id);
+  });
+  function menuKapat() {
+    document.querySelectorAll('.sr-menu-ic:not([hidden])').forEach(function (m) { m.hidden = true; var l = m.closest('.sp'); l.classList.remove('menu-acik'); var b = l.querySelector('[data-menu]'); if (b) b.setAttribute('aria-expanded', 'false'); });
+  }
+  document.addEventListener('click', function (e) { if (!e.target.closest('.sr-menu')) menuKapat(); }, true);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') menuKapat();
+    if (e.key === 'Enter' && e.target.matches && e.target.matches('li.sp') && window.kyPanel) window.kyPanel(+e.target.dataset.id);
   });
   document.addEventListener('change', function (e) {
     var li = e.target.closest('.sp'); if (!li) return;

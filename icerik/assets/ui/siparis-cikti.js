@@ -9,7 +9,7 @@
   var RENK = { gold: 'gold', silver: 'gumus', black: 'siyah', white: 'beyaz', '': 'renksiz' };
   function bildir(t) { if (!durum) return; durum.textContent = t; durum.hidden = !t; }
   function ikon(b, ad) { var u = b.querySelector('use'); if (u) u.setAttribute('href', '#i-' + ad); }
-  function tamamla(b) { b.classList.add('ck--ok'); ikon(b, 'tik'); }
+  function tamamla(b) { if (!b) return; if (b.classList.contains('ci')) { b.classList.add('ci--ok'); return; } b.classList.add('ck--ok'); ikon(b, 'tik'); }
   function dosyaAdi(s) { return String(s).replace(/[^\w.-]+/g, '-').replace(/-+/g, '-'); }
 
   function etiket(sid, no) {
@@ -56,14 +56,14 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest('.sp-cikti [data-ck]'); if (!b || b.disabled) return;
     e.preventDefault();
-    var li = b.closest('.sp'), sid = +li.dataset.id, no = b.closest('.sp-cikti').dataset.no || String(sid);
+    var sid = +b.closest('.sp-cikti').dataset.sid, no = b.closest('.sp-cikti').dataset.no || String(sid);
     var tur = b.dataset.ck, satir = b.closest('.sp-cikti');
     var hepsi = Array.prototype.slice.call(satir.querySelectorAll('[data-ck]'));
     hepsi.forEach(function (x) { x.disabled = true; }); b.classList.add('yukleniyor');
     bildir('Hazırlanıyor…');
     var is;
     if (tur === 'etiket') is = etiket(sid, no).then(function () { tamamla(b); return 'Etiket indirildi, "etiket basıldı" işaretlendi.'; });
-    else if (tur === 'folyo') is = folyo(sid, +b.dataset.kalem, no).then(function () { tamamla(b); return b.textContent.trim() + ' folyosu indirildi, kesildi sayıldı.'; });
+    else if (tur === 'folyo') is = folyo(sid, +b.dataset.kalem, no).then(function () { tamamla(b); return (b.getAttribute('aria-label') || b.textContent.trim()) + ' folyosu indirildi, kesildi sayıldı.'; });
     else is = etiket(sid, no).then(function () { tamamla(satir.querySelector('[data-ck=etiket]')); }, function (x) { return 'Etiket: ' + x.message; })
       .then(function (etiketHata) {
         if (!satir.querySelector('[data-ck=folyo]')) return etiketHata || 'Etiket indirildi.';
@@ -72,12 +72,17 @@
           return (etiketHata ? etiketHata + ' · ' : 'Etiket ve ') + 'folyolar indirildi.';
         });
       });
-    is.then(function (m) { bildir(m + ' Şerit sayfa yenilenince güncellenir.'); }, function (x) { bildir(x.message); })
+    is.then(function (m) { bildir(m); esitle(sid, satir); }, function (x) { bildir(x.message); })
       .then(function () {
         b.classList.remove('yukleniyor');
         hepsi.forEach(function (x) { x.disabled = x.dataset.ck === 'folyo' && x.hasAttribute('data-bos'); });
       });
   });
+  /* panel ve satir ayni siparisin butonlarini birlikte gunceller */
+  function esitle(sid, kaynak) {
+    var ok = {}; kaynak.querySelectorAll('[data-ck]').forEach(function (x) { if (x.classList.contains('ck--ok') || x.classList.contains('ci--ok')) ok[x.dataset.ck + (x.dataset.kalem || '')] = 1; });
+    document.querySelectorAll('.sp-cikti[data-sid="' + sid + '"]').forEach(function (c) { if (c === kaynak) return; c.querySelectorAll('[data-ck]').forEach(function (x) { if (ok[x.dataset.ck + (x.dataset.kalem || '')]) tamamla(x); }); });
+  }
   // is olusmamis (devre disi) folyo butonlarini isaretle: islem sonrasi tekrar acilmasin
   document.querySelectorAll('.sp-cikti [data-ck=folyo][disabled]').forEach(function (x) { x.setAttribute('data-bos', ''); });
 })();

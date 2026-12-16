@@ -13,7 +13,7 @@
   function etiket(duzen, btn, bicim) {
     bicim = bicim === 'png' ? 'png' : 'pdf';
     var ids = secili(); if (!ids.length) return;
-    btn.disabled = true; var eski = btn.textContent; btn.textContent = 'Hazırlanıyor…';
+    btn.disabled = true; var eski = btn.innerHTML; btn.textContent = 'Hazırlanıyor…';
     fetch(cubuk.dataset.etiketUrl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ids: ids.map(Number), bicim: bicim, duzen: duzen, sablon_zorunlu: 1, isaretle: 1 }) })
       .then(function (r) {
@@ -30,7 +30,7 @@
         });
       })
       .catch(function (err) { bildir(err.message); })
-      .then(function () { btn.disabled = false; btn.textContent = eski; });
+      .then(function () { btn.disabled = false; btn.innerHTML = eski; });
   }
 
   /* ---- Folyo SVG: secili siparislerin folyo isleri -> folyo kesim modulunun motoru (paper.js + opentype) -> renk basina bir SVG ---- */
@@ -39,7 +39,7 @@
   var RENK = { gold: 'Gold', silver: 'Gümüş', black: 'Siyah', white: 'Beyaz', '': 'Renksiz' };
   function folyo(btn) {
     var ids = secili(); if (!ids.length) return;
-    btn.disabled = true; var eski = btn.textContent; btn.textContent = 'Hazırlanıyor…';
+    btn.disabled = true; var eski = btn.innerHTML; btn.textContent = 'Hazırlanıyor…';
     var cevap, E;
     post({ eylem: 'folyo_cikti', ids: ids.join(',') }).then(function (j) {
       cevap = j; if (!j.isler.length) throw new Error('Seçili siparişlerde kesilecek folyo yok.' + (j.eksik.length ? ' ' + j.eksik.join(' · ') : ''));
@@ -66,7 +66,7 @@
           (cevap.eksik.length ? ' Folyosu çıkmayan: ' + cevap.eksik.join(' · ') : ''));
       });
     }).catch(function (err) { bildir(err.message); })
-      .then(function () { btn.disabled = false; btn.textContent = eski; });
+      .then(function () { btn.disabled = false; btn.innerHTML = eski; });
   }
 
   cubuk.addEventListener('click', function (e) {
@@ -79,6 +79,25 @@
     if (k === 'etiket-tek') etiket('tek', b);
     if (k === 'etiket-png') etiket('tabaka', b, 'png');
     if (k === 'etiket-png-tek') etiket('tek', b, 'png');
+  });
+  /* ---- toplu asama (durum) / kisi atama: siparis API'si (klasik duzenlemeyle ayni: gecmis, bildirim) ---- */
+  cubuk.addEventListener('change', function (e) {
+    var sel = e.target.closest('select[data-toplu]'); if (!sel || sel.value === '') return;
+    var alan = sel.dataset.toplu, deger = sel.value, ad = sel.options[sel.selectedIndex].text, ids = secili();
+    if (!ids.length) { sel.value = ''; return; }
+    if (!confirm(ids.length + ' siparişte ' + (alan === 'durum_id' ? 'aşama "' + ad + '"' : (deger === '0' ? 'atama kaldırılsın' : '"' + ad + '" atansın')) + (alan === 'durum_id' ? ' yapılsın' : '') + ' mı?')) { sel.value = ''; return; }
+    sel.disabled = true; var n = 0, hata = [];
+    ids.reduce(function (p, id) {
+      return p.then(function () {
+        var g = { id: +id }; g[alan] = alan === 'atanan_kullanici_id' && deger === '0' ? '' : +deger;
+        return fetch(cubuk.dataset.api, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(g) })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.hata) throw new Error(j.hata || 'Kaydedilemedi'); n++; }); })
+          .catch(function (x) { hata.push('#' + id + ': ' + x.message); });
+      });
+    }, Promise.resolve()).then(function () {
+      bildir(n + ' sipariş güncellendi.' + (hata.length ? ' Olmayan: ' + hata.join(' · ') : '') + ' Liste yenileniyor…');
+      setTimeout(function () { location.reload(); }, hata.length ? 2500 : 700);
+    });
   });
   tazele();
 })();

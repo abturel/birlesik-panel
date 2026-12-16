@@ -295,6 +295,8 @@ CREATE TABLE IF NOT EXISTS `folyo_templates` (
 CREATE TABLE IF NOT EXISTS `folyo_tur` (
   `id` int NOT NULL AUTO_INCREMENT,
   `ad` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `grup` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL DEFAULT 'genel',
+  `ikas_alan` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
   `sablon_id` int DEFAULT NULL,
   `sablon_tarihsiz_id` int DEFAULT NULL,
   `sablon_n_id` int DEFAULT NULL,
@@ -422,6 +424,7 @@ CREATE TABLE IF NOT EXISTS `ikas_urun` (
   `son_cekim` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `parcalar` json DEFAULT NULL,
   `uretim_gerekmez` tinyint(1) NOT NULL DEFAULT '0',
+  `urun_turu` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
   `cikolata_adedi` int DEFAULT NULL,
   `esleme_tarihi` datetime DEFAULT NULL,
   `kategori_idleri` json DEFAULT NULL,
@@ -762,6 +765,19 @@ CREATE TABLE IF NOT EXISTS `siparis_gorselleri` (
   KEY `idx_siparis_id` (`siparis_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `siparis_kisisel` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `siparis_id` int NOT NULL,
+  `alan` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci NOT NULL,
+  `orijinal` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  `duzeltilmis` text CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci,
+  `duzelten` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci DEFAULT NULL,
+  `duzeltme` datetime DEFAULT NULL,
+  `guncelleme` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_siparis_kisisel` (`siparis_id`,`alan`),
+  CONSTRAINT `fk_siparis_kisisel_siparis` FOREIGN KEY (`siparis_id`) REFERENCES `siparisler` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
 CREATE TABLE IF NOT EXISTS `siparis_isaretleri` (
   `id` int NOT NULL AUTO_INCREMENT,
   `siparis_id` int NOT NULL,

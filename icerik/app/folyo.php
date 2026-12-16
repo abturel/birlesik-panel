@@ -140,8 +140,15 @@ function folyo_urun_uygula(PDO $pdo, int $sid, string $urunId, int $satirKayitId
     if (!(int)$st->fetchColumn()) {
       $u = $pdo->prepare('SELECT esleme_tarihi FROM ikas_urun WHERE id = ?'); $u->execute([$urunId]);
       if ($u->fetchColumn()) {
-        $q = $pdo->prepare('SELECT f.tur_id, f.adet FROM ikas_urun_folyo f JOIN folyo_tur t ON t.id = f.tur_id WHERE f.urun_id = ? AND t.aktif = 1 ORDER BY t.sira, t.id'); $q->execute([$urunId]);
-        foreach ($q->fetchAll() as $r) folyo_kalem_ekle($pdo, $sid, (int)$r['tur_id'], 'isim_tarih', null, (int)$r['adet'], 'urun');
+        $q = $pdo->prepare('SELECT f.tur_id, f.adet, t.ikas_alan FROM ikas_urun_folyo f JOIN folyo_tur t ON t.id = f.tur_id WHERE f.urun_id = ? AND t.aktif = 1 ORDER BY t.sira, t.id'); $q->execute([$urunId]);
+        foreach ($q->fetchAll() as $r) {
+          if ((string)$r['ikas_alan'] !== '') { // metni ikas kisisellestirme alanindan (orn. Soz Tepsisi Yazisi); musteri yazmadiysa kalem acilmaz
+            $m = function_exists('ky_kisisel_metin') ? ky_kisisel_metin($pdo, $sid, (string)$r['ikas_alan']) : '';
+            if ($m !== '') folyo_kalem_ekle($pdo, $sid, (int)$r['tur_id'], 'ozel', $m, (int)$r['adet'], 'urun');
+            continue;
+          }
+          folyo_kalem_ekle($pdo, $sid, (int)$r['tur_id'], 'isim_tarih', null, (int)$r['adet'], 'urun');
+        }
         $pdo->prepare('UPDATE ikas_siparis_satir SET folyo_uygulandi = 1 WHERE id = ?')->execute([$satirKayitId]);
       }
     }

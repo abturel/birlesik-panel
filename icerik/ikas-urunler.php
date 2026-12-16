@@ -27,8 +27,9 @@ function iku_siparislere_uygula(PDO $pdo, string $urunId): int {
 }
 
 /** Tek urunun eslemesini yazar (islem icinde cagrilir). $folyo: [tur_id => adet] (yalniz var olan turler). */
-function iku_esle(PDO $pdo, string $id, bool $yok, array $parca, ?int $cik, array $folyo): void {
+function iku_esle(PDO $pdo, string $id, bool $yok, array $parca, ?int $cik, array $folyo, string|false $tur = false): void {
   $pdo->prepare('DELETE FROM ikas_urun_folyo WHERE urun_id = ?')->execute([$id]);
+  if ($tur !== false) $pdo->prepare('UPDATE ikas_urun SET urun_turu = ? WHERE id = ?')->execute([isset(KY_URUN_TURLERI[$tur]) ? $tur : null, $id]); // '' = otomatik
   $pdo->prepare('UPDATE ikas_urun SET parcalar = ?, uretim_gerekmez = ?, cikolata_adedi = ?, esleme_tarihi = NOW() WHERE id = ?')
       ->execute([$yok || !$parca ? null : json_encode($parca, JSON_UNESCAPED_UNICODE), $yok ? 1 : 0, $yok ? null : $cik, $id]);
   if ($yok) return;
@@ -50,7 +51,8 @@ function iku_form_oku(PDO $pdo): array {
     $tid = folyo_sablondan_tur($pdo, (int)$sid); if ($tid === null) continue;
     $folyo[$tid] = max(1, min(20, (int)($_POST['folyo_sablon_adet'][$sid] ?? 1)));
   }
-  return [array_slice($parca, 0, 15), $cik, $folyo];
+  $tur = (string)($_POST['urun_turu'] ?? '__'); // __ = degistirme (toplu), '' = otomatik
+  return [array_slice($parca, 0, 15), $cik, $folyo, $tur === '__' ? false : $tur];
 }
 
 $donus = static function (string $m) use ($pdo): never {
@@ -78,8 +80,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $pdo->prepare('DELETE FROM ikas_urun_folyo WHERE urun_id = ?')->execute([$id]);
         $pdo->prepare('UPDATE ikas_urun SET parcalar = NULL, uretim_gerekmez = 0, cikolata_adedi = NULL, esleme_tarihi = NULL WHERE id = ?')->execute([$id]);
       } else {
-        [$parca, $cik, $folyo] = iku_form_oku($pdo);
-        iku_esle($pdo, $id, !empty($_POST['uretim_gerekmez']), $parca, $cik, $folyo);
+        [$parca, $cik, $folyo, $tur] = iku_form_oku($pdo);
+        iku_esle($pdo, $id, !empty($_POST['uretim_gerekmez']), $parca, $cik, $folyo, $tur);
       }
       $pdo->commit();
       $n = iku_siparislere_uygula($pdo, $id);
@@ -90,14 +92,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       $st = $pdo->prepare('SELECT id, ad, esleme_tarihi FROM ikas_urun WHERE aktif = 1 AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')'); $st->execute($ids);
       $satirlar = $st->fetchAll();
       $atla = !empty($_POST['atla_eslenmis']); $yok = !empty($_POST['uretim_gerekmez']); $oneri = !empty($_POST['cik_oneri']);
-      [$parca, $cik, $folyo] = iku_form_oku($pdo);
+      [$parca, $cik, $folyo, $tur] = iku_form_oku($pdo);
       $yazilan = []; $atlanan = 0; $degisen = 0;
       $pdo->beginTransaction();
       foreach ($satirlar as $r) {
         if ($atla && $r['esleme_tarihi'] !== null) { $atlanan++; continue; }
         if ($r['esleme_tarihi'] !== null) $degisen++;
         $c = $oneri ? ikas_cikolata_oneri((string)$r['ad']) : $cik;
-        iku_esle($pdo, (string)$r['id'], $yok, $parca, $c, $folyo);
+        iku_esle($pdo, (string)$r['id'], $yok, $parca, $c, $folyo, $tur);
         $yazilan[] = (string)$r['id'];
       }
       $pdo->commit();
@@ -159,7 +161,37 @@ $folyoMap = [];
 foreach ($pdo->query('SELECT urun_id, tur_id, adet FROM ikas_urun_folyo')->fetchAll() as $r) $folyoMap[$r['urun_id']][(int)$r['tur_id']] = (int)$r['adet'];
 $parcaSecenek = [];
 foreach (ikas_parca_kurallari($pdo) as $k) foreach (ikas_liste_ayir((string)$k['parcalar']) as $p) $parcaSecenek[$p] = true;
-foreach (['Buket', 'Çikolata', 'Tepsi', 'Kurdele', 'Ambalaj'] as $p) $parcaSecenek[$p] = true;
+foreach (['Buket', 'Çikolata', 'Tepsi', 'Kurdele', 'Ambalaj', 'Damat kahvesi', 'Yüzük kutusu'] as $p) $parcaSecenek[$p] = true;
+/* Folyo turleri gruplu: urunun tipine uyan grup acik, digerleri "Diger folyolar" altinda (Ahmet, 16.12.2026) */
+const IKU_GRUP_AD = ['cicek_cikolata' => 'Çiçek & çikolata', 'tepsi' => 'Tepsi', 'genel' => 'Diğer'];
+$turGrup = []; foreach ($turler as $t) $turGrup[(string)($t['grup'] ?: 'genel')][] = $t;
+$grupUyar = static fn(?string $tip, string $g): bool => $g === 'genel' || $tip === null || $tip === 'tepsili_set' || $g === $tip;
+$kisiselAd = static fn(string $a): string => KY_KISISEL_ALANLAR[$a][1][0] ?? $a;
+/** Folyo secim satirlari (grup basliklariyla). $secili [tur_id => adet] */
+$folyoSec = static function (?string $tip, array $secili) use ($turGrup, $grupUyar, $kisiselAd): string {
+  $ac = ''; $diger = ''; $digerAcik = false;
+  foreach (IKU_GRUP_AD as $g => $gad) {
+    if (empty($turGrup[$g])) continue;
+    $h = '<p class="iku-fgrup">' . ky_e($gad) . '</p>';
+    foreach ($turGrup[$g] as $t) {
+      $tid = (int)$t['id']; $on = isset($secili[$tid]);
+      $h .= '<div class="iku-folyo"><label class="iku-chip"><input type="checkbox" name="folyo[' . $tid . ']" value="1"' . ($on ? ' checked' : '') . '><span>' . ky_e($t['ad']) . '</span></label>'
+        . '<label class="iku-adet">Adet <input type="number" name="folyo_adet[' . $tid . ']" min="1" max="20" value="' . ($on ? (int)$secili[$tid] : 1) . '" inputmode="numeric"></label>'
+        . ((string)$t['ikas_alan'] !== '' ? '<small class="iku-ipucu">Yazı: müşterinin “' . ky_e($kisiselAd((string)$t['ikas_alan'])) . '” alanı</small>' : '')
+        . (!$t['sablon_id'] ? '<small class="iku-uyari">Şablon seçilmemiş</small>' : '') . '</div>';
+      if ($on && !$grupUyar($tip, $g)) $digerAcik = true; // secili olan gizlenmesin
+    }
+    if ($grupUyar($tip, $g)) $ac .= $h; else $diger .= $h;
+  }
+  return $ac . ($diger !== '' ? '<details class="iku-fdiger"' . ($digerAcik ? ' open' : '') . '><summary>Diğer folyolar</summary>' . $diger . '</details>' : '');
+};
+$tipSec = static function (?string $secili, ?string $tahmin, bool $toplu = false): string {
+  $h = '<fieldset class="iku-alan" data-uretim><legend>Ürün tipi</legend><select name="urun_turu" aria-label="Ürün tipi">';
+  if ($toplu) $h .= '<option value="__">Değiştirme</option>';
+  $h .= '<option value="">Otomatik' . ($tahmin ? ' (' . ky_e(KY_URUN_TURLERI[$tahmin]) . ')' : '') . '</option>';
+  foreach (KY_URUN_TURLERI as $k => $a) $h .= '<option value="' . $k . '"' . ($secili === $k ? ' selected' : '') . '>' . ky_e($a) . '</option>';
+  return $h . '</select><p class="iku-ipucu">Tepsi ürünlerine Buket/Çikolata gibi çiçek-çikolata parçaları eklenmez; folyo yazıları müşterinin ikas’ta yazdığı tepsi/fincan/peçete metninden gelir.</p></fieldset>';
+};
 $son = explode('|', (string)ikas_ayar('urun_son_cekim', ''));
 $kap = ikas_etiket_kapasite();
 $app = static fn(string $p) => ky_e(ky_app_url($p));
@@ -239,6 +271,7 @@ foreach ($gSira as $x):
       <?php foreach ($grupSec as $x): ?><input type="hidden" name="g[]" value="<?= ky_e($x) ?>"><?php endforeach; ?>
       <div data-idler></div>
       <label class="iku-yok"><input type="checkbox" name="uretim_gerekmez" value="1" data-yok> Üretim gerekmez</label>
+      <?= $tipSec(null, null, true) ?>
       <fieldset class="iku-alan" data-uretim>
         <legend>Parçalar</legend>
         <div class="iku-chipler">
@@ -251,12 +284,7 @@ foreach ($gSira as $x):
       </fieldset>
       <fieldset class="iku-alan" data-uretim>
         <legend>Folyo kalemleri</legend>
-<?php foreach ($turler as $t): $tid = (int)$t['id']; ?>
-        <div class="iku-folyo">
-          <label class="iku-chip"><input type="checkbox" name="folyo[<?= $tid ?>]" value="1"><span><?= ky_e($t['ad']) ?></span></label>
-          <label class="iku-adet">Adet <input type="number" name="folyo_adet[<?= $tid ?>]" min="1" max="20" value="1" inputmode="numeric"></label>
-        </div>
-<?php endforeach; ?>
+        <?= $folyoSec(null, []) ?>
 <?php if ($yeniSablon): ?>
         <p class="iku-ipucu">Folyo kesimdeki yeni şablonlar (seçince kalem olarak eklenir):</p>
 <?php endif; ?>
@@ -291,12 +319,16 @@ foreach ($gSira as $x):
   if ($eslendi) {
     if ((int)$u['uretim_gerekmez']) $ozet[] = 'Üretim gerekmez';
     else {
+      if (isset(KY_URUN_TURLERI[(string)$u['urun_turu']])) $ozet[] = KY_URUN_TURLERI[(string)$u['urun_turu']];
       $ozet[] = $mevcut ? implode(' + ', $mevcut) : 'Parça: ürün adı kuralı';
       foreach ($turler as $t) if (isset($folyoMap[$uid][(int)$t['id']])) $ozet[] = $t['ad'] . ((int)$folyoMap[$uid][(int)$t['id']] > 1 ? ' ×' . (int)$folyoMap[$uid][(int)$t['id']] : '');
       if ($u['cikolata_adedi'] !== null) $ozet[] = (int)$u['cikolata_adedi'] . ' çikolata';
     }
   }
   $parcaListe = array_keys($parcaSecenek); foreach ($mevcut as $p) if (!in_array($p, $parcaListe, true)) $parcaListe[] = $p;
+  $tipKayit = isset(KY_URUN_TURLERI[(string)$u['urun_turu']]) ? (string)$u['urun_turu'] : null;
+  $tipTahmin = ky_urun_turu($pdo, $uid, (string)$u['ad']); // kayitli yoksa siparis alanlari / ad
+  if ($tipTahmin === 'tepsi' && $oneriParca) $oneriParca = ky_parca_tur_suz($oneriParca, 'tepsi');
 ?>
     <article class="iku-kart<?= $eslendi ? ' iku-kart--tamam' : '' ?>" id="u-<?= ky_e($uid) ?>">
       <div class="iku-ust">
@@ -316,6 +348,7 @@ foreach ($gSira as $x):
           <?= csrf_field() ?><input type="hidden" name="eylem" value="kaydet"><input type="hidden" name="id" value="<?= ky_e($uid) ?>">
           <input type="hidden" name="f" value="<?= ky_e($f) ?>"><input type="hidden" name="q" value="<?= ky_e($q) ?>"><input type="hidden" name="s" value="<?= $sayfa > 1 ? $sayfa : '' ?>"><?= $katHid() ?><?php foreach ($grupSec as $x): ?><input type="hidden" name="g[]" value="<?= ky_e($x) ?>"><?php endforeach; ?>
           <label class="iku-yok"><input type="checkbox" name="uretim_gerekmez" value="1"<?= (int)$u['uretim_gerekmez'] ? ' checked' : '' ?> data-yok> Üretim gerekmez (kart, kargo hizmeti vb.)</label>
+          <?= $tipSec($tipKayit, $tipKayit ? ky_urun_turu_addan((string)$u['ad']) : $tipTahmin) ?>
           <fieldset class="iku-alan" data-uretim>
             <legend>Parçalar</legend>
             <div class="iku-chipler">
@@ -328,13 +361,7 @@ foreach ($gSira as $x):
           </fieldset>
           <fieldset class="iku-alan" data-uretim>
             <legend>Folyo kalemleri</legend>
-<?php foreach ($turler as $t): $tid = (int)$t['id']; $secili = isset($folyoMap[$uid][$tid]); ?>
-            <div class="iku-folyo">
-              <label class="iku-chip"><input type="checkbox" name="folyo[<?= $tid ?>]" value="1"<?= $secili ? ' checked' : '' ?>><span><?= ky_e($t['ad']) ?></span></label>
-              <label class="iku-adet">Adet <input type="number" name="folyo_adet[<?= $tid ?>]" min="1" max="20" value="<?= $secili ? (int)$folyoMap[$uid][$tid] : 1 ?>" inputmode="numeric"></label>
-<?php if (!$t['sablon_id']): ?><small class="iku-uyari">Şablon seçilmemiş</small><?php endif; ?>
-            </div>
-<?php endforeach; ?>
+            <?= $folyoSec($tipTahmin, $folyoMap[$uid] ?? []) ?>
 <?php if ($yeniSablon): ?>
             <p class="iku-ipucu">Folyo kesimdeki yeni şablonlar (seçince kalem olarak eklenir):</p>
 <?php endif; ?>

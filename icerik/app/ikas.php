@@ -336,6 +336,7 @@ function ikas_urun_gor(PDO $pdo, string $id, string $ad, string $sku, string $im
 function ikas_folyo_uygula(PDO $pdo, int $sid, string $urunId, string $oid, string $lid): void {
   $st = $pdo->prepare('SELECT id FROM ikas_siparis_satir WHERE ikas_order_id = ? AND ikas_line_id = ?'); $st->execute([$oid, $lid]);
   $kid = (int)$st->fetchColumn();
+  try { ky_kisisel_esitle($pdo, $sid, ky_ham_satir($pdo, $oid, $lid)); } catch (Throwable $e) { error_log('ky_kisisel_esitle: ' . $e->getMessage()); } // orijinal; duzeltme ezilmez
   if ($kid > 0 && $urunId !== '') folyo_urun_uygula($pdo, $sid, $urunId, $kid);
 }
 
@@ -584,7 +585,10 @@ function ikas_siparis_isle(PDO $pdo, array $o, array $esleme, array $etiketSablo
       [$sablonId, $uretim, $eslesti] = ikas_urun_esle($pdo, $urunId, $sku, $urunAd);
       $acikParca = $urunAcik ? json_decode((string)$ur['parcalar'], true) : null;
       if ($urunAcik && is_array($acikParca) && $acikParca) { $parcalar = array_values(array_map('strval', $acikParca)); $sablonId = null; $uretim = true; $eslesti = true; } // ekrandaki acik eslemenin onceligi var
-      elseif ($uretim && !$eslesti && ($parcalar = ikas_parca_cikar($pdo, $urunAd)) !== null) $eslesti = true; // acik esleme yoksa urun adindan kural
+      elseif ($uretim && !$eslesti && ($parcalar = ikas_parca_cikar($pdo, $urunAd)) !== null) { // acik esleme yoksa urun adindan kural
+        $eslesti = true;
+        $parcalar = ky_parca_tur_suz($parcalar, ky_satir_urun_turu($pdo, $urunId, $urunAd, $l)); // tepsiye cicek-cikolata parcasi eklenmez
+      }
     }
     $iptal = ikas_iptal_mi($o, $l);
     $bul->execute([$oid, $lid]);
@@ -788,3 +792,5 @@ function ikas_calistir(array $o = []): array {
     $pdo->query("SELECT RELEASE_LOCK('ikas_cek')")->fetchColumn();
   }
 }
+
+require_once __DIR__ . '/kisisel.php'; // urun tipi + kisisellestirme (ky_*)

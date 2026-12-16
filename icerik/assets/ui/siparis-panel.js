@@ -6,7 +6,7 @@
   var dlg = document.getElementById('dp'), ic = document.getElementById('dp-ic'), veriEl = document.getElementById('sp-panel');
   var csrfEl = document.getElementById('sp-aktif');
   if (!dlg || !ic || !veriEl || !csrfEl) return;
-  var V = JSON.parse(veriEl.textContent), acikId = 0, istekNo = 0;
+  var V = JSON.parse(veriEl.textContent), acikId = 0, istekNo = 0, sonVeri = null, yenile = false;
   var e = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var ikon = function (ad) { return '<svg class="i" aria-hidden="true"><use href="#i-' + ad + '"/></svg>'; };
   var PARCA = { tamam: ['tamam', 'ok'], ustlendi: ['yapılıyor', 'yap'], bosta: ['bekliyor', 'bek'] };
@@ -36,7 +36,7 @@
     h += '<dl class="dp-dl"><dt>Ürün</dt><dd>' + e(o.urun) + (o.kategori ? '<small>' + e(o.kategori) + '</small>' : '') + '</dd>' +
       '<dt>Atanan</dt><dd>' + (o.atanan ? e(o.atanan) : '<span class="soluk">Atanmadı</span>') + '</dd>' +
       '<dt>Konsept</dt><dd>' + e(o.renk || '—') + '</dd>' +
-      (d ? '<dt>Etiket</dt><dd>' + e(d.etiket.sablon || 'varsayılan şablon') + (d.etiket.sayfa != null ? ' · ' + d.etiket.sayfa + ' sayfa' : '') + (d.etiket.cikolata != null ? ' · ' + d.etiket.cikolata + ' çikolata' : '') + '</dd>' : '') + '</dl>';
+      (d && o.etiket_gerek ? '<dt>Etiket</dt><dd>' + e(d.etiket.sablon || 'varsayılan şablon') + (d.etiket.sayfa != null ? ' · ' + d.etiket.sayfa + ' sayfa' : '') + (d.etiket.cikolata != null ? ' · ' + d.etiket.cikolata + ' çikolata' : '') + '</dd>' : '') + '</dl>';
 
     // kalemler (parca ilerlemesi)
     h += bolum('Kalemler', o.parcalar.length ? '<ul class="dp-parca">' + o.parcalar.map(function (p) {
@@ -45,6 +45,8 @@
     }).join('') + '</ul>' : '<p class="dp-bos">Parça tanımı yok.</p>', o.parcalar.length ? biten + '/' + o.parcalar.length + ' tamam' : '');
 
     if (!d) { ic.innerHTML = h + '<p class="dp-bos">Yükleniyor…</p>'; return; }
+    sonVeri = d;
+    h += bolum('Kişiselleştirme', '<div id="dp-ks">' + kisiselHtml(d.kisisel) + '</div>', 'düzeltme çıktılara yansır, ikas\'a yazılmaz');
 
     // notlar
     var not = '';
@@ -57,7 +59,7 @@
     var satirCikti = document.querySelector('.sp-cikti[data-sid="' + id + '"]');
     var etiketOk = satirCikti && satirCikti.querySelector('[data-ck=etiket].ci--ok');
     var c = '<div class="sp-cikti dp-cikti" data-sid="' + id + '" data-no="' + e(d.no) + '">' +
-      '<button type="button" class="ck' + (etiketOk ? ' ck--ok' : '') + '" data-ck="etiket">' + ikon(etiketOk ? 'tik' : 'etiket') + 'Etiket</button>';
+      (o.etiket_gerek ? '<button type="button" class="ck' + (etiketOk ? ' ck--ok' : '') + '" data-ck="etiket">' + ikon(etiketOk ? 'tik' : 'etiket') + 'Etiket</button>' : '');
     d.kalemler.forEach(function (k) {
       var ok = k.durum === 'kesildi';
       c += '<button type="button" class="ck' + (ok ? ' ck--ok' : '') + '" data-ck="folyo" aria-label="' + e(k.tur) + '" data-kalem="' + k.id + '"' + (k.is ? '' : ' disabled data-bos') + '>' + ikon(ok ? 'tik' : 'makas') + e(k.tur) + (k.adet > 1 ? ' <small>×' + k.adet + '</small>' : '') + '</button>';
@@ -82,6 +84,73 @@
     ic.innerHTML = h;
   }
 
+  /* ---- Kisisellestirme: duzeltme + oneriler (otomatik uygulanmaz) ---- */
+  var AYLAR = { ocak: 1, subat: 2, şubat: 2, mart: 3, nisan: 4, mayis: 5, mayıs: 5, haziran: 6, temmuz: 7, agustos: 8, ağustos: 8, eylul: 9, eylül: 9, ekim: 10, kasim: 11, kasım: 11, aralik: 12, aralık: 12 };
+  function iki(n) { return (n < 10 ? '0' : '') + n; }
+  function tarihNorm(v) {
+    var m = /^(\d{1,2})\s*[.\/\-\s]\s*(\d{1,2})\s*[.\/\-\s]\s*(\d{2}|\d{4})$/.exec(v), g, a, y;
+    if (m) { g = +m[1]; a = +m[2]; y = +m[3]; }
+    else if ((m = /^(\d{1,2})\s+([a-zçğıöşüİ]+)\s+(\d{4})$/i.exec(v)) && AYLAR[m[2].toLocaleLowerCase('tr')]) { g = +m[1]; a = AYLAR[m[2].toLocaleLowerCase('tr')]; y = +m[3]; }
+    else return null;
+    if (y < 100) y += 2000;
+    if (g < 1 || g > 31 || a < 1 || a > 12) return null;
+    return iki(g) + '.' + iki(a) + '.' + y;
+  }
+  function basBuyuk(v) { // Turkce: her kelimenin ilk harfi buyuk, kalani kucuk (I->ı, İ->i)
+    return v.split(' ').map(function (w) { if (!w) return w; var k = w.toLocaleLowerCase('tr'); return k.charAt(0).toLocaleUpperCase('tr') + k.slice(1); }).join(' ');
+  }
+  function oneriler(tur, v) {
+    var o = [], t = v.replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').trim().replace(/\s*&\s*/g, ' & ').replace(/\s+([,.;:!?])/g, '$1');
+    if (t !== v) o.push(['Fazla boşluk', t]);
+    if (tur === 'isim' && t) {
+      var b = basBuyuk(t); if (b !== t) o.push(['Baş harf büyük', b]);
+      if (/I/.test(t) && t === t.toLocaleUpperCase('tr')) { var b2 = basBuyuk(t.replace(/I/g, 'İ')); if (b2 !== b) o.push(['İ/I: İ olabilir', b2]); }
+      if (/[a-zçğıöşü]/.test(t) && /(^|\s)i/.test(t)) { /* kucuk i ile baslayan isim: baş harf önerisi İ verir */ }
+    }
+    if (tur === 'tarih' && t) { var d = tarihNorm(t); if (d && d !== t) o.push(['gg.aa.yyyy', d]); else if (!d) o.push(['Tarih okunamadı; gg.aa.yyyy yazın', null]); }
+    if (tur === 'metin' && t && t === t.toLocaleLowerCase('tr') && /[a-zçğıöşü]/.test(t)) o.push(['Baş harf büyük', basBuyuk(t)]);
+    if (tur === 'metin' && t && t === t.toLocaleUpperCase('tr') && /I/.test(t) && /[A-ZÇĞÖŞÜ]{3}/.test(t)) o.push(['İ/I kontrol: İ olabilir', t.replace(/I/g, 'İ')]);
+    return o;
+  }
+  function kisiselSatir(k) {
+    var uzun = k.tur === 'metin' && (k.deger.length > 28 || /\n/.test(k.deger));
+    var gir = uzun ? '<textarea rows="2" data-ks-in>' + e(k.deger) + '</textarea>' : '<input type="text" value="' + e(k.deger) + '" data-ks-in' + (k.tur === 'tarih' ? ' inputmode="numeric" placeholder="gg.aa.yyyy"' : '') + '>';
+    var orj = k.orijinal && (k.duzeltildi || k.orijinal.trim() !== k.deger.trim()) ? '<p class="dp-ks-o">Müşterinin yazdığı (orijinal): <b>' + e(k.orijinal) + '</b></p>' : '';
+    var on = oneriHtml(k.tur, k.deger);
+    return '<li data-ks="' + e(k.alan) + '" data-tur="' + e(k.tur) + '"><label>' + e(k.etiket) + (k.duzeltildi ? ' <span class="sr-duz" title="' + e((k.duzelten || '') + ' ' + zaman(k.zaman)) + '">✎ düzeltildi</span>' : '') + '</label>' +
+      '<div class="dp-ks-g">' + gir + '<button type="button" class="dg dg--kucuk dg--ana" data-ks-kaydet hidden>Kaydet</button></div>' + orj +
+      '<div class="dp-ks-oneri"' + (on ? '' : ' hidden') + '>' + (on ? 'Öneri: ' + on : '') + '</div><p class="dp-ks-msj" aria-live="polite" hidden></p></li>';
+  }
+  function oneriHtml(tur, v) {
+    return oneriler(tur, v).map(function (x) { return x[1] === null ? '<span>' + e(x[0]) + '</span>' : '<button type="button" data-ks-oneri="' + e(x[1]) + '" title="Kutuya yaz (kaydetmez)">' + e(x[0]) + ': ' + e(x[1].length > 40 ? x[1].slice(0, 40) + '…' : x[1]) + '</button>'; }).join('');
+  }
+  function kisiselHtml(liste) { return liste && liste.length ? '<ul class="dp-ks">' + liste.map(kisiselSatir).join('') + '</ul>' : '<p class="dp-bos">Kişiselleştirme alanı yok.</p>'; }
+  ic.addEventListener('input', function (ev) {
+    var inp = ev.target.closest('[data-ks-in]'); if (!inp) return;
+    var li = inp.closest('[data-ks]'), k = (sonVeri.kisisel || []).filter(function (x) { return x.alan === li.dataset.ks; })[0];
+    li.querySelector('[data-ks-kaydet]').hidden = !k || inp.value === k.deger;
+    var ob = li.querySelector('.dp-ks-oneri'), on = oneriHtml(li.dataset.tur, inp.value); // yazdikca oneri
+    ob.hidden = !on; ob.innerHTML = on ? 'Öneri: ' + on : '';
+  });
+  function ksKaydet(li) {
+    var inp = li.querySelector('[data-ks-in]'), b = li.querySelector('[data-ks-kaydet]'), msj = li.querySelector('.dp-ks-msj');
+    b.disabled = true; b.textContent = 'Kaydediliyor…';
+    post({ eylem: 'kisisel', id: String(acikId), alan: li.dataset.ks, deger: inp.value }).then(function (r) {
+      sonVeri.kisisel = r.kisisel; if (r.degisti) yenile = true;
+      if (r.degisti && r.uyari.length) { // cikti durumu degisti (kuyruga geri / etiket isareti): satirdaki dugmeler ve panel sunucudan
+        document.querySelectorAll('.sp-cikti[data-sid="' + acikId + '"] .ci--ok').forEach(function (x) { x.classList.remove('ci--ok'); });
+        return post({ eylem: 'detay', id: String(acikId) }).then(function (d) { ciz(acikId, d); return r; });
+      }
+      return r;
+    }).then(function (r) {
+      var kutu = document.getElementById('dp-ks'); kutu.innerHTML = kisiselHtml(r.kisisel);
+      var yeni = kutu.querySelector('[data-ks="' + li.dataset.ks + '"] .dp-ks-msj');
+      yeni.hidden = false; yeni.textContent = r.degisti ? 'Kaydedildi.' + (r.uyari.length ? ' ' + r.uyari.join(' ') : '') + ' Liste panel kapanınca yenilenir.' : 'Değişiklik yok.';
+      if (r.uyari.length) yeni.classList.add('dp-ks-msj--uyari');
+    }).catch(function (x) { b.disabled = false; b.textContent = 'Kaydet'; msj.hidden = false; msj.className = 'dp-ks-msj dp-ks-msj--uyari'; msj.textContent = x.message; });
+  }
+  ic.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && ev.target.matches('input[data-ks-in]')) { ev.preventDefault(); var li = ev.target.closest('[data-ks]'); if (!li.querySelector('[data-ks-kaydet]').hidden) ksKaydet(li); } });
+
   window.kyPanel = function (id) {
     if (!V.siparis[id]) return;
     acikId = id; var no = ++istekNo;
@@ -93,10 +162,16 @@
   };
   ic.addEventListener('click', function (ev) {
     if (ev.target.closest('.dp-kapat')) { dlg.close(); return; }
+    var ob = ev.target.closest('[data-ks-oneri]');
+    if (ob) { var li = ob.closest('[data-ks]'), inp = li.querySelector('[data-ks-in]'); inp.value = ob.dataset.ksOneri; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.focus(); return; }
+    var kb = ev.target.closest('[data-ks-kaydet]'); if (kb) { ksKaydet(kb.closest('[data-ks]')); return; }
     if (ev.target.closest('[data-folyo-panel]')) { // mevcut Folyo & etiket penceresi (siparis-folyo.js) satirdaki dugmeyle acilir
       var b = document.querySelector('.sp[data-id="' + acikId + '"] [data-folyo]'); dlg.close(); if (b) b.click();
     }
   });
   dlg.addEventListener('click', function (ev) { if (ev.target === dlg) dlg.close(); });
-  dlg.addEventListener('close', function () { document.querySelectorAll('.sp.secili').forEach(function (x) { x.classList.remove('secili'); }); });
+  dlg.addEventListener('close', function () {
+    document.querySelectorAll('.sp.secili').forEach(function (x) { x.classList.remove('secili'); });
+    if (yenile) location.reload(); // duzeltme sonrasi liste (isim, ✎, cikti durumu) sunucudan
+  });
 })();

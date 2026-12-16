@@ -23,13 +23,13 @@ function ky_urun_bilgi(PDO $pdo, string $urunId): ?array {
   if ($uretim) {
     $acik = $eslendi ? json_decode((string)$u['parcalar'], true) : null;
     if (is_array($acik) && $acik) { $parcalar = array_values(array_map('strval', $acik)); $kaynak = 'esleme'; }
-    elseif (($p = ikas_parca_cikar($pdo, (string)$u['ad'])) !== null) { $parcalar = $p; $kaynak = 'kural'; }
+    elseif (($p = ikas_parca_cikar($pdo, (string)$u['ad'])) !== null) { $parcalar = ky_parca_tur_suz($p, ky_urun_turu($pdo, $urunId, (string)$u['ad'])); $kaynak = 'kural'; }
   }
   $folyo = [];
   if ($eslendi) {
-    $q = $pdo->prepare('SELECT f.tur_id, f.adet, t.ad FROM ikas_urun_folyo f JOIN folyo_tur t ON t.id = f.tur_id WHERE f.urun_id = ? AND t.aktif = 1 ORDER BY t.sira, t.id');
+    $q = $pdo->prepare('SELECT f.tur_id, f.adet, t.ad, t.ikas_alan FROM ikas_urun_folyo f JOIN folyo_tur t ON t.id = f.tur_id WHERE f.urun_id = ? AND t.aktif = 1 ORDER BY t.sira, t.id');
     $q->execute([$urunId]);
-    foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) $folyo[] = ['tur_id' => (int)$r['tur_id'], 'ad' => (string)$r['ad'], 'adet' => (int)$r['adet']];
+    foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) $folyo[] = ['tur_id' => (int)$r['tur_id'], 'ad' => (string)$r['ad'], 'adet' => (int)$r['adet'], 'ikas_alan' => (string)$r['ikas_alan']];
   }
   $kid = ky_kategori_urun($pdo, $urunId); $kad = '';
   if ($kid !== null) { $k = $pdo->prepare('SELECT ad FROM ikas_kategori WHERE id = ?'); $k->execute([$kid]); $kad = (string)$k->fetchColumn(); }
@@ -86,7 +86,10 @@ function ky_urun_siparise_uygula(PDO $pdo, int $sid, string $urunId, ?array $sec
   }
   $n = 0;
   if ($folyo) {
-    foreach ($b['folyolar'] as $f) { folyo_kalem_ekle($pdo, $sid, $f['tur_id'], 'isim_tarih', null, $f['adet'], 'urun'); $n++; }
+    foreach ($b['folyolar'] as $f) { // ikas alanli turde (tepsi yazisi) siparisin metni varsa o; yoksa isim + tarih (panelden duzeltilir)
+      $m = $f['ikas_alan'] !== '' ? ky_kisisel_metin($pdo, $sid, $f['ikas_alan']) : '';
+      folyo_kalem_ekle($pdo, $sid, $f['tur_id'], $m !== '' ? 'ozel' : 'isim_tarih', $m !== '' ? $m : null, $f['adet'], 'urun'); $n++;
+    }
     folyo_siparis_senkron($pdo, $sid);
   }
   return ['parca_eksik' => $b['parca_eksik'], 'folyo_eklenen' => $n, 'folyo_eksik' => $b['folyo_eksik']];

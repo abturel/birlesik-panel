@@ -286,3 +286,22 @@
 .fs-alt b { margin-right: auto; }
 @media (max-width: 600px) { .fs-izgara { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--b2); } .fs .fy-adet input { width: 64px; } .fs-onizle { height: 90px; } .fs-kart { padding: var(--b2); } .fs-alt .dg--ana { flex: 1 1 100%; } }
 
+.sr-duz { display: inline-block; vertical-align: middle; margin-left: 5px; padding: 0 7px; height: 18px; line-height: 18px; border-radius: var(--hap); font-size: 11px; font-weight: 700; background: var(--zemin-2); color: var(--yazi-2); }
+@media (max-width: 860px) { .sr-ad .sr-duz { display: none; } }
+
+/* Panel: kisisellestirme duzeltme */
+.dp-ks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.dp-ks li { display: flex; flex-direction: column; gap: 4px; }
+.dp-ks label { font-size: 12px; font-weight: 700; color: var(--yazi-2); display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.dp-ks label .sr-duz { margin: 0; }
+.dp-ks-g { display: flex; gap: 6px; align-items: flex-start; }
+.dp-ks-g input, .dp-ks-g textarea { flex: 1; min-width: 0; min-height: 40px; border: 1px solid var(--cizgi-2); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: var(--fs-sm); color: var(--yazi); background: var(--yuzey); resize: vertical; }
+.dp-ks-g textarea { min-height: 60px; }
+.dp-ks-g .dg { flex: 0 0 auto; min-height: 40px; }
+.dp-ks-g .dg[hidden] { display: none; }
+.dp-ks-o { font-size: 12px; color: var(--soluk); overflow-wrap: anywhere; }
+.dp-ks-o b { font-weight: 650; color: var(--yazi-2); }
+.dp-ks-oneri { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 12px; color: var(--yazi-2); }
+.dp-ks-oneri button { border: 1px dashed var(--marka-200); background: var(--marka-50); color: var(--marka); border-radius: var(--hap); padding: 2px 10px; min-height: 28px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.dp-ks-msj { font-size: 12.5px; font-weight: 600; color: var(--tamam); }
+.dp-ks-msj--uyari { color: var(--bugun); }

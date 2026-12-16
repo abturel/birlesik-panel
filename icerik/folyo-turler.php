@@ -22,12 +22,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       $sa = $sablonVar((int)($_POST['sablon_id'] ?? 0)); $st = $sablonVar((int)($_POST['sablon_tarihsiz_id'] ?? 0));
       $sn = $sablonVar((int)($_POST['sablon_n_id'] ?? 0)); $stn = $sablonVar((int)($_POST['sablon_tarihsiz_n_id'] ?? 0)); // isimde N varsa
       $sira = max(0, min(999, (int)($_POST['sira'] ?? 10)));
+      $grup = in_array($_POST['grup'] ?? '', ['cicek_cikolata', 'tepsi', 'genel'], true) ? (string)$_POST['grup'] : 'genel';
+      $ikasAlan = isset(KY_KISISEL_ALANLAR[$_POST['ikas_alan'] ?? '']) && KY_KISISEL_ALANLAR[$_POST['ikas_alan']][2] === 'metin' ? (string)$_POST['ikas_alan'] : null;
       if ($e === 'ekle') {
-        $pdo->prepare('INSERT INTO folyo_tur (ad, sablon_id, sablon_tarihsiz_id, sablon_n_id, sablon_tarihsiz_n_id, sira) VALUES (?,?,?,?,?,?)')->execute([$ad, $sa, $st, $sn, $stn, $sira]);
+        $pdo->prepare('INSERT INTO folyo_tur (ad, grup, ikas_alan, sablon_id, sablon_tarihsiz_id, sablon_n_id, sablon_tarihsiz_n_id, sira) VALUES (?,?,?,?,?,?,?,?)')->execute([$ad, $grup, $ikasAlan, $sa, $st, $sn, $stn, $sira]);
         $m = 'Tür eklendi.';
       } else {
         $id = (int)($_POST['id'] ?? 0);
-        $pdo->prepare('UPDATE folyo_tur SET ad = ?, sablon_id = ?, sablon_tarihsiz_id = ?, sablon_n_id = ?, sablon_tarihsiz_n_id = ?, sira = ?, aktif = ? WHERE id = ?')->execute([$ad, $sa, $st, $sn, $stn, $sira, !empty($_POST['aktif']) ? 1 : 0, $id]);
+        $pdo->prepare('UPDATE folyo_tur SET ad = ?, grup = ?, ikas_alan = ?, sablon_id = ?, sablon_tarihsiz_id = ?, sablon_n_id = ?, sablon_tarihsiz_n_id = ?, sira = ?, aktif = ? WHERE id = ?')->execute([$ad, $grup, $ikasAlan, $sa, $st, $sn, $stn, $sira, !empty($_POST['aktif']) ? 1 : 0, $id]);
         // sablon degistiyse kuyruktaki isler yeni sablonla guncellensin
         $k = $pdo->prepare('SELECT DISTINCT siparis_id FROM siparis_folyo WHERE tur_id = ?'); $k->execute([$id]);
         foreach ($k->fetchAll(PDO::FETCH_COLUMN) as $sid) folyo_siparis_senkron($pdo, (int)$sid);
@@ -58,6 +60,14 @@ $turler = folyo_turler($pdo, false);
 $sablonlar = $pdo->query('SELECT id, title FROM folyo_templates ORDER BY title')->fetchAll();
 $yeniSablon = folyo_turu_olmayan_sablonlar($pdo);
 $kap = ikas_etiket_kapasite();
+/** Grup ve yazi kaynagi secimleri (tur formu) */
+$grupAlan = static function (string $on, array $t): string {
+  $h = '<div><label for="g' . $on . '">Grup</label><select id="g' . $on . '" name="grup">';
+  foreach (['cicek_cikolata' => 'Çiçek & çikolata', 'tepsi' => 'Tepsi', 'genel' => 'Diğer'] as $k => $a) $h .= '<option value="' . $k . '"' . (($t['grup'] ?? 'genel') === $k ? ' selected' : '') . '>' . $a . '</option>';
+  $h .= '</select></div><div><label for="y' . $on . '">Yazı</label><select id="y' . $on . '" name="ikas_alan"><option value="">Çift isimleri (+ tarih)</option>';
+  foreach (KY_KISISEL_ALANLAR as $k => [$a, $adlar, $tur]) if ($tur === 'metin') $h .= '<option value="' . $k . '"' . (($t['ikas_alan'] ?? '') === $k ? ' selected' : '') . '>ikas: ' . ky_e($adlar[0]) . '</option>';
+  return $h . '</select></div>';
+};
 $app = static fn(string $p) => ky_e(ky_app_url($p));
 $secenek = static function (array $sablonlar, ?int $sec, string $bos) {
   $h = '<option value="0">' . ky_e($bos) . '</option>';
@@ -82,6 +92,7 @@ ky_ui_baslat('Folyo türleri', 'etiket', ['alt_aktif' => 'folyo-turler']);
       <div><label for="t<?= $tid ?>">Tarihsiz şablon (isteğe bağlı)</label><select id="t<?= $tid ?>" name="sablon_tarihsiz_id"><?= $secenek($sablonlar, $t['sablon_tarihsiz_id'] ? (int)$t['sablon_tarihsiz_id'] : null, '— aynı şablon —') ?></select></div>
       <div><label for="n<?= $tid ?>">İsimde N varsa</label><select id="n<?= $tid ?>" name="sablon_n_id"><?= $secenek($sablonlar, !empty($t['sablon_n_id']) ? (int)$t['sablon_n_id'] : null, '— aynı şablon —') ?></select></div>
       <div><label for="m<?= $tid ?>">İsimde N varsa, tarihsiz</label><select id="m<?= $tid ?>" name="sablon_tarihsiz_n_id"><?= $secenek($sablonlar, !empty($t['sablon_tarihsiz_n_id']) ? (int)$t['sablon_tarihsiz_n_id'] : null, '— yukarıdaki kural —') ?></select></div>
+      <?= $grupAlan('t' . $tid, $t) ?>
       <div><label for="r<?= $tid ?>">Sıra</label><input id="r<?= $tid ?>" type="number" name="sira" min="0" max="999" value="<?= (int)$t['sira'] ?>"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <label class="iku-yok" style="margin:0"><input type="checkbox" name="aktif" value="1"<?= (int)$t['aktif'] ? ' checked' : '' ?>> Kullanımda</label>
@@ -97,6 +108,7 @@ ky_ui_baslat('Folyo türleri', 'etiket', ['alt_aktif' => 'folyo-turler']);
       <div><label for="nt">Tarihsiz şablon</label><select id="nt" name="sablon_tarihsiz_id"><?= $secenek($sablonlar, null, '— aynı şablon —') ?></select></div>
       <div><label for="nn">İsimde N varsa</label><select id="nn" name="sablon_n_id"><?= $secenek($sablonlar, null, '— aynı şablon —') ?></select></div>
       <div><label for="nm">İsimde N varsa, tarihsiz</label><select id="nm" name="sablon_tarihsiz_n_id"><?= $secenek($sablonlar, null, '— yukarıdaki kural —') ?></select></div>
+      <?= $grupAlan('n', ['grup' => 'genel']) ?>
       <div><label for="nr">Sıra</label><input id="nr" type="number" name="sira" min="0" max="999" value="40"></div>
       <div><button class="dg dg--ana dg--kucuk" type="submit">Ekle</button></div>
     </form>

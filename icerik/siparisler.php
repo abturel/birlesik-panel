@@ -110,7 +110,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       $cik(['ok' => true, 'no' => (string)$d['siparis_no'], 'ikas_no' => (string)$d['ikas_no'], 'web_no' => (string)$d['web_siparis_no'], 'olusturma' => (string)$d['olusturma'],
         'notlar' => $notlar, 'musteri_notu' => $musteri, 'uyari' => trim((string)$d['uyari_notu']), 'detay' => (string)$d['detaylar'],
         'etiket' => ['sablon' => (string)$d['sablon'], 'sayfa' => $d['etiket_sayfa'] === null ? null : (int)$d['etiket_sayfa'], 'cikolata' => $d['cikolata_adedi'] === null ? null : (int)$d['cikolata_adedi']],
-        'renk' => ky_renk_etiketi($d['metal_renk']), 'kalemler' => $k, 'gecmis' => $gec]);
+        'renk' => ky_renk_etiketi($d['metal_renk']), 'kalemler' => $k, 'gecmis' => $gec, 'kisisel' => ky_kisisel_panel($pdo, $id)]);
+    }
+    if ($eylem === 'kisisel') { // admin duzeltmesi: orijinal korunur, ciktilar duzeltilmisi kullanir; ikas'a yazilmaz (app/kisisel.php)
+      $pdo->beginTransaction();
+      try { $r = ky_kisisel_duzelt($pdo, $id, (string)($_POST['alan'] ?? ''), (string)($_POST['deger'] ?? ''), (string)($_SESSION['kadi'] ?? ''), (int)($_SESSION['uid'] ?? 0)); $pdo->commit(); }
+      catch (Throwable $x) { if ($pdo->inTransaction()) $pdo->rollBack(); $cik(['ok' => false, 'hata' => $x instanceof RuntimeException ? $x->getMessage() : 'Kaydedilemedi.'], 400); }
+      $cik(['ok' => true, 'degisti' => $r['degisti'], 'uyari' => $r['uyari'], 'kisisel' => ky_kisisel_panel($pdo, $id)]);
     }
     $var = $pdo->prepare('SELECT oncelik, etkinlik_tarihi, detaylar, etiket_sayfa, ikas_urun_id FROM siparisler WHERE id = ?');
     $var->execute([$id]);
@@ -266,6 +272,13 @@ if ($tumId) {
     foreach ($q->fetchAll() as $r) $eslemeAra[(int)$r['id']] = trim((string)$r['sku']) !== '' ? (string)$r['sku'] : (string)$r['ad'];
   }
 }
+/* Admin duzeltmesi yapilmis siparisler: listede ✎ isareti (alan adlariyla) */
+$duzeltme = [];
+if ($tumId) {
+  $q = db()->prepare('SELECT siparis_id, alan FROM siparis_kisisel WHERE duzeltilmis IS NOT NULL AND siparis_id IN (' . implode(',', array_fill(0, count($tumId), '?')) . ')');
+  $q->execute($tumId);
+  foreach ($q->fetchAll() as $r) $duzeltme[(int)$r['siparis_id']][] = KY_KISISEL_ALANLAR[$r['alan']][0] ?? $r['alan'];
+}
 $app = static fn(string $p) => ky_e(ky_app_url($p));
 $v = static fn(string $f) => '?v=' . (int)@filemtime(__DIR__ . '/assets/ui/' . $f);
 
@@ -301,7 +314,7 @@ $asama = static function (array $o): array {
   return [$adim, $yazi !== '' ? $yazi : 'Sırada'];
 };
 
-$satir = static function (array $o) use ($app, $rozet, $kalemler, $eslemeAra, $asama, &$panel): void {
+$satir = static function (array $o) use ($app, $rozet, $kalemler, $eslemeAra, $asama, $duzeltme, &$panel): void {
   [$rs, $ry] = $rozet($o);
   [$adim, $asamaYazi] = $asama($o);
   $sabit = $o['manuel_sira'] !== null;
@@ -310,7 +323,7 @@ $satir = static function (array $o) use ($app, $rozet, $kalemler, $eslemeAra, $a
   $kl = $kalemler[(int)$o['id']] ?? [];
   $notVar = $o['uyari'] !== '' || $o['not'];
   $panel[(int)$o['id']] = ['ad' => $ad, 'urun' => $o['urun'], 'kategori' => $o['kategori'], 'tarih' => $o['tarih'] ? ky_tarih_tr($o['tarih']) : '', 'rozet' => [$rs, $ry],
-    'asama' => $asamaYazi, 'atanan' => $o['atanan'], 'gorsel' => $o['gorsel'], 'renk' => $o['renk'], 'oncelik' => $o['oncelik'], 'ikas' => $o['ikas'],
+    'asama' => $asamaYazi, 'etiket_gerek' => (bool)array_filter($o['serit'], static fn($a) => $a['k'] === 'etiket' && $a['durum'] !== 'yok'), 'atanan' => $o['atanan'], 'gorsel' => $o['gorsel'], 'renk' => $o['renk'], 'oncelik' => $o['oncelik'], 'ikas' => $o['ikas'],
     'parcalar' => array_map(static fn($p) => ['ad' => $p['ad'], 'durum' => $p['durum'], 'kim' => $p['kim'], 'zaman' => $p['zaman']], $o['parcalar'])];
   $ara = mb_strtolower($ad . ' ' . $o['musteri'] . ' ' . $o['no'] . ' ' . $urun . ' ' . $o['urun'] . ' ' . $o['atanan'], 'UTF-8');
   ?>
@@ -323,6 +336,7 @@ $satir = static function (array $o) use ($app, $rozet, $kalemler, $eslemeAra, $a
             <?php if ($notVar): ?><span class="sr-not" title="<?= ky_e(mb_strimwidth(trim($o['uyari'] . ' ' . implode(' · ', $o['not'])), 0, 160, '…', 'UTF-8')) ?>" aria-label="Not var">💬</span><?php endif; ?>
             <?php if ($o['oncelik'] !== 'normal'): ?><span class="sr-onc sr-onc--<?= ky_e($o['oncelik']) ?>"><?= ky_e(KY_ONCELIK_AD[$o['oncelik']] ?? $o['oncelik']) ?></span><?php endif; ?>
             <?php if ($sabit): ?><span class="sr-sabit" title="En üste sabitlendi">Sabit</span><?php endif; ?>
+            <?php if (!empty($duzeltme[(int)$o['id']])): ?><span class="sr-duz" title="Düzeltildi: <?= ky_e(implode(', ', $duzeltme[(int)$o['id']])) ?>">✎ düzeltildi</span><?php endif; ?>
             <small><?= ky_e($o['no']) ?></small>
           </div>
           <div class="sr-urun" title="<?= ky_e($o['urun']) ?>"><?= ky_e($urun) ?></div>
@@ -333,7 +347,9 @@ $satir = static function (array $o) use ($app, $rozet, $kalemler, $eslemeAra, $a
           </div>
           <div class="sr-kisi"><?php if ($o['atanan'] !== ''): ?><span class="sr-av"><?= ky_e(mb_strtoupper(mb_substr($o['atanan'], 0, 1, 'UTF-8'), 'UTF-8')) ?></span><span class="sr-kisi-ad"><?= ky_e($o['atanan']) ?></span><?php else: ?><span class="soluk">—</span><?php endif; ?></div>
           <div class="sp-cikti sr-cikti" data-sid="<?= (int)$o['id'] ?>" data-no="<?= ky_e($o['no']) ?>" role="group" aria-label="Çıktı">
+<?php $etiketGerek = (bool)array_filter($o['serit'], static fn($a) => $a['k'] === 'etiket' && $a['durum'] !== 'yok'); if ($etiketGerek): ?>
             <button type="button" class="ci<?= $o['etiket'] ? ' ci--ok' : '' ?>" data-ck="etiket" title="Etiket<?= $o['etiket'] ? ' (basıldı)' : '' ?> — PDF indir" aria-label="Etiket"><?= ky_ui_ikon('etiket') ?></button>
+<?php endif; ?>
 <?php foreach ($kl as $k): ?>
             <button type="button" class="ci<?= $k['kesildi'] ? ' ci--ok' : '' ?>" data-ck="folyo" data-kalem="<?= $k['id'] ?>"<?= $k['is'] ? '' : ' disabled data-bos' ?> title="<?= ky_e($k['tur']) . ($k['adet'] > 1 ? ' ×' . $k['adet'] : '') . ($k['kesildi'] ? ' (kesildi)' : '') . ($k['is'] ? ' — SVG indir' : ' — iş oluşmadı') ?>" aria-label="<?= ky_e($k['tur']) ?>"><?= ky_ui_ikon('makas') ?></button>
 <?php endforeach; ?>

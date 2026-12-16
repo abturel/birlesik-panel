@@ -1,6 +1,7 @@
 <?php
 // Siparis listesi (yalniz admin): etkinlik tarihine gore acil siparisler en ustte; Ahmet one alabilir / sirayi degistirebilir.
-// Siralama tek kuraldan gelir (app/siparis_kural.php). Eski ekran: ac.php?m=siparisler ("Klasik gorunum").
+// Siralama tek kuraldan gelir (app/siparis_kural.php). Eski ekran artik menude yok (ac.php?m=siparisler buraya yonlenir).
+// ?ara=... ile arama kutusu dolu acilir (ana sayfadaki sonuc baglantilari).
 require __DIR__ . '/app/auth.php';
 require_login();
 require __DIR__ . '/app/ui.php';
@@ -385,7 +386,6 @@ ky_ui_baslat('Siparişler', 'siparisler');
       <p><b><?= $acil ?> acil</b> · <?= count($aktif) ?> açık sipariş</p>
     </div>
     <span class="bosluk"></span>
-    <a class="dg sp-klasik" href="<?= $app('ac.php?m=siparisler') ?>">Klasik görünüm</a>
     <a class="dg dg--yeni dg--ana" href="<?= $app('siparis-yeni.php') ?>"><?= ky_ui_ikon('arti') ?>Yeni sipariş</a>
   </header>
 
@@ -395,7 +395,7 @@ ky_ui_baslat('Siparişler', 'siparisler');
       <button type="button" role="tab" data-sekme="<?= $k ?>" class="<?= $k === $ilk ? 'on' : '' ?>" aria-selected="<?= $k === $ilk ? 'true' : 'false' ?>"><?= ky_e($s[0]) ?> <b><?= (int)$s[1] ?></b></button>
 <?php endforeach; ?>
     </div>
-    <label class="sp-ara"><?= ky_ui_ikon('ara') ?><input type="search" id="sp-ara" placeholder="Çift, sipariş no, ürün, kişi…" aria-label="Siparişlerde ara" autocomplete="off"></label>
+    <label class="sp-ara"><?= ky_ui_ikon('ara') ?><input type="search" id="sp-ara" value="<?= ky_e(mb_substr(trim((string)($_GET['ara'] ?? '')), 0, 60)) ?>" placeholder="Çift, sipariş no, ürün, kişi…" aria-label="Siparişlerde ara" autocomplete="off"></label>
   </div>
   <p class="sp-durum" id="sp-durum" role="status" aria-live="polite" hidden></p>
 

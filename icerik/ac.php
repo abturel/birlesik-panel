@@ -44,6 +44,17 @@ $menuId = [
   'urun-asistani' => 'urun', 'meta' => 'urun', 'pazaryeri' => 'urun',
 ][$m] ?? 'ayar';
 
+// Klasik modullerin yeni tasarimli sayfalari (16.12.2026): eski ac.php adresleri (ana sayfa, yer imleri) yeni sayfaya gider.
+// Etiket araci POST'u (ustte, oturuma on doldurma) aynen calisir; ardindan gelen GET buraya duser.
+$yeniSayfa = ['kargo' => 'kargo.php', 'odeme-takvimi' => 'odeme-takvimi.php', 'atolye-odemeler' => 'taksitler.php', 'malzeme' => 'malzeme.php',
+  'emanet' => 'emanetler.php', 'duyurular' => 'duyurular.php', 'etiket' => 'etiket-araci.php'][$m] ?? null;
+if ($m === 'siparisler' && empty($_GET['bildirim'])) { // bildirim panosu henuz yalniz eski ekranda
+  $sk = (string)($_GET['sekme'] ?? '');
+  $yeniSayfa = ['arsiv' => 'gonderilenler.php', 'rapor' => 'raporlar.php', 'gecmis' => 'gecmis.php', 'malzeme' => 'malzeme.php', 'emanet' => 'emanetler.php'][$sk]
+    ?? (empty($_GET['yeni']) && empty($_GET['duzenle']) ? 'siparisler.php' . (trim((string)($_GET['ara'] ?? '')) !== '' ? '?ara=' . rawurlencode(mb_substr(trim((string)$_GET['ara']), 0, 60)) : '') : null);
+}
+if ($yeniSayfa !== null) { header('Location: ' . ky_app_url($yeniSayfa), true, 302); exit; }
+
 // Yeni sipariş ve düzenleme artık yeni ekranda (klasik görünüme gitmez)
 if ($m === 'siparisler' && !empty($_GET['yeni'])) { header('Location: ' . ky_app_url('siparis-yeni.php')); exit; }
 if ($m === 'siparisler' && (int)($_GET['duzenle'] ?? 0) > 0) { header('Location: ' . ky_app_url('siparis-yeni.php?id=' . (int)$_GET['duzenle'])); exit; }

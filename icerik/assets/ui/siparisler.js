@@ -41,6 +41,7 @@
     mesaj('');
   }
   if (araEl) araEl.addEventListener('input', function () { araQ = araEl.value.trim().toLowerCase(); goster(sekme); });
+  if (araEl && araEl.value.trim()) { araQ = araEl.value.trim().toLowerCase(); goster(sekme); } // ?ara= ile gelindi
   sekmeler.addEventListener('click', function (e) {
     var b = e.target.closest('button[data-sekme]'); if (b) goster(b.dataset.sekme);
   });

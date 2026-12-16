@@ -53,23 +53,22 @@ function ky_ui_menu(): array {
   return [
     ['id' => 'ana', 'ad' => 'Ana sayfa', 'ikon' => 'ev', 'href' => ky_app_url('index.php')],
     ['id' => 'siparisler', 'ad' => 'Siparişler', 'ikon' => 'siparis', 'href' => ky_app_url('siparisler.php'), 'say' => 'geciken', 'alt' => [
-      ['k' => 'siparisler', 'ad' => 'Klasik görünüm'],
-      ['k' => 'gonderilenler', 'ad' => 'Gönderilenler', 'href' => ky_app_url('ac.php?m=siparisler&sekme=arsiv')],
-      ['k' => 'rapor', 'ad' => 'Raporlar', 'href' => ky_app_url('ac.php?m=siparisler&sekme=rapor')],
-      ['k' => 'gecmis', 'ad' => 'Değişiklik geçmişi', 'href' => ky_app_url('ac.php?m=siparisler&sekme=gecmis')],
+      ['k' => 'gonderilenler', 'ad' => 'Gönderilenler', 'href' => ky_app_url('gonderilenler.php')],
+      ['k' => 'rapor', 'ad' => 'Raporlar', 'href' => ky_app_url('raporlar.php')],
+      ['k' => 'gecmis', 'ad' => 'Değişiklik geçmişi', 'href' => ky_app_url('gecmis.php')],
     ]],
     ['id' => 'etiket', 'ad' => 'Etiket & Üretim', 'ikon' => 'etiket', 'href' => ky_app_url('etiket-uretim.php'), 'say' => 'etiket', 'alt' => [
-      ['k' => 'etiket', 'ad' => 'Etiket aracı'],
+      ['k' => 'etiket', 'ad' => 'Etiket aracı', 'href' => ky_app_url('etiket-araci.php')],
       ['k' => 'folyo-tepsi', 'ad' => 'Tepsi folyo stüdyosu'],
       ['k' => 'folyo-kesim', 'ad' => 'Çiçek-çikolata folyo stüdyosu'],
       ['k' => 'folyo-turler', 'ad' => 'Folyo türleri', 'href' => ky_app_url('folyo-turler.php')],
       ['k' => 'etiket-studyo', 'ad' => 'Etiket stüdyosu'],
       ['k' => 'uretim-otomasyonu', 'ad' => 'Üretim otomasyonu', 'not' => 'geliştirilecek'],
     ]],
-    ['id' => 'kargo', 'ad' => 'Kargo', 'ikon' => 'kargo', 'href' => $ac('kargo'), 'say' => 'hazir'],
-    ['id' => 'odeme', 'ad' => 'Ödemeler', 'ikon' => 'odeme', 'href' => $ac('odeme-takvimi'), 'alt' => [
-      ['k' => 'odeme-takvimi', 'ad' => 'Ödeme takvimi'],
-      ['k' => 'atolye-odemeler', 'ad' => 'Atölye taksitleri'],
+    ['id' => 'kargo', 'ad' => 'Kargo', 'ikon' => 'kargo', 'href' => ky_app_url('kargo.php'), 'say' => 'hazir'],
+    ['id' => 'odeme', 'ad' => 'Ödemeler', 'ikon' => 'odeme', 'href' => ky_app_url('odeme-takvimi.php'), 'alt' => [
+      ['k' => 'odeme-takvimi', 'ad' => 'Ödeme takvimi', 'href' => ky_app_url('odeme-takvimi.php')],
+      ['k' => 'atolye-odemeler', 'ad' => 'Atölye taksitleri', 'href' => ky_app_url('taksitler.php')],
     ]],
     ['id' => 'urun', 'ad' => 'Ürün & İçerik', 'ikon' => 'urun', 'href' => $ac('ikas'), 'alt' => [
       ['k' => 'urun-ekle', 'ad' => 'Yeni ürün', 'href' => ky_app_url('urun-ekle.php')],
@@ -84,9 +83,9 @@ function ky_ui_menu(): array {
     ]],
     ['id' => 'personel', 'ad' => 'Personel', 'ikon' => 'personel', 'href' => $ac('personel'), 'alt' => [
       ['k' => 'personel', 'ad' => 'Kullanıcılar'],
-      ['k' => 'malzeme', 'ad' => 'Malzeme eksikleri'],
-      ['k' => 'emanet', 'ad' => 'Emanetler'],
-      ['k' => 'duyurular', 'ad' => 'Duyurular'],
+      ['k' => 'malzeme', 'ad' => 'Malzeme eksikleri', 'href' => ky_app_url('malzeme.php')],
+      ['k' => 'emanet', 'ad' => 'Emanetler', 'href' => ky_app_url('emanetler.php')],
+      ['k' => 'duyurular', 'ad' => 'Duyurular', 'href' => ky_app_url('duyurular.php')],
       ['k' => 'monitor', 'ad' => 'Atölye ekranı', 'href' => ky_app_url('monitor_ayar.php')],
       ['k' => 'ses', 'ad' => 'Ses & motivasyon'],
     ]],
@@ -164,7 +163,7 @@ function ky_ui_bitir(string $aktif = ''): void {
   <?= $tab('ana', 'Ana sayfa', 'ev', ky_app_url('index.php')) ?>
   <?= $tab('siparisler', 'Siparişler', 'siparis', ky_app_url('siparisler.php')) ?>
   <a class="orta<?= $aktif === 'etiket' ? ' aktif' : '' ?>" href="<?= ky_e(ky_app_url('etiket-uretim.php')) ?>" aria-label="Etiket çıkar<?= !empty($say['etiket']) ? ', ' . (int)$say['etiket'] . ' bekliyor' : '' ?>"><i><?= ky_ui_ikon('etiket', 'i-lg') ?><?php if (!empty($say['etiket'])): ?><em><?= (int)$say['etiket'] ?></em><?php endif; ?></i>Etiket</a>
-  <?= $tab('kargo', 'Kargo', 'kargo', ky_app_url('ac.php?m=kargo')) ?>
+  <?= $tab('kargo', 'Kargo', 'kargo', ky_app_url('kargo.php')) ?>
   <button type="button" class="<?= in_array($aktif, ['odeme', 'urun', 'personel', 'ayar'], true) ? 'aktif' : '' ?>" id="menu-ac" aria-haspopup="dialog" aria-controls="menu-sayfa"><?= ky_ui_ikon('menu') ?>Menü</button>
 </nav>
 

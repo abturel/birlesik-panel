@@ -186,7 +186,12 @@ textarea:focus{border-color:var(--gold)}
 .label-info{min-width:0}.label-title{font-weight:700;color:var(--ink);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.label-meta{font-size:12px;color:var(--muted);line-height:1.55}.label-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .label-preview-wrap{position:relative}.label-preview-wrap:hover::after{content:"";position:fixed;inset:0;background:rgba(30,22,15,.28);z-index:80;pointer-events:none}.label-preview-wrap:hover img{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,82vw);height:min(520px,82vw);z-index:81;border-radius:14px;object-fit:contain;background:#fff;padding:8px;box-shadow:0 24px 80px rgba(30,22,15,.28)}
 @media(max-width:700px){.label-card{grid-template-columns:72px 1fr}.label-preview{width:72px;height:72px}.label-actions{grid-column:1/-1;justify-content:flex-start}}
-</style><link rel="stylesheet" href="../../assets/ui/eski-uyum.css?v=5"></head><body>
+</style><link rel="stylesheet" href="../../assets/ui/eski-uyum.css?v=5">
+<style>/* Yeni panel icinde (etiket-araci.php, ?gomulu=1): logo yok, tam genislik, tek vurgu lacivert. Cizim/cikti degismez. */
+.gomulu .brand{display:none}.gomulu .wrap{max-width:none;padding:20px 28px 40px}
+.gomulu h1{font-family:inherit;font-size:20px;font-weight:650;margin:0 0 2px}
+.gomulu .tab.on,.gomulu button.act:not(.ghost){background:#1e3a8a;border-color:#1e3a8a;color:#fff}
+.gomulu button.act:not(.ghost):hover{background:#172e6e}</style></head><body<?= !empty($_GET['gomulu']) ? ' class="gomulu"' : '' ?>>
 <div class="wrap">
   <div class="brand">Ky Home<small>Atölye Otomasyonu</small></div>
   <h1>Otomatik Etiket Sistemi</h1>

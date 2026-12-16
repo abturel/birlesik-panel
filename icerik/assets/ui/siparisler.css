@@ -192,7 +192,7 @@
 @media (max-width: 860px) {
   .ust { flex-wrap: nowrap; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
   .ust > div:first-child { flex: 1; min-width: 0; }
-  .ust .bosluk, .ust .sp-klasik { display: none; }
+  .ust .bosluk { display: none; }
   .ust .dg--yeni.dg--ana { display: inline-flex; flex: 0 0 auto; min-height: 44px; padding: 0 16px; }
   .sp-arac { gap: 8px; }
   .sp-arac .sekme { margin: 0 -16px; padding: 0 16px; width: calc(100% + 32px); }

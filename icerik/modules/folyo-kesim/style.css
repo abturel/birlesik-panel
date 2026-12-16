@@ -15,3 +15,30 @@
 .studyo-sec{display:inline-flex;gap:4px;margin-top:10px;padding:3px;border-radius:999px;background:#eef1f6;border:1px solid #dde3ec}
 .studyo-sec a{padding:6px 14px;border-radius:999px;font-size:13px;font-weight:600;color:#475569;text-decoration:none}
 .studyo-sec a.aktif{background:#1e3a8a;color:#fff}
+/* Dosyadan sablon olustur (SVG) */
+.dsy{width:min(1180px,96vw);max-height:94vh}
+.dsy-ic{display:flex;flex-direction:column;gap:12px;padding:18px 22px}
+.dsy-ust{display:grid;grid-template-columns:minmax(220px,320px) 1fr;gap:14px;align-items:end}
+.dsy-dosya{display:flex;flex-direction:column;gap:6px;font-weight:600}
+.dsy-msj{margin:0;padding:10px 12px;border-radius:10px;background:#eef2ff;color:#1e3a8a;font-size:14px}
+.dsy-msj--hata{background:#fff7ed;color:#9a3412}.dsy-msj--uyari{background:#fffbeb;color:#92400e}.dsy-msj--tamam{background:#ecfdf5;color:#065f46}
+.dsy-ozet{margin:0;font-weight:600}
+.dsy-uyarilar{margin:0;padding:8px 12px 8px 28px;background:#fffbeb;border-radius:10px;color:#92400e;font-size:13px}
+.dsy-govde{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+.dsy-govde h3{margin:0 0 8px;font-size:15px}
+.dsy-satir{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px 10px;padding:10px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:8px;background:#fff}
+.dsy-satir label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#475569}
+.dsy-satir--atla{opacity:.55}
+.dsy-kullan{grid-column:1/-1;flex-direction:row!important;align-items:center;gap:8px!important;font-size:14px!important;color:#0f172a!important}
+.dsy-kullan b{white-space:pre-wrap;word-break:break-word}
+.dsy-bilgi{grid-column:1/-1;font-size:12px;color:#64748b}
+.dsy-uyari{grid-column:1/-1;margin:0;font-size:12px;color:#92400e}
+.dsy-fontyukle{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;padding:10px;border:1px dashed #f59e0b;border-radius:12px;margin:4px 0 10px}
+.dsy-fontyukle b{grid-column:1/-1;font-size:13px}
+.dsy-ornek{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-bottom:10px}
+.dsy-ornek label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#475569}
+.dsy-onizle{min-height:160px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;padding:12px}
+.dsy-onizle svg{width:100%;max-height:340px;height:auto}
+.dsy-kaydet{display:grid;grid-template-columns:1.3fr 1fr 1.3fr auto;gap:10px;align-items:end;border-top:1px solid #e2e8f0;padding-top:12px}
+.dsy-kaydet label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#475569}
+@media (max-width:760px){.dsy-ust,.dsy-govde,.dsy-kaydet{grid-template-columns:1fr}.dsy-satir{grid-template-columns:1fr}.dsy-fontyukle{grid-template-columns:1fr}}

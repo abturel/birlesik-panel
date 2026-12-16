@@ -24,6 +24,9 @@ function folyo_template($v): array {
   if(!is_array($n))throw new InvalidArgumentException('Nesne geçersiz.');
   $type=$n['type']??'';if(!in_array($type,['text','shape','path'],true))throw new InvalidArgumentException('Nesne türü geçersiz.');
   $q=['id'=>folyo_string((string)($n['id']??bin2hex(random_bytes(6))),80),'type'=>$type,'x'=>folyo_num($n['x']??0,-10000,10000),'y'=>folyo_num($n['y']??0,-10000,10000),'rotation'=>folyo_num($n['rotation']??0,-3600,3600),'size'=>folyo_num($n['size']??10,0.05,3000)];
+  if(isset($n['maxw'])&&$n['maxw']!==null&&$n['maxw']!=='')$q['maxw']=folyo_num($n['maxw'],0.5,3000); // dosyadan sablon: azami genislik
+  if(in_array($n['align']??'',['start','end'],true))$q['align']=$n['align'];
+  if(isset($n['alan'])&&is_string($n['alan'])&&preg_match('/^[a-z0-9_]{1,30}$/',$n['alan']))$q['alan']=$n['alan'];
   if($type==='text'){$q['text']=folyo_string($n['text']??'',500);$q['font']=folyo_string((string)($n['font']??'great'),80);}
   elseif($type==='shape'){$q['shape']=($n['shape']??'heart')==='infinity'?'infinity':'heart';}
   else {$q['d']=folyo_string($n['d']??'',1500000);if(!preg_match('/^[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\s\-]+$/',$q['d']))throw new InvalidArgumentException('SVG yol verisi geçersiz.');}

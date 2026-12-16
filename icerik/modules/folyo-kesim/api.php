@@ -4,7 +4,10 @@ $action=$_GET['action']??'load';$studyo=folyo_studyo();
 if($studyo==='tepsi')folyo_studyo_tohumla(db()); // tepsi studyosunun baslangic sablonlari (bir kez; app/folyo.php)
 try {
  if($_SERVER['REQUEST_METHOD']==='POST')verify_csrf();
- elseif(!in_array($action,['load','font'],true))folyo_out(['ok'=>false,'error'=>'POST gerekli.'],405);
+ elseif(!in_array($action,['load','font','turler'],true))folyo_out(['ok'=>false,'error'=>'POST gerekli.'],405);
+ if($action==='turler'){ // dosyadan sablon: bu studyonun folyo kalemleri (kaleme baglamak icin)
+  $st=db()->prepare("SELECT t.id, t.ad, t.ikas_alan, t.sablon_id, f.title sablon FROM folyo_tur t LEFT JOIN folyo_templates f ON f.id=t.sablon_id WHERE t.aktif=1 AND t.grup IN (?, 'genel') ORDER BY t.sira, t.id");$st->execute([$studyo]);folyo_out(['ok'=>true,'turler'=>$st->fetchAll()]);
+ }
  if($action==='font'){
   $id=(int)($_GET['id']??0);$s=db()->prepare('SELECT filename FROM folyo_fonts WHERE id=?');$s->execute([$id]);$f=$s->fetchColumn();
   if(!$f||!preg_match('/^[a-f0-9]{32}\.(ttf|otf)$/',$f))folyo_out(['ok'=>false,'error'=>'Font bulunamadı.'],404);
@@ -43,6 +46,13 @@ try {
   if($id){$s=db()->prepare('UPDATE folyo_templates SET title=?,data=? WHERE id=?');$s->execute([$title,$data,$id]);}
   else{$s=db()->prepare('INSERT INTO folyo_templates(title,data,studyo) VALUES(?,?,?)');$s->execute([$title,$data,$studyo]);$id=(int)db()->lastInsertId();}
   folyo_out(['ok'=>true,'id'=>$id]);
+ }
+ if($action==='tur_bagla'){ // dosyadan sablon: sablonu bir folyo kalemine (ture) bagla; kuyruktaki/bekleyen kalemler yeni sablonla
+  $sid=(int)($v['sablon_id']??0);$tid=(int)($v['tur_id']??0);
+  $st=db()->prepare('SELECT 1 FROM folyo_templates WHERE id=? AND studyo=?');$st->execute([$sid,$studyo]);if(!$st->fetchColumn())throw new InvalidArgumentException('Şablon bulunamadı.');
+  $st=db()->prepare('UPDATE folyo_tur SET sablon_id=? WHERE id=?');$st->execute([$sid,$tid]);if(!$st->rowCount()){$c=db()->prepare('SELECT 1 FROM folyo_tur WHERE id=?');$c->execute([$tid]);if(!$c->fetchColumn())throw new InvalidArgumentException('Kalem bulunamadı.');}
+  $q=db()->prepare("SELECT id FROM siparis_folyo WHERE tur_id=? AND durum IN ('bekliyor','kuyrukta')");$q->execute([$tid]);foreach($q->fetchAll(PDO::FETCH_COLUMN) as $k)folyo_kalem_senkron(db(),(int)$k);
+  folyo_out(['ok'=>true]);
  }
  if($action==='template_delete'){db()->prepare('DELETE FROM folyo_templates WHERE id=?')->execute([(int)$v['id']]);folyo_out(['ok'=>true]);}
  if($action==='jobs_add'){

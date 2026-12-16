@@ -12,6 +12,7 @@ try{
  $upload=in_array($action,['template_upload','font_upload','image_upload'],true);if($upload)$v=$_POST;else{$body=file_get_contents('php://input');if(strlen($body)>6000000)throw new InvalidArgumentException('Çalışma verisi çok büyük.');$v=json_decode($body,true);}if(!is_array($v))throw new InvalidArgumentException('İstek geçersiz.');
  if($action==='install'){foreach(explode(';',file_get_contents(__DIR__.'/migrations/install.sql')) as $q)if(trim($q))db()->exec($q);es_upgrade();es_out(['ok'=>true]);}
  if(!es_ready())throw new InvalidArgumentException('Önce kurulumu tamamlayın.');
+ if($action==='ai_alan'){require_once __DIR__.'/ai-alan.php';try{$r=es_ai_alan((string)($v['image']??''));}catch(RuntimeException $e){es_out(['ok'=>false,'error'=>$e->getMessage()],400);}es_out(['ok'=>true]+$r);} // dosyadan sablon: PNG/JPG alan tahmini (ucretli; yalniz dugmeyle)
  if($upload){
   $name=es_name($v['name']??'');$file=$_FILES['file']??null;if(!$file||is_array($file['tmp_name'])||$file['error']!==UPLOAD_ERR_OK||$file['size']>10000000||$file['size']<12)throw new InvalidArgumentException('Dosya yüklenemedi. En fazla 10 MB kullanın.');
   $kind=$action==='font_upload'?'font':'image';

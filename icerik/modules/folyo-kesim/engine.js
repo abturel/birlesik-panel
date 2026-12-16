@@ -22,7 +22,8 @@ async function font(id){
  const r=await fetch(url);if(!r.ok)throw new Error('Font yüklenemedi: '+id);const f=opentype.parse(await r.arrayBuffer());fonts.set(id,f);return f;
 }
 function setFont(id,f){fonts.set(String(id),f);}
-function replace(text,v){return text.replace(/\{isimler\}/g,v.names||[v.name1,v.name2].filter(Boolean).join(' & ')).replace(/\{isim1\}/g,v.name1||'').replace(/\{isim2\}/g,v.name2||'').replace(/\{tarih\}/g,v.date||'');}
+function basHarf(s){const c=String(s||'').trim().charAt(0);return c?c.toLocaleUpperCase('tr'):'';}
+function replace(text,v){text=text.replace(/\{bas1\}/g,basHarf(v.name1)).replace(/\{bas2\}/g,basHarf(v.name2));return text.replace(/\{isimler\}/g,v.names||[v.name1,v.name2].filter(Boolean).join(' & ')).replace(/\{isim1\}/g,v.name1||'').replace(/\{isim2\}/g,v.name2||'').replace(/\{tarih\}/g,v.date||'');}
 function textPath(f,text,size,weld){
  for(const ch of text){if(!/\s/.test(ch)&&f.charToGlyphIndex(ch)===0)throw new Error('Seçilen font bu karakteri içermiyor: '+ch);}
  // Cok satirli yazi (tepsi yazilari, ikas TEXT_AREA): her satir ortalanir, satir araligi 1.25 x boyut.
@@ -38,6 +39,9 @@ async function nodeGeometry(n,v,weld=false){
  else{p=path(n.type==='shape'?SHAPES[n.shape]:n.d);if(n.type==='shape'&&p.reorient)p.reorient();if(!p.bounds.width||!p.bounds.height){p.remove();return null;}p.scale(n.size/p.bounds.width);raw={width:p.bounds.width,height:p.bounds.height};}
  p.fillColor='black';p.strokeColor=null;center(p,n.x,n.y);p.rotate(n.rotation||0);
  let ratio=1;if(n.measure){const dim=n.measure.axis==='height'?'height':'width';ratio=n.measure.target/p.bounds[dim];if(!isFinite(ratio)||ratio<=0)throw new Error('Nesne ölçüsü geçersiz.');p.scale(ratio);}
+ // Dosyadan sablon: azami genislik (uzun isim kuculur, kisa isim buyumez) + sol/sag hiza (x = hiza noktasi)
+ if(n.maxw>0&&p.bounds.width>n.maxw){const k=n.maxw/p.bounds.width;p.scale(k);ratio*=k;}
+ if(n.align==='start')p.translate(new scope.Point(n.x-p.bounds.left,0));else if(n.align==='end')p.translate(new scope.Point(n.x-p.bounds.right,0));
  return {item:p,raw,effectiveSize:n.size*ratio,rotation:n.rotation||0};
 }
 async function renderLegacy(template,v,weld=true){
@@ -161,7 +165,7 @@ function safeSvg(raw){
  }
  return doc.documentElement;
 }
-function importSvg(raw,fontId){
+function importSvg(raw,fontId,opt){opt=opt||{};let atlanan=0;
  scope.activate();const el=safeSvg(raw);const vb=(el.getAttribute('viewBox')||'').trim().split(/[ ,]+/).map(Number);
  let physical=el.getAttribute('width')||'';let factor=1;
  const m=physical.match(/^([\d.]+)(mm|cm|in|pt|px)?$/);if(m){const unit={mm:1,cm:10,in:25.4,pt:25.4/72,px:25.4/96};const mm=Number(m[1])*(unit[m[2]||'px']);factor=mm/(vb.length===4?vb[2]:Number(m[1]));}
@@ -173,14 +177,15 @@ function importSvg(raw,fontId){
    if(item instanceof scope.PointText){
     const b=item.bounds;nodes.push({id:crypto.randomUUID(),type:'text',text:item.content,font:String(fontId),size:Math.max(.1,item.fontSize*factor),x:b.center.x*factor,y:b.center.y*factor,rotation:item.rotation||0});
    }else if(item instanceof scope.Path||item instanceof scope.CompoundPath){
-    if(item instanceof scope.Path&&!item.closed)throw new Error('SVG açık çizgi içeriyor. Çizgileri önce kapalı şekle dönüştürün.');
-    if(item instanceof scope.CompoundPath&&item.children.some(p=>!p.closed))throw new Error('SVG açık çizgi içeriyor.');
+    const acik=(item instanceof scope.Path&&!item.closed)||(item instanceof scope.CompoundPath&&item.children.some(p=>!p.closed)),kontur=item.strokeColor&&item.strokeWidth>0&&!item.fillColor;
+    if((acik||kontur)&&opt.atla){atlanan++;return;} // dosyadan sablon: kesilemeyen sekil atlanir, sayisi bildirilir
+    if(acik)throw new Error('SVG açık çizgi içeriyor. Çizgileri önce kapalı şekle dönüştürün.');
     // Reject outlines that are strokes: converting a stroke requires geometry expansion.
-    if(item.strokeColor&&item.strokeWidth>0&&!item.fillColor)throw new Error('SVG yalnızca çizgi kalınlığı içeriyor. Çizgiyi yola dönüştürün.');
+    if(kontur)throw new Error('SVG yalnızca çizgi kalınlığı içeriyor. Çizgiyi yola dönüştürün.');
     const p=item.clone({insert:false});p.transform(item.parent?item.parent.globalMatrix:new scope.Matrix());p.scale(factor,new scope.Point(0,0));const b=p.bounds;
     if(b.width>1e-6&&b.height>1e-6){normalize(p);nodes.push({id:crypto.randomUUID(),type:'path',d:p.pathData,size:b.width,x:b.center.x,y:b.center.y,rotation:0});}p.remove();
    }else if(item.children)item.children.forEach(walk);
-  }walk(imported);if(!nodes.length)throw new Error('SVG içinde kullanılabilir nesne yok.');if(nodes.length>150)throw new Error('SVG en fazla 150 nesne içerebilir.');return nodes;
+  }walk(imported);if(opt.atla){nodes.atlanan=atlanan;if(nodes.length>140)throw new Error('SVG en fazla 140 şekil içerebilir; süsleri birleştirip (Birleştir/Combine) yeniden kaydedin.');return nodes;}if(!nodes.length)throw new Error('SVG içinde kullanılabilir nesne yok.');if(nodes.length>150)throw new Error('SVG en fazla 150 nesne içerebilir.');return nodes;
  }finally{imported.remove();}
 }
 root.FolyoEngine={scope,compose,upgrade,entriesBounds,font,setFont,replace,nodeGeometry,render,itemData,svg,pack,batch,importSvg,safeSvg,union,path};

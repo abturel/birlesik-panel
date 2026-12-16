@@ -11,7 +11,7 @@
   var kyFolyo = window.kyFolyo = {
     motor: function () {
       if (!motor) motor = betik('vendor/opentype.min.js').then(function () { return betik('vendor/paper-core.min.js'); })
-        .then(function () { return betik('engine.js?v=1.6.0'); }).then(function () { return window.FolyoEngine; });
+        .then(function () { return betik('engine.js?v=1.7.0'); }).then(function () { return window.FolyoEngine; });
       return motor;
     },
     /* motor fontlari sayfaya gore goreli adresten ister; burada modul adresinden onceden yuklenir */

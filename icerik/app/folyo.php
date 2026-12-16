@@ -99,8 +99,10 @@ function folyo_siparis_senkron(PDO $pdo, int $sid): array {
 }
 
 function folyo_kalem_ekle(PDO $pdo, int $sid, int $turId, string $mod, ?string $ozel, int $adet, string $kaynak, ?string $renk = null): int {
-  $st = $pdo->prepare('SELECT ad FROM folyo_tur WHERE id = ?'); $st->execute([$turId]); $ad = $st->fetchColumn();
-  if ($ad === false) throw new RuntimeException('Folyo türü yok.');
+  $st = $pdo->prepare('SELECT ad, ikas_alan FROM folyo_tur WHERE id = ?'); $st->execute([$turId]); $tr = $st->fetch();
+  if ($tr === false) throw new RuntimeException('Folyo türü yok.');
+  $ad = $tr['ad'];
+  if ((string)$tr['ikas_alan'] === 'fincan_bardagi') $adet = 1; // Ahmet, 16.12.2026: fincan bardagi her zaman 1 adet
   if (!isset(FOLYO_MODLAR[$mod])) $mod = 'isim_tarih';
   if ($mod === 'ozel' && trim((string)$ozel) === '') throw new RuntimeException('Farklı yazı boş olamaz.');
   $pdo->prepare('INSERT INTO siparis_folyo (siparis_id, tur_id, tur, metin_mod, ozel_metin, renk, adet, kaynak) VALUES (?,?,?,?,?,?,?,?)')
@@ -237,7 +239,7 @@ function folyo_studyo_tohumla(PDO $pdo): void {
     foreach ($turler as $t) {
       $olcu = FOLYO_TEPSI_TOHUM[(string)$t['ikas_alan']] ?? FOLYO_TEPSI_TOHUM[(string)$t['ad']] ?? null;
       if (!$olcu) continue;
-      $veri = ['category' => 'Tepsi', 'rank' => $rank++, 'model' => 2, 'scope' => 'natural', 'groups' => [], 'axis' => 'width', 'target' => 80,
+      $veri = ['category' => 'Tepsi', 'rank' => $rank++, 'dogrulanmadi' => 1, 'model' => 2, 'scope' => 'natural', 'groups' => [], 'axis' => 'width', 'target' => 80,
         'nodes' => [['id' => bin2hex(random_bytes(8)), 'type' => 'text', 'x' => 80, 'y' => 40, 'rotation' => 0, 'size' => 22, 'text' => '{isimler}', 'font' => $font,
           'measure' => ['axis' => $olcu[0], 'target' => $olcu[1]]]]];
       $pdo->prepare("INSERT INTO folyo_templates (title, data, studyo) VALUES (?, ?, 'tepsi')")->execute([(string)$t['ad'], json_encode($veri, JSON_UNESCAPED_UNICODE)]);
@@ -251,6 +253,23 @@ function folyo_studyo_tohumla(PDO $pdo): void {
     $bek = $pdo->query("SELECT k.id FROM siparis_folyo k JOIN folyo_tur t ON t.id = k.tur_id WHERE t.grup = 'tepsi' AND k.durum = 'bekliyor'")->fetchAll(PDO::FETCH_COLUMN);
     foreach ($bek as $kid) folyo_kalem_senkron($pdo, (int)$kid);
   } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); error_log('folyo_studyo_tohumla: ' . $e->getMessage()); }
+}
+
+/** Tahmini olcuyle acilmis tepsi baslangic sablonlarina 'olcu dogrulanmadi' isareti (bir kez; ayar 2'de 'dogrulama').
+ *  Tanima: tohumdaki tek {isimler} nesnesi (x 80, y 40, boyut 22, sabit en/boy) ve hic elle duzenlenmemis. Ahmet studyoda kaydedince isaret kalkar. */
+function folyo_dogrulama_isaretle(PDO $pdo): void {
+  try {
+    $ayar = json_decode((string)$pdo->query('SELECT data FROM folyo_settings WHERE id = 2')->fetchColumn() ?: 'null', true);
+    if (!is_array($ayar) || !empty($ayar['dogrulama'])) return;
+    foreach ($pdo->query("SELECT id, data FROM folyo_templates WHERE studyo = 'tepsi'")->fetchAll() as $r) {
+      $d = json_decode((string)$r['data'], true); $n = $d['nodes'] ?? [];
+      if (!is_array($d) || count($n) !== 1 || ($n[0]['text'] ?? '') !== '{isimler}' || (float)($n[0]['x'] ?? 0) != 80 || (float)($n[0]['y'] ?? 0) != 40 || (float)($n[0]['size'] ?? 0) != 22 || empty($n[0]['measure']) || !empty($n[0]['elle']) || !empty($d['dogrulanmadi'])) continue;
+      $d['dogrulanmadi'] = 1;
+      $pdo->prepare('UPDATE folyo_templates SET data = ? WHERE id = ?')->execute([json_encode($d, JSON_UNESCAPED_UNICODE), (int)$r['id']]);
+    }
+    $ayar['dogrulama'] = 1;
+    $pdo->prepare('UPDATE folyo_settings SET data = ? WHERE id = 2')->execute([json_encode($ayar, JSON_UNESCAPED_UNICODE)]);
+  } catch (Throwable $e) { error_log('folyo_dogrulama_isaretle: ' . $e->getMessage()); }
 }
 
 /** Iki studyonun kesim ayarlari (sipariş ciktilari): ['cicek_cikolata' => [width,gap,margin,rotate], 'tepsi' => ...] */

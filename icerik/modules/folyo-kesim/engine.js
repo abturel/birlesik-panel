@@ -24,23 +24,27 @@ async function font(id){
 function setFont(id,f){fonts.set(String(id),f);}
 function basHarf(s){const c=String(s||'').trim().charAt(0);return c?c.toLocaleUpperCase('tr'):'';}
 function replace(text,v){text=text.replace(/\{bas1\}/g,basHarf(v.name1)).replace(/\{bas2\}/g,basHarf(v.name2));return text.replace(/\{isimler\}/g,v.names||[v.name1,v.name2].filter(Boolean).join(' & ')).replace(/\{isim1\}/g,v.name1||'').replace(/\{isim2\}/g,v.name2||'').replace(/\{tarih\}/g,v.date||'');}
-function textPath(f,text,size,weld){
+function textPath(f,text,size,weld,lh,align){
  for(const ch of text){if(!/\s/.test(ch)&&f.charToGlyphIndex(ch)===0)throw new Error('Seçilen font bu karakteri içermiyor: '+ch);}
- // Cok satirli yazi (tepsi yazilari, ikas TEXT_AREA): her satir ortalanir, satir araligi 1.25 x boyut.
- const lines=String(text).split(/\r?\n/).map(t=>t.trim()).filter(Boolean);
- const list=[];lines.forEach((ln,i)=>{const x0=lines.length>1?-f.getAdvanceWidth(ln,size,{kerning:true})/2:0;f.forEachGlyph(ln,x0,i*size*1.25,size,{kerning:true},(glyph,x,y,s)=>{const d=glyph.getPath(x,y,s).toPathData(6);if(d)list.push(path(d));});});
+ // Cok satirli yazi (tepsi yazilari, ikas TEXT_AREA): satirlar nesnenin hizasina gore (varsayilan orta), satir araligi lh x boyut (varsayilan 1.25).
+ const lines=String(text).split(/\r?\n/).map(t=>t.trim()).filter(Boolean),L=lh>0?lh:1.25;
+ const list=[];lines.forEach((ln,i)=>{const w=lines.length>1?f.getAdvanceWidth(ln,size,{kerning:true}):0,x0=lines.length>1?(align==='start'?0:align==='end'?-w:-w/2):0;f.forEachGlyph(ln,x0,i*size*L,size,{kerning:true},(glyph,x,y,s)=>{const d=glyph.getPath(x,y,s).toPathData(6);if(d)list.push(path(d));});});
  if(!list.length)return null;
  let p;if(weld)p=union(list);else{p=new scope.Group(list);}
  return p;
 }
 async function nodeGeometry(n,v,weld=false){
  let p=null,raw=null;
- if(n.type==='text'){const text=replace(n.text,v);if(!text.trim())return null;p=textPath(await font(n.font),text,n.size,weld);if(!p)return null;raw={width:p.bounds.width,height:p.bounds.height};}
+ if(n.type==='text'){const text=replace(n.text,v);if(!text.trim())return null;p=textPath(await font(n.font),text,n.size,weld,n.lh,n.align);if(!p)return null;raw={width:p.bounds.width,height:p.bounds.height};}
  else{p=path(n.type==='shape'?SHAPES[n.shape]:n.d);if(n.type==='shape'&&p.reorient)p.reorient();if(!p.bounds.width||!p.bounds.height){p.remove();return null;}p.scale(n.size/p.bounds.width);raw={width:p.bounds.width,height:p.bounds.height};}
  p.fillColor='black';p.strokeColor=null;center(p,n.x,n.y);p.rotate(n.rotation||0);
- let ratio=1;if(n.measure){const dim=n.measure.axis==='height'?'height':'width';ratio=n.measure.target/p.bounds[dim];if(!isFinite(ratio)||ratio<=0)throw new Error('Nesne ölçüsü geçersiz.');p.scale(ratio);}
- // Dosyadan sablon: azami genislik (uzun isim kuculur, kisa isim buyumez) + sol/sag hiza (x = hiza noktasi)
- if(n.maxw>0&&p.bounds.width>n.maxw){const k=n.maxw/p.bounds.width;p.scale(k);ratio*=k;}
+ let ratio=1;
+ // Elle olcu (Ahmet): oran kilidi kapaliyken en ve boy ayri (esnek {w,h}); kilitliyken tek yon (measure)
+ if(n.esnek&&(n.esnek.w>0||n.esnek.h>0)){const sx=n.esnek.w>0?n.esnek.w/p.bounds.width:1,sy=n.esnek.h>0?n.esnek.h/p.bounds.height:1;if(!isFinite(sx)||!isFinite(sy)||sx<=0||sy<=0)throw new Error('Nesne ölçüsü geçersiz.');p.scale(sx,sy);ratio=Math.sqrt(sx*sy);}
+ else if(n.measure){const dim=n.measure.axis==='height'?'height':'width';ratio=n.measure.target/p.bounds[dim];if(!isFinite(ratio)||ratio<=0)throw new Error('Nesne ölçüsü geçersiz.');p.scale(ratio);}
+ // Azami en / boy: uzun isim orantili kuculur, kisa isim buyumez (kucultme effectiveSize'a yazilmaz: ornek isme gore kalici kuculme olmasin)
+ const fit=Math.min(1,n.maxw>0?n.maxw/p.bounds.width:1,n.maxh>0?n.maxh/p.bounds.height:1);if(fit<1)p.scale(fit);
+ // Sol/sag hiza: x = hiza noktasi
  if(n.align==='start')p.translate(new scope.Point(n.x-p.bounds.left,0));else if(n.align==='end')p.translate(new scope.Point(n.x-p.bounds.right,0));
  return {item:p,raw,effectiveSize:n.size*ratio,rotation:n.rotation||0};
 }
@@ -106,16 +110,29 @@ async function compose(template,v,weld=false){
   return {entries,bounds:entriesBounds(entries)};
  }catch(e){entries.forEach(p=>p.item.remove());throw e;}
 }
+/* Sablonun elle girilen cikti olcusu (olcu {w,h,kilit}): en son uygulanir. Kilitli: tek yon (en oncelikli), oran korunur; kilit kapali: en ve boy ayri. */
+function olcuUygula(p,t){const o=t&&t.olcu;if(!o||!(o.w>0||o.h>0))return;const b=p.bounds;if(!b.width||!b.height)return;let sx=o.w>0?o.w/b.width:null,sy=o.h>0?o.h/b.height:null;
+ if(o.kilit!==false){const k=sx||sy;sx=sy=k;}else{sx=sx||1;sy=sy||1;}p.scale(sx,sy);}
 async function render(template,v,weld=true){
  if(template.model!==2)return renderLegacy(template,v,weld);
  const g=await compose(template,v,weld);let p;
- try{p=weld?union(g.entries.map(e=>e.item)):new scope.Group(g.entries.map(e=>e.item));normalize(p);return {item:p,width:p.bounds.width,height:p.bounds.height,scale:1};}
+ try{p=weld?union(g.entries.map(e=>e.item)):new scope.Group(g.entries.map(e=>e.item));olcuUygula(p,template);normalize(p);return {item:p,width:p.bounds.width,height:p.bounds.height,scale:1};}
  catch(e){g.entries.forEach(e=>e.item.remove());throw e;}
 }
 function itemData(p){
  const list=[];function visit(q){if(q instanceof scope.Path||q instanceof scope.CompoundPath){list.push(q.pathData);}else if(q.children)q.children.forEach(visit);}visit(p);return list.join(' ');
 }
 function svg(paths,w,h){return '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="'+w.toFixed(4)+'mm" height="'+h.toFixed(4)+'mm" viewBox="0 0 '+w.toFixed(4)+' '+h.toFixed(4)+'">\n'+paths.map(d=>'<path d="'+d+'" fill="black" fill-rule="nonzero" stroke="none"/>').join('\n')+'\n</svg>';}
+/* mm cetvelli onizleme: ust ve sol cetvel (1 / 5 / 10 mm), cizim gercek olcude; ekranda kutuya sigar. */
+function cetvelSvg(paths,w,h){
+ const P=Math.max(4,Math.min(10,Math.max(w,h)*.05)),fs=P*.36,adim=Math.max(w,h)>400?10:1,t=[];
+ for(let x=0;x<=w+1e-6;x+=adim){const i=Math.round(x),uz=i%10===0?P*.6:i%5===0?P*.38:P*.2;t.push('<line x1="'+x+'" y1="'+(-uz)+'" x2="'+x+'" y2="0"/>');if(i%10===0&&i>0&&(w<250||i%50===0))t.push('<text x="'+x+'" y="'+(-P*.66)+'" text-anchor="middle">'+i+'</text>');}
+ for(let y=0;y<=h+1e-6;y+=adim){const i=Math.round(y),uz=i%10===0?P*.6:i%5===0?P*.38:P*.2;t.push('<line x1="'+(-uz)+'" y1="'+y+'" x2="0" y2="'+y+'"/>');if(i%10===0&&i>0&&(h<250||i%50===0))t.push('<text x="'+(-P*.68)+'" y="'+(y+fs*.35)+'" text-anchor="end">'+i+'</text>');}
+ return '<svg xmlns="http://www.w3.org/2000/svg" class="cetvelli" viewBox="'+(-P-fs)+' '+(-P-fs*.4)+' '+(w+P+fs+2)+' '+(h+P+fs*.4+2)+'" role="img" aria-label="'+w.toFixed(1)+' × '+h.toFixed(1)+' mm önizleme">'
+  +'<rect x="0" y="0" width="'+w+'" height="'+h+'" fill="#fff" stroke="#cbd5e1" stroke-width="'+(P*.03)+'" stroke-dasharray="'+(P*.15)+'"/>'
+  +'<g stroke="#64748b" stroke-width="'+(P*.035)+'">'+t.filter(x=>x[1]==='l').join('')+'</g><g fill="#475569" font-size="'+fs+'" font-family="sans-serif">'+t.filter(x=>x[1]==='t').join('')+'</g>'
+  +paths.map(d=>'<path d="'+d+'" fill="#111" fill-rule="nonzero"/>').join('')+'</svg>';
+}
 function orientations(a,rotate,usable){const o=[];if(a.width<=usable+1e-6)o.push({w:a.width,h:a.height,rotated:false});if(rotate&&a.height<=usable+1e-6&&Math.abs(a.width-a.height)>1e-7)o.push({w:a.height,h:a.width,rotated:true});return o;}
 /* Multi-start bottom-left rectangle nesting; clearance checked by padded boxes. */
 function place(order,settings){
@@ -188,5 +205,5 @@ function importSvg(raw,fontId,opt){opt=opt||{};let atlanan=0;
   }walk(imported);if(opt.atla){nodes.atlanan=atlanan;if(nodes.length>140)throw new Error('SVG en fazla 140 şekil içerebilir; süsleri birleştirip (Birleştir/Combine) yeniden kaydedin.');return nodes;}if(!nodes.length)throw new Error('SVG içinde kullanılabilir nesne yok.');if(nodes.length>150)throw new Error('SVG en fazla 150 nesne içerebilir.');return nodes;
  }finally{imported.remove();}
 }
-root.FolyoEngine={scope,compose,upgrade,entriesBounds,font,setFont,replace,nodeGeometry,render,itemData,svg,pack,batch,importSvg,safeSvg,union,path};
+root.FolyoEngine={scope,compose,upgrade,entriesBounds,font,setFont,replace,nodeGeometry,render,itemData,svg,cetvelSvg,olcuUygula,pack,batch,importSvg,safeSvg,union,path};
 })(typeof window!=='undefined'?window:globalThis);

@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__.'/lib.php';require_once __DIR__.'/../../app/folyo.php';folyo_login();
 $action=$_GET['action']??'load';$studyo=folyo_studyo();
-if($studyo==='tepsi')folyo_studyo_tohumla(db()); // tepsi studyosunun baslangic sablonlari (bir kez; app/folyo.php)
+if($studyo==='tepsi'){folyo_studyo_tohumla(db());folyo_dogrulama_isaretle(db());} // tepsi studyosunun baslangic sablonlari (bir kez; app/folyo.php)
 try {
  if($_SERVER['REQUEST_METHOD']==='POST')verify_csrf();
  elseif(!in_array($action,['load','font','turler'],true))folyo_out(['ok'=>false,'error'=>'POST gerekli.'],405);
@@ -43,7 +43,9 @@ try {
  }
  if($action==='template_save'){
   $title=folyo_string($v['title']??'',160);if(!$title)throw new InvalidArgumentException('Şablon adı gerekli.');$data=json_encode(folyo_template($v['data']),JSON_UNESCAPED_UNICODE);$id=(int)($v['id']??0);
-  if($id){$s=db()->prepare('UPDATE folyo_templates SET title=?,data=? WHERE id=?');$s->execute([$title,$data,$id]);}
+  if($id){$s=db()->prepare('UPDATE folyo_templates SET title=?,data=? WHERE id=? AND studyo=?');$s->execute([$title,$data,$id,$studyo]);
+   // olcu degisince kuyruktaki/bekleyen kalemler yeni olcuyle (kesilmis isler degismez)
+   $q=db()->prepare("SELECT k.id FROM siparis_folyo k JOIN folyo_tur t ON t.id=k.tur_id WHERE t.sablon_id=? AND k.durum IN ('bekliyor','kuyrukta')");$q->execute([$id]);foreach($q->fetchAll(PDO::FETCH_COLUMN) as $k)folyo_kalem_senkron(db(),(int)$k);}
   else{$s=db()->prepare('INSERT INTO folyo_templates(title,data,studyo) VALUES(?,?,?)');$s->execute([$title,$data,$studyo]);$id=(int)db()->lastInsertId();}
   folyo_out(['ok'=>true,'id'=>$id]);
  }

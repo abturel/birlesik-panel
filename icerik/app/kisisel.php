@@ -382,7 +382,7 @@ function ky_urun_oneri(PDO $pdo, string $urunId, string $ad, ?array $turler = nu
     elseif ($sunum && in_array('Çikolata', $p, true)) $neden[] = 'Sunumluk modeli siparişte seçiliyor (cam kutu / katlı); katlı/sunumluk folyosu seçime göre siparişte eklenir';
   }
   if (in_array('Kurdele', $p, true) && isset($adId[ikas_norm('Kurdele yazısı')])) $f[$adId[ikas_norm('Kurdele yazısı')]] = 1;
-  if (isset($tepsiAlan['fincan_bardagi'])) $neden[] = 'Fincan bardağı adedi 1 önerildi; sette 2 bardak varsa 2 yapın';
+  if (isset($tepsiAlan['fincan_bardagi'])) $neden[] = 'Fincan bardağı folyosu her zaman 1 adet';
   if (!$p && !$f && $tur === null) return null;
   return ['tur' => $tur, 'parcalar' => $p, 'folyolar' => $f, 'neden' => $neden, 'satir' => $satir];
 }

@@ -16,16 +16,24 @@ function folyo_settings(?string $studyo=null): array {
 }
 function folyo_num($v,float $lo,float $hi): float {if(!is_numeric($v)||!is_finite((float)$v)||$v<$lo||$v>$hi) throw new InvalidArgumentException('Ölçü veya sayı izin verilen aralıkta değil.');return (float)$v;}
 function folyo_string($v,int $limit): string {if(!is_string($v))throw new InvalidArgumentException('Metin geçersiz.');$v=trim($v);if(mb_strlen($v)>$limit)throw new InvalidArgumentException('Metin çok uzun.');return $v;}
+const FOLYO_ELLE=['font','size','olcu','maxw','maxh','lh','align','konum','rotation'];
 function folyo_template($v): array {
  if(!is_array($v)||!isset($v['nodes'])||!is_array($v['nodes'])||count($v['nodes'])<1||count($v['nodes'])>150)throw new InvalidArgumentException('Şablon 1–150 nesne içermeli.');
  $category=folyo_string($v['category']??'',120);$rank=(int)folyo_num($v['rank']??999999,0,1000000);
  $out=['category'=>$category,'rank'=>$rank,'model'=>(int)($v['model']??1),'scope'=>in_array($v['scope']??'natural',['natural','design','names','longest'],true)?$v['scope']??'natural':'natural','groups'=>[],'axis'=>($v['axis']??'width')==='height'?'height':'width','target'=>folyo_num($v['target']??80,1,3000),'nodes'=>[]];
+ if(is_array($v['olcu']??null)){$o=['kilit'=>($v['olcu']['kilit']??true)!==false];foreach(['w','h'] as $k)if(($v['olcu'][$k]??0)>0)$o[$k]=folyo_num($v['olcu'][$k],0.5,3000);if(isset($o['w'])||isset($o['h']))$out['olcu']=$o;} // sablonun elle cikti olcusu
+ if(!empty($v['dogrulanmadi']))$out['dogrulanmadi']=1; // tahmini baslangic olcusu; studyoda kaydedilince kalkar
  foreach($v['nodes'] as $n){
   if(!is_array($n))throw new InvalidArgumentException('Nesne geçersiz.');
   $type=$n['type']??'';if(!in_array($type,['text','shape','path'],true))throw new InvalidArgumentException('Nesne türü geçersiz.');
   $q=['id'=>folyo_string((string)($n['id']??bin2hex(random_bytes(6))),80),'type'=>$type,'x'=>folyo_num($n['x']??0,-10000,10000),'y'=>folyo_num($n['y']??0,-10000,10000),'rotation'=>folyo_num($n['rotation']??0,-3600,3600),'size'=>folyo_num($n['size']??10,0.05,3000)];
   if(isset($n['maxw'])&&$n['maxw']!==null&&$n['maxw']!=='')$q['maxw']=folyo_num($n['maxw'],0.5,3000); // dosyadan sablon: azami genislik
   if(in_array($n['align']??'',['start','end'],true))$q['align']=$n['align'];
+  // Elle olculer (Ahmet, 16.12.2026): azami boy, satir araligi, kilitsiz en/boy; 'elle' = Ahmet'in elle girdigi ozellikler (SVG guncellemesinde korunur)
+  if(isset($n['maxh'])&&$n['maxh']!==null&&$n['maxh']!=='')$q['maxh']=folyo_num($n['maxh'],0.5,3000);
+  if(isset($n['lh'])&&$n['lh']!==null&&$n['lh']!=='')$q['lh']=folyo_num($n['lh'],0.5,4);
+  if(is_array($n['esnek']??null)){$e=[];foreach(['w','h'] as $k)if(($n['esnek'][$k]??0)>0)$e[$k]=folyo_num($n['esnek'][$k],0.05,3000);if($e)$q['esnek']=$e;}
+  if(is_array($n['elle']??null))$q['elle']=array_values(array_intersect(FOLYO_ELLE,array_map('strval',$n['elle'])));
   if(isset($n['alan'])&&is_string($n['alan'])&&preg_match('/^[a-z0-9_]{1,30}$/',$n['alan']))$q['alan']=$n['alan'];
   if($type==='text'){$q['text']=folyo_string($n['text']??'',500);$q['font']=folyo_string((string)($n['font']??'great'),80);}
   elseif($type==='shape'){$q['shape']=($n['shape']??'heart')==='infinity'?'infinity':'heart';}

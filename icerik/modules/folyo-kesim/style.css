@@ -42,3 +42,14 @@
 .dsy-kaydet{display:grid;grid-template-columns:1.3fr 1fr 1.3fr auto;gap:10px;align-items:end;border-top:1px solid #e2e8f0;padding-top:12px}
 .dsy-kaydet label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#475569}
 @media (max-width:760px){.dsy-ust,.dsy-govde,.dsy-kaydet{grid-template-columns:1fr}.dsy-satir{grid-template-columns:1fr}.dsy-fontyukle{grid-template-columns:1fr}}
+/* Elle olcu (Ahmet, 16.12.2026) */
+.olcu-uyari{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#fffbeb;color:#92400e;border:1px solid #fcd34d;font-size:11px;font-weight:700;vertical-align:middle}
+.template-card .olcu-uyari{margin:6px 0 0}
+.olcu-elle{border:1px solid var(--ky-line);border-radius:10px;padding:8px 10px;margin:0 0 12px}.olcu-elle legend{font-size:11px;font-weight:700;padding:0 4px}.olcu-elle .inline{margin:2px 0 8px}
+#nodeElle h4{font-size:12px;margin:12px 0 6px}#nodeKilitAlan{margin:4px 0}
+.editor-preview svg.cetvelli,.dsy-onizle svg.cetvelli{width:100%;max-height:260px;height:auto;background:transparent}
+.dsy-satir{grid-template-columns:repeat(4,minmax(0,1fr))}.dsy-satir>.dsy-kullan,.dsy-satir>.dsy-bilgi,.dsy-satir>.dsy-uyari,.dsy-satir>.dsy-elle{grid-column:1/-1}
+.dsy-kilit{align-self:end;padding-bottom:10px}.dsy-elle{margin:0;font-size:12px;color:#1e3a8a}
+.dsy-olcu{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}.dsy-olcu label{display:flex;flex-direction:column;gap:3px;font-size:12px;margin:0}.dsy-olcu .inline{flex-direction:row;padding-bottom:10px}
+.dsy-kaydet{grid-template-columns:1fr 1fr 1fr 1fr auto}
+@media (max-width:760px){.dsy-satir{grid-template-columns:1fr 1fr}.dsy-olcu{grid-template-columns:1fr 1fr}.dsy-kaydet{grid-template-columns:1fr}}

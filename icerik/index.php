@@ -1,15 +1,16 @@
 <?php
-// Admin ana sayfasi (yalniz admin). Tum veri sunucudan gelir; tarayicida kalici veri tutulmaz.
+// Admin ana sayfasi = kontrol paneli (yalniz admin). Isin durumu bir bakista; her kart ilgili sayfaya gider.
+// Etiket & Uretim araci kendi sayfasinda: etiket-uretim.php. Tum veri sunucudan, yalniz okuma.
 require __DIR__ . '/app/auth.php';
 require_login();
 require __DIR__ . '/app/ui.php';
+require __DIR__ . '/app/ana_panel.php';
 
 $veri = ky_ana_veri();
 $sip = $veri['sip']; $oz = $veri['ozet'];
-$bekleyen = ky_etiket_bekleyenler($sip);
-$gonderilen = ky_etiket_gonderilenler($sip);
-$cariler = ky_cariler();
+$etiketSay = count(ky_etiket_bekleyenler($sip));
 $odeme = ky_odeme_ozeti();
+$pv = ky_panel_veri($sip);
 $ad = (string)($_SESSION['ad'] ?? $_SESSION['kadi'] ?? 'Yönetici');
 $ilkAd = explode(' ', trim($ad))[0];
 $ara = trim((string)($_GET['ara'] ?? ''));
@@ -39,13 +40,27 @@ if ($oz['bugun'] > 0) $ozetYazi[] = '<b>' . $oz['bugun'] . ' sipariş bugün tes
 if ($oz['yarin'] > 0) $ozetYazi[] = $oz['yarin'] . ' sipariş yarın';
 $ozetYazi[] = $oz['geciken'] . ' sipariş gecikmede';
 
-/** Etiket onizlemesi: "Ayşe & Ahmet" -> iki satir */
-$onizle = static function (array $o): string {
-  $p = preg_split('/\s*&\s*/u', $o['cift'], 2);
-  $kisa = $o['tarih'] ? date('d.m', strtotime($o['tarih'])) : '';
-  return ky_e($p[0]) . (isset($p[1]) ? '<br>&amp; ' . ky_e($p[1]) : '') . ($kisa !== '' ? '<small>' . ky_e($kisa) . '</small>' : '');
-};
-$folyoSinif = static fn(string $r): string => ['Gold' => 'folyo--altin', 'Gümüş' => 'folyo--gumus', 'Rose Gold' => 'folyo--rose'][$r] ?? '';
+// Ozet kartlari: [baslik, sayi, alt yazi, ikon, adres, vurgu]
+$tk = $pv['taksit'];
+$odemeGec = $odeme['gec'] + $tk['gec']; $odemeYakin = $odeme['yakin'] + $tk['yakin'];
+$odemeAlt = [];
+if ($odemeGec > 0) $odemeAlt[] = $odemeGec . ' gecikmiş';
+if ($odemeYakin > 0) $odemeAlt[] = $odemeYakin . ' bu hafta';
+if (!$odemeAlt) $odemeAlt[] = $odeme['en_yakin'] ? 'sıradaki vade ' . ky_tarih_kisa($odeme['en_yakin']) : 'bekleyen yok';
+$ik = $pv['ikas'];
+$kpi = [
+  ['Geciken', $oz['geciken'], 'teslim tarihi geçmiş', 'saat', 'siparisler.php?sekme=acil', $oz['geciken'] > 0 ? 'gec' : ''],
+  ['Bugün teslim', $oz['bugun'], 'bugün çıkması gereken', 'takvim', 'siparisler.php?sekme=acil', $oz['bugun'] > 0 ? 'marka' : ''],
+  ['Yarın', $oz['yarin'], 'yarın teslim', 'takvim', 'siparisler.php?sekme=hafta', ''],
+  ['Açık sipariş', $oz['aktif'], $oz['beklemede'] . ' beklemede · ' . $oz['tarihsiz'] . ' tarihsiz', 'siparis', 'siparisler.php?sekme=tumu', ''],
+  ['Etiket bekleyen', $etiketSay, 'etiketi çıkarılacak', 'etiket', 'etiket-uretim.php', ''],
+  ['Kargoya hazır', $oz['hazir'], 'bugün gönderilen: ' . $pv['gonderilen_bugun'], 'kargo', 'ac.php?m=kargo', $oz['hazir'] > 0 ? 'tamam' : ''],
+  ['Ödemeler', $odemeGec + $odemeYakin, implode(' · ', $odemeAlt), 'odeme', 'ac.php?m=odeme-takvimi', $odemeGec > 0 ? 'uyari' : ''],
+  ['ikas', $ik['ok'] === false ? 'Hata' : 'Bağlı', 'son çekim ' . ky_zaman_kisa($ik['zaman']), 'magaza', 'ikas.php', $ik['ok'] === false ? 'uyari' : ''],
+];
+$haftaEn = 1; foreach ($pv['hafta'] as $g) $haftaEn = max($haftaEn, $g['hazirlanan'], $g['kargolanan']);
+$gunAd = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+$bugunIst = $pv['hafta'] ? end($pv['hafta']) : ['hazirlanan' => 0, 'kargolanan' => 0];
 
 ky_ui_baslat('Ana sayfa', 'ana');
 ?>
@@ -71,94 +86,14 @@ ky_ui_baslat('Ana sayfa', 'ana');
 <?php endforeach; ?>
   </section>
 <?php endif; ?>
-
-  <!-- ETİKET & ÜRETİM -->
-  <section class="etiket" aria-labelledby="et-bas">
-    <div class="et-sol">
-      <span class="ust-yazi"><?= ky_ui_ikon('etiket', 'i-sm') ?>Etiket &amp; üretim</span>
-      <div class="et-sek" role="tablist" aria-label="Üretim türü">
-        <button type="button" role="tab" data-etsek="ozel" class="on" aria-selected="true">Özel model baskı</button>
-        <button type="button" role="tab" data-etsek="isim" aria-selected="false">İsim/tarih etiketi</button>
-      </div>
-
-      <div class="et-panel" data-etpanel="ozel" role="tabpanel">
-        <h2 id="et-bas">Özel model baskı</h2>
-        <p class="acik">Tasarımları bırak; 329 × 483 mm, 8 × 11 = 88’lik baskı PDF’i hazırlanır ve cariye yazılır.</p>
-        <div class="birak" id="birak" tabindex="0" role="button" aria-label="Tasarım görsellerini ya da ZIP dosyasını seç">
-          <?= ky_ui_ikon('indir', 'i-lg') ?>
-          <b>Görselleri ya da ZIP’i buraya bırak</b>
-          <span>Telefonda dokun, dosya seç</span>
-        </div>
-        <input type="file" id="ozel-dosya" accept="image/*,.zip,application/zip" multiple hidden>
-        <div class="dosyalar" id="ozel-liste" aria-live="polite"></div>
-        <div class="ozel-alanlar">
-          <label class="ozel-k">Her tasarımdan kaç sayfa (88’lik)<input type="number" id="ozel-adet" value="1" min="1" max="99" inputmode="numeric"></label>
-          <label class="ozel-k">Cari
-            <span class="cari-sat"><select id="ozel-cari"><option value="">— Cari seçin —</option><?php foreach ($cariler as $c): ?><option value="<?= ky_e($c['id']) ?>"><?= ky_e($c['name']) ?></option><?php endforeach; ?></select>
-            <button type="button" class="dg dg--kucuk" id="ozel-yeni">+ Yeni cari</button></span>
-          </label>
-        </div>
-        <div class="yeni-cari" id="ozel-yeni-kutu" hidden>
-          <label class="ozel-k">Cari adı<input type="text" id="ozel-yc-ad" maxlength="80" placeholder="Örn. Gül Çiçekçilik"></label>
-          <div class="iki">
-            <label class="ozel-k">Telefon (ops.)<input type="text" id="ozel-yc-tel" maxlength="30" inputmode="tel"></label>
-            <label class="ozel-k">Sayfa fiyatı TL (ops.)<input type="number" id="ozel-yc-fiyat" step="0.01" min="0" value="0" inputmode="decimal"></label>
-          </div>
-        </div>
-        <div class="ozel-durum" id="ozel-durum" aria-live="polite" hidden></div>
-        <button type="button" class="dg dg--ana dg--buyuk" id="ozel-uret" disabled><?= ky_ui_ikon('yazici', 'i-sm') ?>Baskı PDF oluştur</button>
-      </div>
-
-      <form class="et-panel" data-etpanel="isim" method="post" action="<?= $app('ac.php?m=etiket') ?>" id="etiket-form" hidden>
-        <?= csrf_field() ?>
-        <input type="hidden" name="ids" id="et-ids" value="">
-        <h2>İsim/tarih etiketi</h2>
-        <p class="acik">WhatsApp’tan gelen satırı ya da ET satırını yapıştır; etiket aracı Toplu Liste’de açılır.</p>
-        <textarea class="yapistir" name="liste" id="liste" rows="4" maxlength="20000" aria-label="Sipariş bilgisi" placeholder="ET-13 / Zeynep &amp; Emre / 14.12.2026 / Gold"></textarea>
-        <div class="tanindi bos" id="tanindi" aria-live="polite">Henüz satır yok</div>
-        <button type="submit" class="dg dg--ana dg--buyuk" id="et-gonder" disabled><?= ky_ui_ikon('indir') ?>Etiketi çıkar</button>
-      </form>
-    </div>
-
-    <div class="et-sag">
-      <div class="bas">
-        <h2>Etiket bekleyenler</h2><span class="say"><?= count($bekleyen) ?> sipariş · yaklaşan teslim önce</span>
-        <span class="bosluk"></span><a href="<?= $app('ac.php?m=etiket-studyo') ?>">Etiket Stüdyosu<?= ky_ui_ikon('sag', 'i-sm') ?></a>
-      </div>
-<?php if (!$bekleyen): ?>
-      <p class="bos-not">Bekleyen etiket yok.</p>
-<?php else: ?>
-      <div class="kuyruk" id="kuyruk">
-<?php foreach (array_slice($bekleyen, 0, 6) as $o): [$cs, $ct] = ky_gecikme_cip($o['fark'], $o['tarih'], $o['hazir']); $satir = ky_etiket_satiri($o); ?>
-        <div class="ks">
-          <label class="kutu-sec"><input type="checkbox" data-id="<?= (int)$o['id'] ?>" data-satir="<?= ky_e($satir) ?>" aria-label="<?= ky_e($o['cift']) ?> seç"><span><?= ky_ui_ikon('tik') ?></span></label>
-          <div class="et-on et--<?= 1 + $o['id'] % 4 ?>"><?= $onizle($o) ?></div>
-          <div class="ad"><?= ky_e($o['cift']) ?><small><?= ky_e($o['no']) ?> · <?= ky_e($o['urun']) ?><?= $o['etiket_sayfa'] !== null ? ' · ' . (int)$o['etiket_sayfa'] . ' sayfa' : '' ?></small></div>
-          <div class="kodsut"><?php if ($o['sablon_kod'] !== ''): ?><span class="kod"><?= ky_e($o['sablon_kod']) ?></span><?php endif; ?><?php if ($o['renk'] !== ''): ?><?= $o['sablon_kod'] !== '' ? ' · ' : '' ?><span class="folyo <?= $folyoSinif($o['renk']) ?>"><?= ky_e($o['renk']) ?></span><?php endif; ?></div>
-          <span class="cip <?= ky_e($cs) ?>"><?= ky_e($ct) ?></span>
-          <button type="button" class="dg dg--sade dg--ikon" data-id="<?= (int)$o['id'] ?>" data-tek="<?= ky_e($satir) ?>" aria-label="<?= ky_e($o['cift']) ?> için etiket çıkar"><?= ky_ui_ikon('indir') ?></button>
-        </div>
+  <section class="kpi" aria-label="Özet">
+<?php foreach ($kpi as [$b, $n, $alt, $ikon, $href, $vurgu]): ?>
+    <a class="kpi-k<?= $vurgu !== '' ? ' kpi-k--' . $vurgu : '' ?>" href="<?= $app($href) ?>">
+      <span class="kpi-ust"><?= ky_ui_ikon($ikon, 'i-sm') ?><?= ky_e($b) ?></span>
+      <b><?= ky_e((string)$n) ?></b>
+      <small><?= ky_e($alt) ?></small>
+    </a>
 <?php endforeach; ?>
-      </div>
-      <div class="et-alt">
-        <span class="ozet" id="secili-ozet"><b>0 seçili</b><?= count($bekleyen) > 6 ? ' · ' . (count($bekleyen) - 6) . ' sipariş daha' : '' ?></span>
-        <button type="button" class="dg dg--kucuk" id="hepsini-sec">Tümünü seç</button>
-        <button type="button" class="dg dg--ana dg--kucuk" id="secilenleri-gonder" disabled><?= ky_ui_ikon('indir', 'i-sm') ?>Seçilenleri çıkar</button>
-      </div>
-<?php endif; ?>
-<?php if ($gonderilen): ?>
-      <details class="gonderilen">
-        <summary>Etiketi çıkarılanlar <b><?= count($gonderilen) ?></b></summary>
-<?php foreach (array_slice($gonderilen, 0, 8) as $o): ?>
-        <form class="gs" method="post" action="<?= $app('ac.php?m=etiket') ?>">
-          <?= csrf_field() ?><input type="hidden" name="eylem" value="geri_al"><input type="hidden" name="ids" value="<?= (int)$o['id'] ?>">
-          <span><b><?= ky_e($o['cift']) ?></b> <small><?= ky_e($o['no']) ?></small></span>
-          <button type="submit" class="dg dg--sade dg--kucuk">Geri al</button>
-        </form>
-<?php endforeach; ?>
-      </details>
-<?php endif; ?>
-    </div>
   </section>
 
   <div class="izgara">
@@ -185,7 +120,7 @@ ky_ui_baslat('Ana sayfa', 'ana');
           ?></div><div class="asama-ad"><?= ky_e($o['asama']) ?></div></div>
           <span class="cip <?= ky_e($cs) ?>"><?= ky_e($ct) ?></span>
           <?php if ($o['atanan'] !== ''): ?><span class="av av--<?= $avRenk[$o['atanan_id'] % 4] ?>" title="<?= ky_e($o['atanan']) ?>"><?= ky_e(mb_strtoupper(mb_substr($o['atanan'], 0, 1, 'UTF-8'), 'UTF-8')) ?></span><?php else: ?><span></span><?php endif; ?>
-          <?php if ($o['cift'] !== ''): ?><button type="button" class="dg dg--sade dg--ikon" data-id="<?= (int)$o['id'] ?>" data-tek="<?= ky_e(ky_etiket_satiri($o)) ?>" aria-label="Etiket çıkar"><?= ky_ui_ikon('etiket') ?></button><?php else: ?><span></span><?php endif; ?>
+          <a class="dg dg--sade dg--ikon" href="<?= $app('ac.php?m=siparisler&duzenle=' . (int)$o['id']) ?>" aria-label="Siparişi aç"><?= ky_ui_ikon('sag') ?></a>
         </div>
 <?php endforeach; ?>
 <?php if ($n > 8): ?>
@@ -202,157 +137,66 @@ ky_ui_baslat('Ana sayfa', 'ana');
         <div class="ak<?= $as[3] ?>"><span class="ak-ik"><?= ky_ui_ikon($as[1]) ?></span><div><b><?= ky_e($as[0]) ?></b><div class="cubuk"><i style="width:<?= (int)round($as[2] / $en * 100) ?>%"></i></div></div><span class="n"><?= (int)$as[2] ?></span></div>
 <?php endforeach; ?>
       </div>
-      <div class="not-list">
-        <a class="nl" href="<?= $app('ac.php?m=odeme-takvimi') ?>"><span class="ak-ik"><?= ky_ui_ikon('takvim') ?></span><p><b>Ödeme takvimi:</b> <?php
-          $par = [];
-          if ($odeme['gec'] > 0) $par[] = $odeme['gec'] . ' ödeme gecikmiş';
-          if ($odeme['yakin'] > 0) $par[] = '7 gün içinde ' . $odeme['yakin'] . ' ödeme';
-          if (!$par) $par[] = $odeme['en_yakin'] ? 'sıradaki vade ' . ky_tarih_kisa($odeme['en_yakin']) : 'bekleyen ödeme yok';
-          echo ky_e(implode(', ', $par));
-        ?></p></a>
-        <a class="nl" href="<?= $app('ac.php?m=kargo') ?>"><span class="ak-ik"><?= ky_ui_ikon('kargo') ?></span><p><b>Kargo:</b> <?= (int)$oz['hazir'] ?> sipariş kargoya hazır</p></a>
-<?php if ($oz['beklemede'] > 0): ?>
-        <a class="nl" href="<?= $app('siparisler.php?sekme=beklemede') ?>"><span class="ak-ik"><?= ky_ui_ikon('saat') ?></span><p><b>Beklemede:</b> <?= (int)$oz['beklemede'] ?> sipariş</p></a>
-<?php endif; ?>
-      </div>
     </aside>
   </div>
-
-<?php require_once __DIR__ . '/app/depo.php'; echo ky_depo_boot('ana'); ?>
+  <section class="pano" aria-label="Atölye">
+    <a class="pk" href="<?= $app('ac.php?m=siparisler') ?>">
+      <div class="pk-bas"><?= ky_ui_ikon('tik', 'i-sm') ?><h2>Yapılacaklar</h2><span class="say"><?= count($pv['todo']) ?> açık</span></div>
+<?php if (!$pv['todo']): ?>      <p class="bos-not">Açık iş yok.</p>
+<?php else: ?>      <ul class="pk-liste"><?php foreach (array_slice($pv['todo'], 0, 5) as $t): ?><li><?= $t['acil'] ? '<span class="cip cip--bugun">acil</span> ' : '' ?><?= ky_e(mb_strimwidth((string)$t['gorev'], 0, 70, '…', 'UTF-8')) ?></li><?php endforeach; ?></ul>
+<?php endif; ?>
+    </a>
+    <a class="pk" href="<?= $app('ac.php?m=personel') ?>">
+      <div class="pk-bas"><?= ky_ui_ikon('personel', 'i-sm') ?><h2>Personel işleri</h2><span class="say">açık iş</span></div>
+<?php if (!$pv['personel']): ?>      <p class="bos-not">Açık iş yok.</p>
+<?php else: ?>      <ul class="pk-liste pk-kisi"><?php foreach (array_slice($pv['personel'], 0, 6) as $p): ?><li><span class="av av--<?= $p['ad'] === '' ? 'bos' : $avRenk[$p['id'] % 4] ?>"><?= $p['ad'] === '' ? '–' : ky_e(mb_strtoupper(mb_substr($p['ad'], 0, 1, 'UTF-8'), 'UTF-8')) ?></span><span class="ad"><?= ky_e($p['ad'] !== '' ? $p['ad'] : 'Atanmamış') ?></span><?php if ($p['geciken']): ?><span class="cip cip--gec"><?= (int)$p['geciken'] ?> geciken</span><?php endif; ?><span class="n"><?= (int)$p['is'] ?></span></li><?php endforeach; ?></ul>
+<?php endif; ?>
+    </a>
+    <a class="pk" href="<?= $app('ac.php?m=siparisler&sekme=rapor') ?>">
+      <div class="pk-bas"><?= ky_ui_ikon('katman', 'i-sm') ?><h2>Son 7 gün</h2><span class="say"><?= (int)$pv['gonderilen_hafta'] ?> gönderildi</span></div>
+      <div class="hafta" role="img" aria-label="Son 7 günde hazırlanan ve kargolanan">
+<?php foreach ($pv['hafta'] as $t => $g): ?>
+        <div class="hg" title="<?= ky_e(date('d.m', strtotime($t))) ?>: <?= (int)$g['hazirlanan'] ?> hazırlanan, <?= (int)$g['kargolanan'] ?> kargolanan"><div class="hg-c"><i class="h1" style="height:<?= (int)round($g['hazirlanan'] / $haftaEn * 100) ?>%"></i><i class="h2" style="height:<?= (int)round($g['kargolanan'] / $haftaEn * 100) ?>%"></i></div><small><?= $gunAd[(int)date('w', strtotime($t))] ?></small></div>
+<?php endforeach; ?>
+      </div>
+      <p class="pk-not"><i class="lj h1"></i>hazırlanan <i class="lj h2"></i>kargolanan</p>
+    </a>
+    <a class="pk" href="<?= $app('ac.php?m=malzeme') ?>">
+      <div class="pk-bas"><?= ky_ui_ikon('kutu', 'i-sm') ?><h2>Malzeme eksikleri</h2><span class="say"><?= count($pv['malzeme']) ?></span></div>
+<?php if (!$pv['malzeme']): ?>      <p class="bos-not">Eksik yazılmamış.</p>
+<?php else: ?>      <ul class="pk-liste"><?php foreach (array_slice($pv['malzeme'], 0, 4) as $m): ?><li><?= ky_e(mb_strimwidth((string)$m['not_metni'], 0, 70, '…', 'UTF-8')) ?><small><?= ky_e((string)$m['ekleyen_kullanici']) ?> · <?= ky_e(ky_zaman_kisa((string)$m['olusturma_tarihi'])) ?></small></li><?php endforeach; ?></ul>
+<?php endif; ?>
+    </a>
+    <a class="pk" href="<?= $app('ac.php?m=emanet') ?>">
+      <div class="pk-bas"><?= ky_ui_ikon('magaza', 'i-sm') ?><h2>Emanetler</h2><span class="say"><?= (int)$pv['emanet']['cari'] ?> cari</span></div>
+      <div class="pk-sayi"><div><b><?= (int)$pv['emanet']['verdik'] ?></b><small>verdiğimiz</small></div><div><b><?= (int)$pv['emanet']['aldik'] ?></b><small>aldığımız</small></div></div>
+    </a>
+    <a class="pk" href="<?= $app('ac.php?m=siparisler&bildirim=1') ?>">
+      <div class="pk-bas"><?= ky_ui_ikon('zil', 'i-sm') ?><h2>Son bildirimler</h2><span class="say">bugün <?= (int)$pv['bildirim_bugun'] ?></span></div>
+<?php if (!$pv['bildirim']): ?>      <p class="bos-not">Bildirim yok.</p>
+<?php else: ?>      <ul class="pk-liste"><?php foreach ($pv['bildirim'] as $b): ?><li><?= ky_e(mb_strimwidth(trim((string)preg_replace('/\s+/u', ' ', (string)$b['mesaj'])), 0, 80, '…', 'UTF-8')) ?><small><?= ky_e(ky_zaman_kisa((string)$b['tarih'])) ?></small></li><?php endforeach; ?></ul>
+<?php endif; ?>
+    </a>
+    <a class="pk" href="<?= $app('sosyal.php') ?>">
+      <div class="pk-bas"><?= ky_ui_ikon('urun', 'i-sm') ?><h2>Ürün &amp; içerik</h2></div>
+      <ul class="pk-liste pk-satir">
+        <li><span>ikas son sipariş çekimi</span><b><?= ky_e(ky_zaman_kisa($ik['zaman'])) ?><?= $ik['ok'] === false ? ' · hata' : '' ?></b></li>
+        <li><span>Ürün kataloğu</span><b><?= ky_e(ky_zaman_kisa($ik['urun'])) ?></b></li>
+        <li><span>Sosyal medya paketi</span><b><?= (int)$pv['sosyal']['hazir'] ?> hazır<?= $pv['sosyal']['hata'] ? ' · ' . (int)$pv['sosyal']['hata'] . ' hata' : '' ?></b></li>
+        <li><span>Paylaşılmayı bekleyen</span><b><?= (int)$pv['sosyal']['bekleyen'] ?></b></li>
+      </ul>
+    </a>
+    <a class="pk" href="<?= $app('ac.php?m=duyurular') ?>">
+      <div class="pk-bas"><?= ky_ui_ikon('ev', 'i-sm') ?><h2>Atölye ekranı</h2></div>
+      <ul class="pk-liste pk-satir">
+        <li><span>Aktif duyuru</span><b><?= (int)$pv['duyuru'] ?></b></li>
+        <li><span>Bugün hazırlanan</span><b><?= (int)$bugunIst['hazirlanan'] ?></b></li>
+        <li><span>Bugün gönderilen</span><b><?= (int)$pv['gonderilen_bugun'] ?></b></li>
+      </ul>
+    </a>
+  </section>
 <script>
 (function () {
-  var liste = document.getElementById('liste'), form = document.getElementById('etiket-form'), gonder = document.getElementById('et-gonder'), tan = document.getElementById('tanindi');
-  function say() {
-    var n = liste.value.split('\n').filter(function (s) { return s.trim() !== ''; }).length;
-    gonder.disabled = n === 0;
-    tan.className = 'tanindi' + (n ? '' : ' bos');
-    tan.textContent = n ? n + ' satır hazır · Toplu Liste’de açılacak' : 'Henüz satır yok';
-  }
-  // Yapistirilan satirlar sunucuda (baska cihazdan devam); gonderilince temizlenir
-  if (!liste.value && KYDepo.getItem('ana_etiket_liste')) liste.value = KYDepo.getItem('ana_etiket_liste');
-  liste.addEventListener('input', function () { say(); if (liste.value.trim()) KYDepo.setItem('ana_etiket_liste', liste.value); else KYDepo.removeItem('ana_etiket_liste'); });
-  form.addEventListener('submit', function () { KYDepo.removeItem('ana_etiket_liste'); if (KYDepo.simdiKaydet) KYDepo.simdiKaydet(); });
-  say();
-  function yolla(satirlar, idler) { liste.value = satirlar.join('\n'); document.getElementById('et-ids').value = (idler || []).join(','); form.submit(); }
-  document.addEventListener('click', function (e) {
-    var t = e.target.closest ? e.target.closest('[data-tek]') : null;
-    if (t) { yolla([t.getAttribute('data-tek')], [t.getAttribute('data-id')]); }
-  });
-  var kutular = [].slice.call(document.querySelectorAll('#kuyruk input[data-satir]')), ozet = document.getElementById('secili-ozet'), sg = document.getElementById('secilenleri-gonder'), hs = document.getElementById('hepsini-sec');
-  var ek = ozet ? ozet.textContent.replace(/^\s*\d+ seçili/, '') : '';
-  function guncelle() {
-    var n = kutular.filter(function (k) { return k.checked; }).length;
-    if (ozet) { ozet.textContent = ''; var b = document.createElement('b'); b.textContent = n + ' seçili'; ozet.appendChild(b); ozet.appendChild(document.createTextNode(ek)); }
-    if (sg) sg.disabled = n === 0;
-    if (hs) hs.textContent = n === kutular.length && n > 0 ? 'Seçimi kaldır' : 'Tümünü seç';
-  }
-  try { var eskiSec = JSON.parse(KYDepo.getItem('ana_etiket_secim') || '[]'); kutular.forEach(function (k) { if (eskiSec.indexOf(k.getAttribute('data-id')) >= 0) k.checked = true; }); } catch (e) {}
-  function secimYaz() { var ids = kutular.filter(function (k) { return k.checked; }).map(function (k) { return k.getAttribute('data-id'); }); if (ids.length) KYDepo.setItem('ana_etiket_secim', JSON.stringify(ids)); else KYDepo.removeItem('ana_etiket_secim'); }
-  kutular.forEach(function (k) { k.addEventListener('change', function () { guncelle(); secimYaz(); }); });
-  if (hs) hs.addEventListener('click', function () { var hepsi = kutular.every(function (k) { return k.checked; }); kutular.forEach(function (k) { k.checked = !hepsi; }); guncelle(); secimYaz(); });
-  guncelle();
-  if (sg) sg.addEventListener('click', function () { (function () { var sec = kutular.filter(function (k) { return k.checked; }); yolla(sec.map(function (k) { return k.getAttribute('data-satir'); }), sec.map(function (k) { return k.getAttribute('data-id'); })); })(); });
-
-  /* ---- Özel model baskı: PDF'i etiket aracının kendi kodu üretir (gizli iframe + postMessage) ---- */
-  (function () {
-    var ET = <?= json_encode(ky_app_url('modules/etiket/index.php'), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
-    var $ = function (id) { return document.getElementById(id); };
-    var birak = $('birak'), dosya = $('ozel-dosya'), listeEl = $('ozel-liste'), adet = $('ozel-adet'), cari = $('ozel-cari'),
-        yeniBtn = $('ozel-yeni'), yeniKutu = $('ozel-yeni-kutu'), yAd = $('ozel-yc-ad'), durum = $('ozel-durum'), uret = $('ozel-uret');
-    var dosyalar = [], yeni = false, calisiyor = false, sonUrl = null;
-
-    // sekmeler
-    [].forEach.call(document.querySelectorAll('[data-etsek]'), function (b) {
-      b.addEventListener('click', function () {
-        var k = b.getAttribute('data-etsek');
-        [].forEach.call(document.querySelectorAll('[data-etsek]'), function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); });
-        [].forEach.call(document.querySelectorAll('[data-etpanel]'), function (p) { p.hidden = p.getAttribute('data-etpanel') !== k; });
-      });
-    });
-
-    function gecerli() {
-      var n = dosyalar.length > 0 && (parseInt(adet.value, 10) || 0) >= 1;
-      var c = yeni ? yAd.value.trim() !== '' : cari.value !== '';
-      uret.disabled = calisiyor || !(n && c);
-    }
-    function ciz() {
-      listeEl.textContent = '';
-      dosyalar.forEach(function (f, i) {
-        var s = document.createElement('span'); s.className = 'dosya';
-        var a = document.createElement('i'); a.textContent = f.name; s.appendChild(a);
-        var x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', f.name + ' kaldır'); x.textContent = '×';
-        x.addEventListener('click', function () { dosyalar.splice(i, 1); ciz(); });
-        s.appendChild(x); listeEl.appendChild(s);
-      });
-      birak.classList.toggle('dolu', dosyalar.length > 0);
-      gecerli();
-    }
-    function ekle(liste) {
-      [].forEach.call(liste, function (f) {
-        if (/^image\//.test(f.type) || /\.(png|jpe?g|webp|gif|zip)$/i.test(f.name)) dosyalar.push(f);
-      });
-      ciz();
-    }
-    function yaz(m, tur) {
-      durum.hidden = false; durum.className = 'ozel-durum' + (tur ? ' ' + tur : ''); durum.textContent = m;
-    }
-    birak.addEventListener('click', function () { dosya.click(); });
-    birak.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dosya.click(); } });
-    dosya.addEventListener('change', function () { ekle(dosya.files); dosya.value = ''; });
-    ['dragenter', 'dragover'].forEach(function (ev) { birak.addEventListener(ev, function (e) { e.preventDefault(); birak.classList.add('surukle'); }); });
-    ['dragleave', 'drop'].forEach(function (ev) { birak.addEventListener(ev, function (e) { e.preventDefault(); birak.classList.remove('surukle'); }); });
-    birak.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files) ekle(e.dataTransfer.files); });
-    adet.addEventListener('input', gecerli); cari.addEventListener('change', gecerli); yAd.addEventListener('input', gecerli);
-    yeniBtn.addEventListener('click', function () {
-      yeni = !yeni; yeniKutu.hidden = !yeni; cari.disabled = yeni; yeniBtn.textContent = yeni ? 'Var olan cari' : '+ Yeni cari';
-      if (yeni) yAd.focus(); gecerli();
-    });
-
-    function cariyiGuncelle(liste, secili) {
-      cari.textContent = '';
-      var o0 = document.createElement('option'); o0.value = ''; o0.textContent = '— Cari seçin —'; cari.appendChild(o0);
-      liste.slice().sort(function (a, b) { return a.name.localeCompare(b.name, 'tr'); }).forEach(function (c) {
-        var o = document.createElement('option'); o.value = c.id; o.textContent = c.name; cari.appendChild(o);
-      });
-      cari.value = secili || '';
-    }
-
-    uret.addEventListener('click', function () {
-      if (calisiyor) return;
-      calisiyor = true; uret.disabled = true; yaz('Etiket aracı hazırlanıyor…');
-      if (sonUrl) { URL.revokeObjectURL(sonUrl); sonUrl = null; }
-      var fr = document.createElement('iframe'), bitti = false, zamanAsimi;
-      fr.src = ET; fr.tabIndex = -1; fr.setAttribute('aria-hidden', 'true'); fr.title = 'Etiket aracı (arka plan)';
-      fr.style.cssText = 'position:fixed;left:-9999px;top:0;width:1100px;height:800px;border:0;visibility:hidden';
-      function kapat() { bitti = true; clearTimeout(zamanAsimi); window.removeEventListener('message', al); if (fr.parentNode) fr.parentNode.removeChild(fr); calisiyor = false; gecerli(); }
-      function al(e) {
-        if (e.origin !== location.origin || e.source !== fr.contentWindow) return;
-        var d = e.data; if (!d || d.ky !== 'ozel-baski-yanit' || bitti) return;
-        if (d.tip === 'hazir') {
-          clearTimeout(zamanAsimi); zamanAsimi = setTimeout(function () { if (!bitti) { kapat(); yaz('İşlem zaman aşımına uğradı. Sayfayı yenileyip tekrar dene.', 'hata'); } }, 300000);
-          var veri = { ky: 'ozel-baski', files: dosyalar, adet: parseInt(adet.value, 10) || 1 };
-          if (yeni) veri.yeniCari = { name: yAd.value.trim(), phone: $('ozel-yc-tel').value, price: $('ozel-yc-fiyat').value }; else veri.cariId = cari.value;
-          fr.contentWindow.postMessage(veri, location.origin);
-        } else if (d.tip === 'durum') { yaz(d.m + '…');
-        } else if (d.tip === 'hata') { kapat(); yaz(d.m, 'hata');
-        } else if (d.tip === 'bitti') {
-          var blob = new Blob([d.bytes], { type: 'application/pdf' }); sonUrl = URL.createObjectURL(blob);
-          cariyiGuncelle(d.cariler || [], d.cari && d.cari.id);
-          if (yeni) { yeniBtn.click(); }
-          durum.hidden = false; durum.className = 'ozel-durum tamam'; durum.textContent = '';
-          var t = document.createElement('span'); t.textContent = d.sheets + ' sayfa PDF hazır · ' + (d.cari && d.cari.name || '') + ' carisine kaydedildi' + (d.kayit ? '' : ' (sunucu kaydı doğrulanamadı, Etiket aracında cariyi kontrol et)') + '. ';
-          var a = document.createElement('a'); a.href = sonUrl; a.download = d.fname || 'ky-home-baski.pdf'; a.className = 'dg dg--kucuk'; a.id = 'ozel-indir'; a.textContent = 'PDF’i indir';
-          durum.appendChild(t); durum.appendChild(a);
-          kapat(); a.click();
-        }
-      }
-      window.addEventListener('message', al);
-      zamanAsimi = setTimeout(function () { if (!bitti) { kapat(); yaz('Etiket aracı açılamadı. Sayfayı yenileyip tekrar dene.', 'hata'); } }, 40000);
-      document.body.appendChild(fr);
-    });
-    ciz();
-  })();
-
   var sek = [].slice.call(document.querySelectorAll('[data-sekme]')), paneller = [].slice.call(document.querySelectorAll('[data-panel]'));
   sek.forEach(function (b) {
     b.addEventListener('click', function () {

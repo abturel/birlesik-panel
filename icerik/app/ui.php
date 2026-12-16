@@ -15,6 +15,11 @@ function ky_hedefler(): array {
   $h = [
     'siparisler'        => ['Siparişler', 'modules/atolye/index.php'],
     'personel'          => ['Personel', 'modules/atolye/index.php'],
+    'malzeme'           => ['Malzeme eksikleri', 'modules/atolye/index.php'],
+    'emanet'            => ['Emanetler', 'modules/atolye/index.php'],
+    'duyurular'         => ['Duyurular', 'modules/atolye/duyurular_yonet.php'],
+    'ses'               => ['Ses & motivasyon', 'modules/atolye/ses_yonetimi.php'],
+    'atolye-odemeler'   => ['Atölye taksitleri', 'modules/atolye/odemeler.php'],
     'kargo'             => ['Kargo', 'modules/atolye/kargo.php'],
     'ayarlar'           => ['Ayarlar', 'modules/atolye/ayarlar.php'],
     'etiket'            => ['Etiket', 'modules/etiket/index.php'],
@@ -46,15 +51,24 @@ function ky_ui_menu(): array {
   $ac = static fn(string $k) => ky_app_url('ac.php?m=' . $k);
   return [
     ['id' => 'ana', 'ad' => 'Ana sayfa', 'ikon' => 'ev', 'href' => ky_app_url('index.php')],
-    ['id' => 'siparisler', 'ad' => 'Siparişler', 'ikon' => 'siparis', 'href' => ky_app_url('siparisler.php'), 'say' => 'geciken'],
-    ['id' => 'etiket', 'ad' => 'Etiket & Üretim', 'ikon' => 'etiket', 'href' => $ac('etiket'), 'say' => 'etiket', 'alt' => [
+    ['id' => 'siparisler', 'ad' => 'Siparişler', 'ikon' => 'siparis', 'href' => ky_app_url('siparisler.php'), 'say' => 'geciken', 'alt' => [
+      ['k' => 'siparisler', 'ad' => 'Klasik görünüm'],
+      ['k' => 'gonderilenler', 'ad' => 'Gönderilenler', 'href' => ky_app_url('ac.php?m=siparisler&sekme=arsiv')],
+      ['k' => 'rapor', 'ad' => 'Raporlar', 'href' => ky_app_url('ac.php?m=siparisler&sekme=rapor')],
+      ['k' => 'gecmis', 'ad' => 'Değişiklik geçmişi', 'href' => ky_app_url('ac.php?m=siparisler&sekme=gecmis')],
+    ]],
+    ['id' => 'etiket', 'ad' => 'Etiket & Üretim', 'ikon' => 'etiket', 'href' => ky_app_url('etiket-uretim.php'), 'say' => 'etiket', 'alt' => [
+      ['k' => 'etiket', 'ad' => 'Etiket aracı'],
       ['k' => 'folyo-kesim', 'ad' => 'Folyo kesim'],
       ['k' => 'folyo-turler', 'ad' => 'Folyo türleri', 'href' => ky_app_url('folyo-turler.php')],
       ['k' => 'etiket-studyo', 'ad' => 'Etiket stüdyosu'],
       ['k' => 'uretim-otomasyonu', 'ad' => 'Üretim otomasyonu', 'not' => 'geliştirilecek'],
     ]],
     ['id' => 'kargo', 'ad' => 'Kargo', 'ikon' => 'kargo', 'href' => $ac('kargo'), 'say' => 'hazir'],
-    ['id' => 'odeme', 'ad' => 'Ödemeler', 'ikon' => 'odeme', 'href' => $ac('odeme-takvimi')],
+    ['id' => 'odeme', 'ad' => 'Ödemeler', 'ikon' => 'odeme', 'href' => $ac('odeme-takvimi'), 'alt' => [
+      ['k' => 'odeme-takvimi', 'ad' => 'Ödeme takvimi'],
+      ['k' => 'atolye-odemeler', 'ad' => 'Atölye taksitleri'],
+    ]],
     ['id' => 'urun', 'ad' => 'Ürün & İçerik', 'ikon' => 'urun', 'href' => $ac('ikas'), 'alt' => [
       ['k' => 'urun-ekle', 'ad' => 'Yeni ürün', 'href' => ky_app_url('urun-ekle.php')],
       ['k' => 'ikas', 'ad' => 'ikas'],
@@ -66,7 +80,14 @@ function ky_ui_menu(): array {
       ['k' => 'blog', 'ad' => 'Blog'],
       ['k' => 'urun-asistani', 'ad' => 'Ürün asistanı'],
     ]],
-    ['id' => 'personel', 'ad' => 'Personel', 'ikon' => 'personel', 'href' => $ac('personel')],
+    ['id' => 'personel', 'ad' => 'Personel', 'ikon' => 'personel', 'href' => $ac('personel'), 'alt' => [
+      ['k' => 'personel', 'ad' => 'Kullanıcılar'],
+      ['k' => 'malzeme', 'ad' => 'Malzeme eksikleri'],
+      ['k' => 'emanet', 'ad' => 'Emanetler'],
+      ['k' => 'duyurular', 'ad' => 'Duyurular'],
+      ['k' => 'monitor', 'ad' => 'Atölye ekranı', 'href' => ky_app_url('monitor_ayar.php')],
+      ['k' => 'ses', 'ad' => 'Ses & motivasyon'],
+    ]],
     ['id' => 'ayar', 'ad' => 'Ayarlar', 'ikon' => 'ayar', 'href' => ky_app_url('moduller.php')],
   ];
 }
@@ -111,7 +132,7 @@ function ky_ui_baslat(string $baslik, string $aktif, array $opt = []): void {
 <?php foreach (ky_ui_menu() as $m): $act = $m['id'] === $aktif; ?>
   <a class="men<?= $act ? ' aktif' : '' ?>" href="<?= ky_e($m['href']) ?>"<?= $act ? ' aria-current="page"' : '' ?>><?= ky_ui_ikon($m['ikon']) ?><?= ky_e($m['ad']) ?><?php
     if (!empty($m['say']) && !empty($say[$m['say']])): ?><span class="sayac<?= $m['say'] === 'geciken' ? ' sayac--gec' : '' ?>"><?= (int)$say[$m['say']] ?></span><?php endif; ?></a>
-<?php if (!empty($m['alt'])): ?>
+<?php if (!empty($m['alt']) && $act): // alt menu yalniz acik bolumde (yan menu kisa kalsin; telefonda Menu sayfasi hepsini gosterir) ?>
   <div class="alt-men">
 <?php foreach ($m['alt'] as $a): ?>
     <a href="<?= ky_e($a['href'] ?? ky_app_url('ac.php?m=' . $a['k'])) ?>"<?= $altAktif === $a['k'] ? ' class="on"' : '' ?>><?= ky_e($a['ad']) ?><?php if (!empty($a['not'])): ?><span class="not"><?= ky_e($a['not']) ?></span><?php endif; ?></a>
@@ -140,7 +161,7 @@ function ky_ui_bitir(string $aktif = ''): void {
 <nav class="alt-cubuk" aria-label="Alt menü">
   <?= $tab('ana', 'Ana sayfa', 'ev', ky_app_url('index.php')) ?>
   <?= $tab('siparisler', 'Siparişler', 'siparis', ky_app_url('siparisler.php')) ?>
-  <a class="orta<?= $aktif === 'etiket' ? ' aktif' : '' ?>" href="<?= ky_e(ky_app_url('ac.php?m=etiket')) ?>" aria-label="Etiket çıkar<?= !empty($say['etiket']) ? ', ' . (int)$say['etiket'] . ' bekliyor' : '' ?>"><i><?= ky_ui_ikon('etiket', 'i-lg') ?><?php if (!empty($say['etiket'])): ?><em><?= (int)$say['etiket'] ?></em><?php endif; ?></i>Etiket</a>
+  <a class="orta<?= $aktif === 'etiket' ? ' aktif' : '' ?>" href="<?= ky_e(ky_app_url('etiket-uretim.php')) ?>" aria-label="Etiket çıkar<?= !empty($say['etiket']) ? ', ' . (int)$say['etiket'] . ' bekliyor' : '' ?>"><i><?= ky_ui_ikon('etiket', 'i-lg') ?><?php if (!empty($say['etiket'])): ?><em><?= (int)$say['etiket'] ?></em><?php endif; ?></i>Etiket</a>
   <?= $tab('kargo', 'Kargo', 'kargo', ky_app_url('ac.php?m=kargo')) ?>
   <button type="button" class="<?= in_array($aktif, ['odeme', 'urun', 'personel', 'ayar'], true) ? 'aktif' : '' ?>" id="menu-ac" aria-haspopup="dialog" aria-controls="menu-sayfa"><?= ky_ui_ikon('menu') ?>Menü</button>
 </nav>

@@ -19,7 +19,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
   // Etiket bekleyenler: "geri al" (etiket_basildi isaretini kaldirir) -> ana sayfaya don
   if ($m === 'etiket' && csrf_valid() && ($_POST['eylem'] ?? '') === 'geri_al') {
     ky_etiket_isaretle(array_filter(explode(',', (string)($_POST['ids'] ?? '')), 'ctype_digit'), false, (string)($_SESSION['kadi'] ?? ''));
-    header('Location: ' . ky_app_url('index.php'), true, 303);
+    header('Location: ' . ky_app_url('etiket-uretim.php'), true, 303);
     exit;
   }
   if ($m === 'etiket' && csrf_valid() && is_string($_POST['liste'] ?? null)) {
@@ -37,6 +37,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
 $menuId = [
   'siparisler' => 'siparisler', 'personel' => 'personel', 'kargo' => 'kargo',
+  'malzeme' => 'personel', 'emanet' => 'personel', 'duyurular' => 'personel', 'ses' => 'personel', 'atolye-odemeler' => 'odeme',
   'etiket' => 'etiket', 'folyo-kesim' => 'etiket', 'etiket-studyo' => 'etiket', 'uretim-otomasyonu' => 'etiket',
   'odeme-takvimi' => 'odeme',
   'ikas' => 'urun', 'trendyol' => 'urun', 'trendyol-duzenleyici' => 'urun', 'pinterest' => 'urun', 'blog' => 'urun',
@@ -46,6 +47,7 @@ $menuId = [
 $ara = mb_substr(trim((string)($_GET['ara'] ?? '')), 0, 60);
 $sekme = preg_match('/^[a-z_]{1,30}$/', (string)($_GET['sekme'] ?? '')) ? (string)$_GET['sekme'] : '';
 if ($m === 'personel' && $sekme === '') $sekme = 'kullanicilar';
+if (in_array($m, ['malzeme', 'emanet'], true) && $sekme === '') $sekme = $m; // klasik gorunumun ilgili sekmesi
 $kanca = ['ara' => $ara, 'yeni' => !empty($_GET['yeni']) && $m === 'siparisler', 'bildirim' => !empty($_GET['bildirim']) && $m === 'siparisler', 'sekme' => $sekme,
           'duzenle' => $m === 'siparisler' ? max(0, (int)($_GET['duzenle'] ?? 0)) : 0];
 $kancaJson = json_encode($kanca, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
@@ -53,7 +55,8 @@ $src = ky_app_url($hedefler[$m][1]);
 // Siparisler listesinden secili siparislerin folyosu: ?m=folyo-kesim&sip=1,2,3 (yalniz rakam ve virgul)
 if ($m === 'folyo-kesim' && preg_match('/^\d{1,9}(,\d{1,9}){0,199}$/', (string)($_GET['sip'] ?? ''))) $src .= (str_contains($src, '?') ? '&' : '?') . 'sip=' . $_GET['sip'];
 
-ky_ui_baslat($hedefler[$m][0], $menuId, ['cerceve' => true, 'alt_aktif' => $m]);
+$altAktif = $m === 'siparisler' ? (['arsiv' => 'gonderilenler', 'rapor' => 'rapor', 'gecmis' => 'gecmis'][$sekme] ?? 'siparisler') : $m;
+ky_ui_baslat($hedefler[$m][0], $menuId, ['cerceve' => true, 'alt_aktif' => $altAktif]);
 ?>
   <div class="cerceve-ust">
     <b><?= ky_e($hedefler[$m][0]) ?></b><span class="bosluk"></span>

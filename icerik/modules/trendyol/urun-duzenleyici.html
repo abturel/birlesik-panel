@@ -674,16 +674,16 @@ function saveDraftDebounced(){
 function saveDraft(){
   if(!workbook) return;
   try{
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({fileName,headers,rows,locks,ts:Date.now()}));
+    KYDepo.setItem(DRAFT_KEY, JSON.stringify({fileName,headers,rows,locks,ts:Date.now()}));
     setSaved("✓ Otomatik kaydedildi · "+new Date().toLocaleTimeString("tr-TR"));
   }catch(e){ setSaved("⚠ Otomatik kayıt bu ortamda kapalı — “Çalışmayı kaydet” ile yedek al"); }
 }
-function saveWorkbook(){ try{ localStorage.setItem(WB_KEY, XLSX.write(workbook,{type:"base64",bookType:"xlsx"})); }catch(e){} }
+function saveWorkbook(){ try{ KYDepo.setItem(WB_KEY, XLSX.write(workbook,{type:"base64",bookType:"xlsx"})); }catch(e){} }
 function setSaved(msg){ const el=$("savedNote"); if(el) el.textContent=msg; }
 
 function loadDraftMeta(){
   try{
-    const raw=localStorage.getItem(DRAFT_KEY);
+    const raw=KYDepo.getItem(DRAFT_KEY);
     if(raw){ const d=JSON.parse(raw);
       $("draftTime").textContent=new Date(d.ts).toLocaleString("tr-TR");
       $("draftBanner").classList.add("show");
@@ -693,13 +693,13 @@ function loadDraftMeta(){
 }
 function restoreDraft(d){
   try{
-    const wb=localStorage.getItem(WB_KEY);
+    const wb=KYDepo.getItem(WB_KEY);
     workbook = wb ? XLSX.read(wb,{type:"base64"}) : XLSX.utils.book_new();
     headers=d.headers; rows=d.rows; locks=d.locks; fileName=d.fileName;
     enterEditor();
   }catch(e){ alert("Taslak geri yüklenemedi."); }
 }
-$("discardBtn").onclick=()=>{ try{localStorage.removeItem(DRAFT_KEY); localStorage.removeItem(WB_KEY);}catch(e){} $("draftBanner").classList.remove("show"); };
+$("discardBtn").onclick=()=>{ try{KYDepo.removeItem(DRAFT_KEY); KYDepo.removeItem(WB_KEY);}catch(e){} $("draftBanner").classList.remove("show"); };
 
 /* ---------- Taşınabilir yedek: .json indir / yükle (başka cihaza taşı) ---------- */
 function downloadProgress(){
@@ -752,12 +752,12 @@ function restoreFull(d){
 }
 
 /* ===================== AI AÇIKLAMA ===================== */
-function getKey(){ try{ return localStorage.getItem(AI_KEY_STORE)||""; }catch(e){ return ""; } }
-function setKey(k){ try{ k?localStorage.setItem(AI_KEY_STORE,k):localStorage.removeItem(AI_KEY_STORE); }catch(e){} }
-function getNotes(){ try{ const v=localStorage.getItem(NOTES_STORE); return v!==null?v:DEFAULT_NOTES; }catch(e){ return DEFAULT_NOTES; } }
-function getBlock(){ try{ const v=localStorage.getItem(BLOCK_STORE); return v!==null?v:DEFAULT_BLOCK; }catch(e){ return DEFAULT_BLOCK; } }
-function getTitleRules(){ try{ const v=localStorage.getItem(TRULES_STORE); return v!==null?v:DEFAULT_TRULES; }catch(e){ return DEFAULT_TRULES; } }
-function getNPRules(){ try{ const v=localStorage.getItem(NPRULES_STORE); return v!==null?v:DEFAULT_NPRULES; }catch(e){ return DEFAULT_NPRULES; } }
+function getKey(){ try{ return KYDepo.getItem(AI_KEY_STORE)||""; }catch(e){ return ""; } }
+function setKey(k){ try{ k?KYDepo.setItem(AI_KEY_STORE,k):KYDepo.removeItem(AI_KEY_STORE); }catch(e){} }
+function getNotes(){ try{ const v=KYDepo.getItem(NOTES_STORE); return v!==null?v:DEFAULT_NOTES; }catch(e){ return DEFAULT_NOTES; } }
+function getBlock(){ try{ const v=KYDepo.getItem(BLOCK_STORE); return v!==null?v:DEFAULT_BLOCK; }catch(e){ return DEFAULT_BLOCK; } }
+function getTitleRules(){ try{ const v=KYDepo.getItem(TRULES_STORE); return v!==null?v:DEFAULT_TRULES; }catch(e){ return DEFAULT_TRULES; } }
+function getNPRules(){ try{ const v=KYDepo.getItem(NPRULES_STORE); return v!==null?v:DEFAULT_NPRULES; }catch(e){ return DEFAULT_NPRULES; } }
 
 function buildPrompt(name, category){
   const notes=getNotes().trim();
@@ -935,7 +935,7 @@ function closeTextModal(){ $("textModal").classList.remove("show"); }
 $("textSettingsBtn").onclick=openTextModal;
 $("cancelTextBtn").onclick=closeTextModal;
 $("saveTextBtn").onclick=()=>{
-  try{ localStorage.setItem(NOTES_STORE,$("notesArea").value); localStorage.setItem(TRULES_STORE,$("titleRulesArea").value); localStorage.setItem(BLOCK_STORE,$("blockArea").value); localStorage.setItem(NPRULES_STORE,$("npRulesArea").value); }catch(e){}
+  try{ KYDepo.setItem(NOTES_STORE,$("notesArea").value); KYDepo.setItem(TRULES_STORE,$("titleRulesArea").value); KYDepo.setItem(BLOCK_STORE,$("blockArea").value); KYDepo.setItem(NPRULES_STORE,$("npRulesArea").value); }catch(e){}
   closeTextModal(); setSaved("✓ Metin ayarları kaydedildi");
 };
 $("resetTextBtn").onclick=()=>{

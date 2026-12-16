@@ -2,6 +2,7 @@
 <!doctype html>
 <html lang="tr">
 <head>
+<?php require_once __DIR__ . '/../../app/depo.php'; echo ky_depo_boot('atolye'); ?>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ayarlar</title>
@@ -94,9 +95,9 @@ const SOUND_DEFAULTS={mode:'auto',normal:'/assets/sounds/helal.wav',note:'/asset
 let sounds=[],motivations=[];
 function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));}
 function sekme(k){document.querySelectorAll('.sek').forEach(x=>x.classList.remove('ak'));document.querySelectorAll('.pill').forEach(x=>x.classList.remove('ak'));document.getElementById('sek-'+k).classList.add('ak');document.getElementById('p-'+k).classList.add('ak');if(k==='motivasyon'&&!window.__motLoaded){window.__motLoaded=true;motYukle();}}
-function getBildirimSettings(){try{return Object.assign({},SOUND_DEFAULTS,JSON.parse(localStorage.getItem('kyh_ses_ayar')||'{}'));}catch(e){return Object.assign({},SOUND_DEFAULTS);}}
+function getBildirimSettings(){try{return Object.assign({},SOUND_DEFAULTS,JSON.parse(KYDepo.getItem('kyh_ses_ayar')||'{}'));}catch(e){return Object.assign({},SOUND_DEFAULTS);}}
 function loadBildirim(){const s=getBildirimSettings();document.getElementById('snd-mode').value=s.mode||'auto';document.getElementById('snd-normal').value=s.normal||SOUND_DEFAULTS.normal;document.getElementById('snd-note').value=s.note||SOUND_DEFAULTS.note;document.getElementById('snd-volume').value=String(s.volume||1);}
-function saveBildirim(){const data={mode:document.getElementById('snd-mode').value,normal:document.getElementById('snd-normal').value.trim()||SOUND_DEFAULTS.normal,note:document.getElementById('snd-note').value.trim()||SOUND_DEFAULTS.note,volume:parseFloat(document.getElementById('snd-volume').value||'1')};localStorage.setItem('kyh_ses_ayar',JSON.stringify(data));document.getElementById('snd-status').textContent='Bildirim ses ayarları kaydedildi.';return data;}
+function saveBildirim(){const data={mode:document.getElementById('snd-mode').value,normal:document.getElementById('snd-normal').value.trim()||SOUND_DEFAULTS.normal,note:document.getElementById('snd-note').value.trim()||SOUND_DEFAULTS.note,volume:parseFloat(document.getElementById('snd-volume').value||'1')};KYDepo.setItem('kyh_ses_ayar',JSON.stringify(data));document.getElementById('snd-status').textContent='Bildirim ses ayarları kaydedildi.';return data;}
 function bildirimVarsayilan(){document.getElementById('snd-mode').value='auto';document.getElementById('snd-normal').value=SOUND_DEFAULTS.normal;document.getElementById('snd-note').value=SOUND_DEFAULTS.note;document.getElementById('snd-volume').value='1';saveBildirim();}
 function beep(type){try{const C=window.AudioContext||window.webkitAudioContext;const ctx=new C();const osc=ctx.createOscillator();const gain=ctx.createGain();osc.type='sine';osc.frequency.value=type==='note'?880:520;gain.gain.value=0.14;osc.connect(gain);gain.connect(ctx.destination);osc.start();setTimeout(()=>{try{osc.stop();ctx.close();}catch(e){}},type==='note'?320:180);}catch(e){alert('Tarayıcı ses başlatamadı. Sayfaya bir kez tıklayıp tekrar deneyin.');}}
 function testBildirim(type){const s=saveBildirim();if(s.mode==='beep'){beep(type);return;}const src=type==='note'?s.note:s.normal;const a=new Audio(src);a.volume=parseFloat(s.volume||1);a.play().catch(()=>{if(s.mode==='auto')beep(type);else alert('Ses dosyası çalınamadı: '+src);});}

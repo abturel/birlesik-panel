@@ -10,4 +10,12 @@ if ($path === false || !str_starts_with($path, $base . DIRECTORY_SEPARATOR) || !
 }
 header('Content-Type: text/html; charset=utf-8');
 header('X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex');
-readfile($path);
+// Eskiden localStorage'da duran kayitlar sunucu deposuna (app/depo.php): sayfa basina gomulur
+require_once __DIR__ . '/../app/depo.php';
+$html = (string)file_get_contents($path);
+$grup = KY_DEPO_HTML[str_replace('\\', '/', substr($path, strlen($base) + 1))] ?? null;
+if ($grup !== null) {
+  $boot = ky_depo_boot($grup);
+  $html = preg_match('/<head(\s[^>]*)?>/i', $html) ? preg_replace('/<head(\s[^>]*)?>/i', '$0' . str_replace(['\\', '$'], ['\\\\', '\\$'], $boot), $html, 1) : $boot . $html;
+}
+echo $html;

@@ -2,6 +2,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
+<?php require_once __DIR__ . '/../../app/depo.php'; echo ky_depo_boot('atolye'); ?>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Yönetici — Atölye</title>
@@ -2832,8 +2833,8 @@ function bitmekUzereBadge(o, steps){
 const YETKI_LIST=[{id:'siparis_ekle',ad:'Sipariş Ekle'},{id:'siparis_duzenle',ad:'Sipariş Düzenle'},{id:'asama_isle',ad:'Aşama İşle'},{id:'eksik_duzenle',ad:'Eksik Düzenle'},{id:'uyari_duzenle',ad:'Uyarı Notu'},{id:'durum_degistir',ad:'Durum Değiştir'},{id:'gonderi_onayla',ad:'Gönderme Onayla'},{id:'rapor_gor',ad:'Rapor Gör'},{id:'kullanici_yonet',ad:'Kullanıcı Yönet'},{id:'durum_yonet',ad:'Durum Yönet'},{id:'sablon_yonet',ad:'Şablon Yönet'},{id:'tam_yetki',ad:'Tam Yetki'}];
 const ONCELIK_DATA={normal:{label:'Normal',renk:'#9090a8',bg:'#f5f5f8'},oncelikli:{label:'Öncelikli',renk:'#1860c8',bg:'#f0f6ff'},acil:{label:'🔴 Acil',renk:'#d42020',bg:'#fff0f0'},cok_acil:{label:'⚡ Çok Acil',renk:'#ff1010',bg:'#fff5f5'}};
 let siparisler=[],durumlar=[],sablonlar=[],kullanicilar=[],aktifSekme='siparisler';
-let aktifFiltre={},gBkl=null,dBkl=null,misT={},sonBildirimTarih=(localStorage.getItem('adminSonBildirimTarih')||new Date(Date.now()-30000).toISOString().slice(0,19).replace('T',' '));
-let adminBildirimBooted=false, adminSesAktif=(localStorage.getItem('adminBildirimSes')==='1'), adminAudioCtx=null, adminTitleTimer=null;
+let aktifFiltre={},gBkl=null,dBkl=null,misT={},sonBildirimTarih=(KYDepo.getItem('adminSonBildirimTarih')||new Date(Date.now()-30000).toISOString().slice(0,19).replace('T',' '));
+let adminBildirimBooted=false, adminSesAktif=(KYDepo.getItem('adminBildirimSes')==='1'), adminAudioCtx=null, adminTitleTimer=null;
 
 function parseDetay(det){
   if(!det) return { ciftIsim:'', tarih:'', diger:'' };
@@ -2936,18 +2937,18 @@ async function kyIsaretKaydet(siparisId, anahtar, deger){
 
 async function kyLocalStorageGocEttir(){
   const flag = 'ky_local_to_db_migrated_v1';
-  if(localStorage.getItem(flag)==='1') return;
+  if(KYDepo.getItem(flag)==='1') return;
   const items=[];
   try{
-    const folyo = JSON.parse(localStorage.getItem('ky_folyo_basildi_v1')||'{}');
+    const folyo = JSON.parse(KYDepo.getItem('ky_folyo_basildi_v1')||'{}');
     Object.keys(folyo).forEach(id=>{ if(folyo[id]) items.push({siparis_id:parseInt(id,10), anahtar:'folyo_basildi', deger:1}); });
   }catch(e){}
   try{
-    const gec = JSON.parse(localStorage.getItem('ky_gecikme_gunleri_v3')||'{}');
+    const gec = JSON.parse(KYDepo.getItem('ky_gecikme_gunleri_v3')||'{}');
     Object.keys(gec).forEach(id=>{ const v=parseInt(gec[id],10); if(v>0) items.push({siparis_id:parseInt(id,10), anahtar:'gecikme_gun', deger:v}); });
   }catch(e){}
   try{
-    const kes = JSON.parse(localStorage.getItem('ky_kesim_tik_v1')||'{}');
+    const kes = JSON.parse(KYDepo.getItem('ky_kesim_tik_v1')||'{}');
     Object.keys(kes).forEach(k=>{
       if(!kes[k]) return;
       const ix = k.indexOf(':');
@@ -2958,7 +2959,7 @@ async function kyLocalStorageGocEttir(){
   if(items.length){
     try{ await apiFetch('POST','api/siparis_isaretleri.php',{items}); }catch(e){}
   }
-  localStorage.setItem(flag,'1');
+  KYDepo.setItem(flag,'1');
 }
 
 /* === KY HOME: SVG ÜRETİM TAKİBİ — siparis_svg_uretim_takip === */
@@ -3573,7 +3574,7 @@ const _SUTUNLAR = [
 const _SUTUN_LS = 'ky_sutun_gizle_v1';
 
 function sutunDurumuOku(){
-  try{ return JSON.parse(localStorage.getItem(_SUTUN_LS)||'{}'); }catch(e){ return {}; }
+  try{ return JSON.parse(KYDepo.getItem(_SUTUN_LS)||'{}'); }catch(e){ return {}; }
 }
 
 function sutunGorulurMu(key){
@@ -3586,7 +3587,7 @@ function sutunGorulurMu(key){
 function sutunDurumuKaydet(key, gorulur){
   const kayit = sutunDurumuOku();
   kayit[key] = gorulur;
-  try{ localStorage.setItem(_SUTUN_LS, JSON.stringify(kayit)); }catch(e){}
+  try{ KYDepo.setItem(_SUTUN_LS, JSON.stringify(kayit)); }catch(e){}
 }
 
 /* Tüm .th-{key} ve .td-{key} elementlerine col-gizli class'ı uygula */
@@ -3738,9 +3739,9 @@ function uretimSablonUyarisiCevap(devam){
 async function kulYukle(){const d=await apiFetch('GET','api/kullanicilar.php');if(Array.isArray(d)){kullanicilar=d;const fpP=document.getElementById('fp-personel');const smA=document.getElementById('sm-atanan');if(fpP)fpP.innerHTML='<option value="">Tümü</option>'+kullanicilar.filter(u=>u.aktif).map(u=>`<option value="${u.id}">${esc(u.ad_soyad||u.kullanici_adi)}</option>`).join('');if(smA)smA.innerHTML='<option value="">Atanmadı</option>'+kullanicilar.filter(u=>u.aktif).map(u=>`<option value="${u.id}">${esc(u.ad_soyad||u.kullanici_adi)}</option>`).join('');renderKullanicilar();}}
 
 function kyPanelsApply(){
-  localStorage.removeItem('kyAdminSagPanelGizli');
-  const todoHidden = localStorage.getItem('kyAdminTodoGizli') === '1';
-  const payHidden  = localStorage.getItem('kyAdminPayGizli') === '1';
+  KYDepo.removeItem('kyAdminSagPanelGizli');
+  const todoHidden = KYDepo.getItem('kyAdminTodoGizli') === '1';
+  const payHidden  = KYDepo.getItem('kyAdminPayGizli') === '1';
 
   document.body.classList.toggle('ky-todo-hidden', todoHidden);
   document.body.classList.toggle('ky-pay-hidden', payHidden);
@@ -3759,12 +3760,12 @@ function kyPanelsApply(){
 }
 function kyPanelToggle(panel){
   if(panel === 'todo'){
-    const yeni = localStorage.getItem('kyAdminTodoGizli') === '1' ? '0' : '1';
-    localStorage.setItem('kyAdminTodoGizli', yeni);
+    const yeni = KYDepo.getItem('kyAdminTodoGizli') === '1' ? '0' : '1';
+    KYDepo.setItem('kyAdminTodoGizli', yeni);
   }
   if(panel === 'pay'){
-    const yeni = localStorage.getItem('kyAdminPayGizli') === '1' ? '0' : '1';
-    localStorage.setItem('kyAdminPayGizli', yeni);
+    const yeni = KYDepo.getItem('kyAdminPayGizli') === '1' ? '0' : '1';
+    KYDepo.setItem('kyAdminPayGizli', yeni);
   }
   kyPanelsApply();
 }
@@ -3844,7 +3845,7 @@ async function adminBildirimSesiAc(){
     if(!adminAudioCtx) adminAudioCtx = new (window.AudioContext||window.webkitAudioContext)();
     if(adminAudioCtx.state==='suspended') await adminAudioCtx.resume();
     adminSesAktif = !adminSesAktif;
-    localStorage.setItem('adminBildirimSes', adminSesAktif?'1':'0');
+    KYDepo.setItem('adminBildirimSes', adminSesAktif?'1':'0');
     adminSesButonGuncelle();
     if(adminSesAktif){ adminBildirimSesCal('test'); bil('Sesli bildirim açıldı 🔔'); }
     else bil('Sesli bildirim kapatıldı');
@@ -3982,8 +3983,8 @@ let kyBildirimPanoKaldirilan=[];
 let kyBildirimPanoFiltre='tum';
 const KY_NOTE_ALERT_KEY='kyAdminNoteAlerts_v1';
 let kyNoteAlerts={};
-function kyNoteAlertsYukle(){try{kyNoteAlerts=JSON.parse(localStorage.getItem(KY_NOTE_ALERT_KEY)||'{}')||{};}catch(e){kyNoteAlerts={};}}
-function kyNoteAlertsKaydet(){try{localStorage.setItem(KY_NOTE_ALERT_KEY,JSON.stringify(kyNoteAlerts));}catch(e){}}
+function kyNoteAlertsYukle(){try{kyNoteAlerts=JSON.parse(KYDepo.getItem(KY_NOTE_ALERT_KEY)||'{}')||{};}catch(e){kyNoteAlerts={};}}
+function kyNoteAlertsKaydet(){try{KYDepo.setItem(KY_NOTE_ALERT_KEY,JSON.stringify(kyNoteAlerts));}catch(e){}}
 function kyNoteAlarmVar(id){return !!(id && kyNoteAlerts[String(id)]);}
 function kyNoteAlarmEkle(b){
   if(!b||!b.siparis_id) return;
@@ -4005,12 +4006,12 @@ const KY_BP_FILTERS=[
   {key:'diger',ad:'Diğer',ikon:'•'}
 ];
 function kyBildirimKey(b){return String((b&&b.id)?b.id:((b&&b.tarih)||'')+'|'+((b&&b.mesaj)||''));}
-function kyBildirimPanoKaydet(){try{localStorage.setItem(KY_BP_KEY,JSON.stringify(kyBildirimPano.slice(0,80)));localStorage.setItem(KY_BP_REMOVED_KEY,JSON.stringify(kyBildirimPanoKaldirilan.slice(0,300)));}catch(e){}}
+function kyBildirimPanoKaydet(){try{KYDepo.setItem(KY_BP_KEY,JSON.stringify(kyBildirimPano.slice(0,80)));KYDepo.setItem(KY_BP_REMOVED_KEY,JSON.stringify(kyBildirimPanoKaldirilan.slice(0,300)));}catch(e){}}
 function kyBildirimPanoBaslat(){
   kyNoteAlertsYukle();
-  try{kyBildirimPano=JSON.parse(localStorage.getItem(KY_BP_KEY)||'[]')||[];}catch(e){kyBildirimPano=[];}
-  try{kyBildirimPanoKaldirilan=JSON.parse(localStorage.getItem(KY_BP_REMOVED_KEY)||'[]')||[];}catch(e){kyBildirimPanoKaldirilan=[];}
-  try{kyBildirimPanoFiltre=localStorage.getItem('kyAdminBildirimPanoFiltre')||'tum';}catch(e){kyBildirimPanoFiltre='tum';}
+  try{kyBildirimPano=JSON.parse(KYDepo.getItem(KY_BP_KEY)||'[]')||[];}catch(e){kyBildirimPano=[];}
+  try{kyBildirimPanoKaldirilan=JSON.parse(KYDepo.getItem(KY_BP_REMOVED_KEY)||'[]')||[];}catch(e){kyBildirimPanoKaldirilan=[];}
+  try{kyBildirimPanoFiltre=KYDepo.getItem('kyAdminBildirimPanoFiltre')||'tum';}catch(e){kyBildirimPanoFiltre='tum';}
   if(!KY_BP_FILTERS.some(f=>f.key===kyBildirimPanoFiltre)) kyBildirimPanoFiltre='tum';
   kyBildirimPanoRender();
   kyBildirimPanoSunucudanYukle();
@@ -4042,7 +4043,7 @@ function kyBildirimTipGrup(b){
 }
 function kyBildirimPanoFiltrele(key){
   kyBildirimPanoFiltre=key||'tum';
-  try{localStorage.setItem('kyAdminBildirimPanoFiltre',kyBildirimPanoFiltre);}catch(e){}
+  try{KYDepo.setItem('kyAdminBildirimPanoFiltre',kyBildirimPanoFiltre);}catch(e){}
   kyBildirimPanoRender(false);
 }
 function kyBildirimPanoFiltreRender(){
@@ -4081,7 +4082,7 @@ function kyBildirimPanoToggle(force){
   const pano=document.getElementById('ky-bildirim-pano'); if(!pano) return;
   const ac = typeof force==='boolean' ? force : !pano.classList.contains('ak');
   pano.classList.toggle('ak',ac);
-  localStorage.setItem('kyAdminBildirimPanoAcik',ac?'1':'0');
+  KYDepo.setItem('kyAdminBildirimPanoAcik',ac?'1':'0');
 }
 function kyBildirimPanoKaldir(key){
   kyBildirimPano=kyBildirimPano.filter(b=>kyBildirimKey(b)!==key);
@@ -4092,7 +4093,7 @@ function kyBildirimPanoAc(key){
   const b=kyBildirimPano.find(x=>kyBildirimKey(x)===key);
   if(b&&b.siparis_id) siparisBildirimAc(b);
 }
-document.addEventListener('DOMContentLoaded',()=>{if(localStorage.getItem('kyAdminBildirimPanoAcik')==='1') kyBildirimPanoToggle(true);});
+document.addEventListener('DOMContentLoaded',()=>{if(KYDepo.getItem('kyAdminBildirimPanoAcik')==='1') kyBildirimPanoToggle(true);});
 
 function adminBildirimPopup(bildirim, tip){
   const pop=document.getElementById('admin-alert-pop');
@@ -4137,7 +4138,7 @@ async function bildirimKontrol(){
       }
       adminBildirimBooted=true;
       sonBildirimTarih=d[0].tarih;
-      localStorage.setItem('adminSonBildirimTarih', sonBildirimTarih);
+      KYDepo.setItem('adminSonBildirimTarih', sonBildirimTarih);
       if(aktifSekme==='siparisler') yukle();
     }else{
       adminBildirimBooted=true;
@@ -5834,8 +5835,8 @@ window.addEventListener('load',async()=>{await kulYukle();await init();});
   function apply(){
     const els = q();
     if(!els) return;
-    const todoW = clamp(localStorage.getItem(TODO_KEY) || 315);
-    const payW = clamp(localStorage.getItem(PAY_KEY) || 315);
+    const todoW = clamp(KYDepo.getItem(TODO_KEY) || 315);
+    const payW = clamp(KYDepo.getItem(PAY_KEY) || 315);
 
     els.main.style.setProperty('--ky-todo-w', todoW + 'px');
     els.main.style.setProperty('--ky-payment-w', payW + 'px');
@@ -5914,12 +5915,12 @@ window.addEventListener('load',async()=>{await kulYukle();await init();});
 
       if(mode === 'todo'){
         const newTodo = clamp(payR.left - e.clientX - GAP);
-        localStorage.setItem(TODO_KEY, String(newTodo));
+        KYDepo.setItem(TODO_KEY, String(newTodo));
       }
 
       if(mode === 'pay'){
         const newPay = clamp(mainR.right - e.clientX);
-        localStorage.setItem(PAY_KEY, String(newPay));
+        KYDepo.setItem(PAY_KEY, String(newPay));
       }
 
       apply();
@@ -7315,7 +7316,7 @@ document.addEventListener("DOMContentLoaded", function(){
 
   function kyhGetSoundSettings(){
     try {
-      const saved = JSON.parse(localStorage.getItem("kyh_ses_ayar") || "null");
+      const saved = JSON.parse(KYDepo.getItem("kyh_ses_ayar") || "null");
       return Object.assign({}, KYH_SOUND_DEFAULTS, saved || {});
     } catch(e) {
       return Object.assign({}, KYH_SOUND_DEFAULTS);
@@ -7323,7 +7324,7 @@ document.addEventListener("DOMContentLoaded", function(){
   }
 
   function kyhSaveSoundSettings(data){
-    localStorage.setItem("kyh_ses_ayar", JSON.stringify(Object.assign({}, KYH_SOUND_DEFAULTS, data || {})));
+    KYDepo.setItem("kyh_ses_ayar", JSON.stringify(Object.assign({}, KYH_SOUND_DEFAULTS, data || {})));
   }
 
   function kyhBeep(type){
@@ -7375,7 +7376,7 @@ document.addEventListener("DOMContentLoaded", function(){
 
   (function kyhSoundOldPathFix(){
     try{
-      const raw = localStorage.getItem("kyh_ses_ayar");
+      const raw = KYDepo.getItem("kyh_ses_ayar");
       if(!raw) return;
       const saved = JSON.parse(raw);
       if(saved && (saved.normal === "/assets/sounds/normal.mp3" || saved.note === "/assets/sounds/note.mp3")){
@@ -7523,7 +7524,7 @@ document.addEventListener("DOMContentLoaded", function(){
     const foot = document.getElementById('kyhMotivasyonFoot');
     if(body) body.style.display = hidden ? 'flex' : 'none';
     if(foot) foot.style.display = hidden ? 'flex' : 'none';
-    localStorage.setItem('kyh_motivasyon_panel_kapali', hidden ? '0' : '1');
+    KYDepo.setItem('kyh_motivasyon_panel_kapali', hidden ? '0' : '1');
   }
 
   function kyhMotCreate(){
@@ -7554,7 +7555,7 @@ document.addEventListener("DOMContentLoaded", function(){
     document.body.appendChild(p);
     document.getElementById('kyhMotivasyonToggle').onclick = kyhMotToggle;
     document.getElementById('kyhMotivasyonYenile').onclick = kyhMotFetchSounds;
-    if(localStorage.getItem('kyh_motivasyon_panel_kapali') === '1'){
+    if(KYDepo.getItem('kyh_motivasyon_panel_kapali') === '1'){
       p.setAttribute('data-kapali','1');
       document.getElementById('kyhMotivasyonBody').style.display='none';
       document.getElementById('kyhMotivasyonFoot').style.display='none';

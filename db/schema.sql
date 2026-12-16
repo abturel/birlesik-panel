@@ -1021,3 +1021,19 @@ CREATE TABLE `sosyal_gonderi` (
   UNIQUE KEY `uk_sosyal_gonderi` (`paket_id`,`platform`),
   KEY `ix_sosyal_gonderi_sira` (`durum`,`zaman`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE `kullanici_depo` (
+  `kullanici_id` int NOT NULL,
+  `anahtar` varchar(120) NOT NULL,
+  `deger` longtext NOT NULL,
+  `guncelleme` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`kullanici_id`,`anahtar`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+CREATE TABLE `ortak_depo` (
+  `anahtar` varchar(120) NOT NULL,
+  `deger` longtext NOT NULL,
+  `guncelleyen` varchar(60) DEFAULT NULL,
+  `guncelleme` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`anahtar`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;

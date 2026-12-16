@@ -1115,13 +1115,13 @@ let state = {
 // =============== STORAGE ===============
 function kaydet() {
   try {
-    localStorage.setItem(LS_KEY, JSON.stringify(state));
+    KYDepo.setItem(LS_KEY, JSON.stringify(state));
   } catch(e) {
     toast('Kayıt hatası (kotayı aştın olabilir): '+e.message, 'error');
   }
 }
 function yukle() {
-  const raw = localStorage.getItem(LS_KEY);
+  const raw = KYDepo.getItem(LS_KEY);
   if (raw) {
     try {
       const loaded = JSON.parse(raw);
@@ -1883,7 +1883,7 @@ function dataImport(ev) {
 function dataReset() {
   if (!confirm('TÜM veriler silinecek. Emin misin?')) return;
   if (!confirm('Son onay: tüm ürünler, maliyetler, ayarlar silinir. Devam?')) return;
-  localStorage.removeItem(LS_KEY);
+  KYDepo.removeItem(LS_KEY);
   location.reload();
 }
 function renderDataStats() {

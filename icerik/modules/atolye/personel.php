@@ -2,6 +2,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
+<?php require_once __DIR__ . '/../../app/depo.php'; echo ky_depo_boot('atolye'); ?>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>Personel Paneli — Atölye</title>
@@ -1050,7 +1051,7 @@ function malzemePanelHazirla(){
   const panel=document.getElementById('malzeme-panel-personel');
   if(!panel) return;
 
-  const kayit=localStorage.getItem('personelMalzemePanel');
+  const kayit=KYDepo.getItem('personelMalzemePanel');
   if(kayit==='kapali'){
     panel.classList.add('kapali');
   }else if(kayit==='acik'){
@@ -1065,7 +1066,7 @@ function toggleMalzemePanel(){
   if(!panel) return;
 
   panel.classList.toggle('kapali');
-  localStorage.setItem('personelMalzemePanel', panel.classList.contains('kapali') ? 'kapali' : 'acik');
+  KYDepo.setItem('personelMalzemePanel', panel.classList.contains('kapali') ? 'kapali' : 'acik');
 }
 
 function malzemeSayisiYaz(n){
@@ -1114,15 +1115,15 @@ async function malzemeNotSilPersonel(id){
 function emanetPanelHazirla(){
   const panel=document.getElementById('emanet-panel-personel');
   if(!panel) return;
-  const kayit=localStorage.getItem('personelEmanetPanel');
-  if(kayit === 'kapali') { localStorage.setItem('personelEmanetPanel','acik'); }
+  const kayit=KYDepo.getItem('personelEmanetPanel');
+  if(kayit === 'kapali') { KYDepo.setItem('personelEmanetPanel','acik'); }
   panel.classList.remove('kapali');
 }
 function toggleEmanetPanel(){
   const panel=document.getElementById('emanet-panel-personel');
   if(!panel) return;
   panel.classList.toggle('kapali');
-  localStorage.setItem('personelEmanetPanel', panel.classList.contains('kapali') ? 'kapali' : 'acik');
+  KYDepo.setItem('personelEmanetPanel', panel.classList.contains('kapali') ? 'kapali' : 'acik');
 }
 function emanetSayisiYaz(n){
   const c=document.getElementById('emanet-count-personel');

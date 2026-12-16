@@ -249,7 +249,7 @@ const ID_COLS=["Ürün Grup ID","Varyant ID","Slug","Oluşturulma Tarihi"]; cons
 const DEFAULT_NOTES=`- Çiçekler yapaydır, canlı/taze çiçek gibi anlatma.\n- Ürünler siparişe özel hazırlanır.\n- İsim ve tarih kişiselleştirmesi yapılabilir.\n- Kargo öncesi görsel WhatsApp üzerinden paylaşılıp müşteri onayı alınır.\n- Abartılı vaat, emoji, fiyat/kampanya ve teslim süresi yazma.`;
 const DEFAULT_BLOCK=`<h3>KY Home Güvencesi</h3>\n<ul>\n<li>Ürünlerimiz siparişe özel olarak hazırlanır.</li>\n<li>Kişiye özel isim ve tarih çalışması yapılabilir.</li>\n<li>Kargo öncesi ürün görseli WhatsApp üzerinden paylaşılır ve onayınızla gönderilir.</li>\n</ul>`;
 let wb=null, headers=[], templateRows=[], newRows=[], current=null, counters={sku:{},barcode:8685000000000};
-let settings=JSON.parse(localStorage.getItem('ky_newprod_settings')||'null')||{fields:{title:1,desc:1,meta:1,tags:1,sku:1,barcode:1,images:1},notes:DEFAULT_NOTES,block:DEFAULT_BLOCK,reference:''};
+let settings=JSON.parse(KYDepo.getItem('ky_newprod_settings')||'null')||{fields:{title:1,desc:1,meta:1,tags:1,sku:1,barcode:1,images:1},notes:DEFAULT_NOTES,block:DEFAULT_BLOCK,reference:''};
 if(settings.reference===undefined)settings.reference='';
 const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function stripHtmlBlock(v){let t=String(v||'').trim(); if(!t)return ''; t=t.replace(/<\/?(h[1-6]|p|ul|ol)[^>]*>/gi,'\n').replace(/<li[^>]*>/gi,'\n- ').replace(/<\/li>/gi,'').replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,''); const e=document.createElement('textarea'); e.innerHTML=t; return e.value.replace(/\n{3,}/g,'\n\n').trim();}
@@ -270,8 +270,8 @@ const DEFAULT_PRODUCT_TEMPLATES=[
 ];
 let productTemplates=loadProductTemplates();
 function normalizeProductTemplate(x){return {name:String(x?.name||'İsimsiz Şablon'),aiRules:String(x?.aiRules||x?.data||''),fixedBlock:String(x?.fixedBlock||''),catHint:String(x?.catHint||''),defaultDesi:String(x?.defaultDesi||x?.desi||'')};}
-function loadProductTemplates(){try{const raw=localStorage.getItem('ky_product_templates_v3')||localStorage.getItem('ky_product_templates_v2'); if(raw){const arr=JSON.parse(raw); if(Array.isArray(arr)&&arr.length)return arr.map(normalizeProductTemplate);}}catch(e){} return DEFAULT_PRODUCT_TEMPLATES.map(normalizeProductTemplate);}
-function saveProductTemplates(){productTemplates=productTemplates.map(normalizeProductTemplate); localStorage.setItem('ky_product_templates_v3',JSON.stringify(productTemplates)); fillProductTemplates(); fillPTModal();}
+function loadProductTemplates(){try{const raw=KYDepo.getItem('ky_product_templates_v3')||KYDepo.getItem('ky_product_templates_v2'); if(raw){const arr=JSON.parse(raw); if(Array.isArray(arr)&&arr.length)return arr.map(normalizeProductTemplate);}}catch(e){} return DEFAULT_PRODUCT_TEMPLATES.map(normalizeProductTemplate);}
+function saveProductTemplates(){productTemplates=productTemplates.map(normalizeProductTemplate); KYDepo.setItem('ky_product_templates_v3',JSON.stringify(productTemplates)); fillProductTemplates(); fillPTModal();}
 function fillProductTemplates(){const sel=$('prodTemplateSelect'); if(!sel)return; const old=sel.value; sel.innerHTML=productTemplates.map((t,i)=>`<option value="${i}">${esc(t.name)}</option>`).join(''); if(old!=='' && productTemplates[+old]) sel.value=old; updateProductTemplateInfo(); applyTemplateDefaults(false);}
 function activeProductTemplate(){const sel=$('prodTemplateSelect'); const i=sel?+sel.value:0; return normalizeProductTemplate(productTemplates[i]||productTemplates[0]||{});}
 function updateProductTemplateInfo(){const t=activeProductTemplate(); const info=$('prodTemplateInfo'); if(info){info.textContent=`Desi: ${t.defaultDesi||'tanımsız'}\nKategori kelimeleri: ${t.catHint||'tanımsız'}\n\nAI kuralları:\n${t.aiRules||'Yok'}\n\nSabit metin:\n${t.fixedBlock ? t.fixedBlock : 'Yok'}`;} const dv=$('desiView'); if(dv) dv.value=t.defaultDesi||'';}
@@ -290,11 +290,11 @@ function slugify(s){return String(s).toLocaleLowerCase('tr').replace(/[ğ]/g,'g'
 function appendBlocks(html){const pt=activeProductTemplate(); let out=String(html||'').trim(); if(pt.fixedBlock) out += "\n\n"+plainBlockToHtml(pt.fixedBlock); if(settings.block && !out.includes('KY Home Güvencesi')) out += "\n\n"+settings.block.trim(); return out;}
 function localMeta(title){return {mt:title.slice(0,60), md:`${title} KY Home’da kişiye özel hazırlanır. Kargo öncesi görsel onayıyla güvenle sipariş verebilirsiniz.`.slice(0,160)}}
 function tagsFrom(title,cats){let words=(title+' '+cats.join(' ')).toLocaleLowerCase('tr').split(/[^a-zA-ZğüşöçıİĞÜŞÖÇ0-9]+/).filter(w=>w.length>2); return [...new Set(['söz','nişan','kişiye özel',...cats.slice(0,3),...words.slice(0,8)])].map(t=>t.trim().slice(0,100)).filter(Boolean).join(';')}
-function aiProvider(){return localStorage.getItem('ky_ai_provider')||'anthropic';}
-function aiKeyFor(p){return localStorage.getItem(p==='openai'?'ky_openai_key':'ky_anthropic_key')||'';}
-function testModeOn(){return localStorage.getItem('ky_test_mode')==='1';}
+function aiProvider(){return KYDepo.getItem('ky_ai_provider')||'anthropic';}
+function aiKeyFor(p){return KYDepo.getItem(p==='openai'?'ky_openai_key':'ky_anthropic_key')||'';}
+function testModeOn(){return KYDepo.getItem('ky_test_mode')==='1';}
 function updateTestModeUI(){const on=testModeOn(); ['testModeBtn','testModeBtnWiz'].forEach(id=>{const btn=$(id); if(btn){btn.textContent='Test Modu: '+(on?'Açık':'Kapalı'); btn.classList.toggle('testOn',on);}}); const banner=$('testModeBanner'); if(banner)banner.classList.toggle('hidden',!on);}
-function setTestMode(v){localStorage.setItem('ky_test_mode',v?'1':'0'); updateTestModeUI();}
+function setTestMode(v){KYDepo.setItem('ky_test_mode',v?'1':'0'); updateTestModeUI();}
 $('testModeBtn') && ($('testModeBtn').onclick=()=>setTestMode(!testModeOn()));
 $('testModeBtnWiz') && ($('testModeBtnWiz').onclick=()=>setTestMode(!testModeOn()));
 updateTestModeUI();
@@ -370,7 +370,7 @@ $("downloadXlsx").onclick=()=>{if(!newRows.length)return alert('Önce yeni ürü
 $("downloadCsv").onclick=()=>{if(!newRows.length)return alert('Önce yeni ürün ekle.'); const ws=XLSX.utils.aoa_to_sheet(exportRows()); dl('ikas_yeni_urunler.csv',new Blob([XLSX.utils.sheet_to_csv(ws)],{type:'text/csv;charset=utf-8'}))};
 function refInfoText(){const n=(settings.reference||'').length; return n?`Yüklendi: ${n.toLocaleString('tr')} karakter.`:'Henüz referans yüklenmedi.';}
 function openSettings(){const labels={title:'Başlığı AI düzeltsin',desc:'Açıklamayı AI/sistem yazsın',meta:'Meta başlık/açıklama yazılsın',tags:'Etiketler oluşturulsun',sku:'SKU/ürün kodu sıralı gelsin',barcode:'Barkod/GTIN sıralı gelsin',images:'Resim URL alanı kullanılsın'}; $("fieldSwitches").innerHTML=Object.keys(labels).map(k=>`<label class="switch"><input type="checkbox" data-k="${k}" ${settings.fields[k]?'checked':''}>${labels[k]}</label>`).join(''); $("notes").value=settings.notes; $("stdBlock").value=settings.block; $("refText").value=settings.reference||''; $("refInfo").textContent=refInfoText(); $("settings").classList.add('show')}
-$("settingsBtn").onclick=openSettings; $("settings").onclick=e=>{if(e.target.id==='settings')$("settings").classList.remove('show')}; $("saveSettings").onclick=()=>{settings.notes=$("notes").value; settings.block=$("stdBlock").value; settings.reference=$("refText").value.trim().slice(0,8000); $("fieldSwitches").querySelectorAll('input').forEach(x=>settings.fields[x.dataset.k]=x.checked?1:0); localStorage.setItem('ky_newprod_settings',JSON.stringify(settings)); $("settings").classList.remove('show')}; $("resetSettings").onclick=()=>{settings={fields:{title:1,desc:1,meta:1,tags:1,sku:1,barcode:1,images:1},notes:DEFAULT_NOTES,block:DEFAULT_BLOCK,reference:settings.reference}; openSettings()};
+$("settingsBtn").onclick=openSettings; $("settings").onclick=e=>{if(e.target.id==='settings')$("settings").classList.remove('show')}; $("saveSettings").onclick=()=>{settings.notes=$("notes").value; settings.block=$("stdBlock").value; settings.reference=$("refText").value.trim().slice(0,8000); $("fieldSwitches").querySelectorAll('input').forEach(x=>settings.fields[x.dataset.k]=x.checked?1:0); KYDepo.setItem('ky_newprod_settings',JSON.stringify(settings)); $("settings").classList.remove('show')}; $("resetSettings").onclick=()=>{settings={fields:{title:1,desc:1,meta:1,tags:1,sku:1,barcode:1,images:1},notes:DEFAULT_NOTES,block:DEFAULT_BLOCK,reference:settings.reference}; openSettings()};
 $('refPick') && ($('refPick').onclick=()=>$('refFile').click());
 $('refFile') && ($('refFile').onchange=e=>{const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=ev=>{$('refText').value=String(ev.target.result||'').slice(0,8000); $('refInfo').textContent=`Dosyadan yüklendi: ${$('refText').value.length.toLocaleString('tr')} karakter.`+($('refText').value.length>=8000?' (8000 karakterde kesildi)':'');}; r.onerror=()=>alert('Dosya okunamadı.'); r.readAsText(f,'utf-8'); e.target.value='';});
 $('refClear') && ($('refClear').onclick=()=>{$('refText').value=''; $('refInfo').textContent='Referans temizlendi (henüz kaydedilmedi).';});
@@ -487,6 +487,6 @@ $("aiBtn").onclick=openAiModal;
 $('aiProvider') && ($('aiProvider').onchange=()=>{$('aiKeyInput').value=aiKeyFor($('aiProvider').value); $('aiKeyHint').textContent=aiKeyHintText($('aiProvider').value);});
 $('aiClose') && ($('aiClose').onclick=()=>$('aiModal').classList.remove('show'));
 $('aiModal') && ($('aiModal').onclick=e=>{if(e.target.id==='aiModal')$('aiModal').classList.remove('show');});
-$('aiSave') && ($('aiSave').onclick=()=>{const p=$('aiProvider').value; const v=$('aiKeyInput').value.trim(); localStorage.setItem('ky_ai_provider',p); if(v)localStorage.setItem(p==='openai'?'ky_openai_key':'ky_anthropic_key',v); else localStorage.removeItem(p==='openai'?'ky_openai_key':'ky_anthropic_key'); $('aiModal').classList.remove('show'); alert(v?'AI ayarları kaydedildi.':'AI anahtarı silindi. Bu sağlayıcı ile ürün oluşturamazsın.');});
+$('aiSave') && ($('aiSave').onclick=()=>{const p=$('aiProvider').value; const v=$('aiKeyInput').value.trim(); KYDepo.setItem('ky_ai_provider',p); if(v)KYDepo.setItem(p==='openai'?'ky_openai_key':'ky_anthropic_key',v); else KYDepo.removeItem(p==='openai'?'ky_openai_key':'ky_anthropic_key'); $('aiModal').classList.remove('show'); alert(v?'AI ayarları kaydedildi.':'AI anahtarı silindi. Bu sağlayıcı ile ürün oluşturamazsın.');});
 renderList();
 </script></body></html>

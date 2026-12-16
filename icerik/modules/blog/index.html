@@ -159,10 +159,10 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 
 /* ====== Anahtar & ayar getters ====== */
 function getKey(){ return getOA(); }
-function getOA(){ try{return localStorage.getItem(OA_KEY_STORE)||"";}catch(e){return "";} }
-function getRules(){ try{const v=localStorage.getItem(RULES_STORE); return v!==null?v:DEFAULT_RULES;}catch(e){return DEFAULT_RULES;} }
-function getLinks(){ try{const v=localStorage.getItem(LINKS_STORE); return v!==null?v:DEFAULT_LINKS;}catch(e){return DEFAULT_LINKS;} }
-function getImgStyle(){ try{const v=localStorage.getItem(IMGSTYLE_STORE); return v!==null?v:DEFAULT_IMGSTYLE;}catch(e){return DEFAULT_IMGSTYLE;} }
+function getOA(){ try{return KYDepo.getItem(OA_KEY_STORE)||"";}catch(e){return "";} }
+function getRules(){ try{const v=KYDepo.getItem(RULES_STORE); return v!==null?v:DEFAULT_RULES;}catch(e){return DEFAULT_RULES;} }
+function getLinks(){ try{const v=KYDepo.getItem(LINKS_STORE); return v!==null?v:DEFAULT_LINKS;}catch(e){return DEFAULT_LINKS;} }
+function getImgStyle(){ try{const v=KYDepo.getItem(IMGSTYLE_STORE); return v!==null?v:DEFAULT_IMGSTYLE;}catch(e){return DEFAULT_IMGSTYLE;} }
 function imgOn(){ return (IMG_PROXY&&IMG_PROXY.trim()!=="") || getOA(); }
 
 function setKeyChip(){ $("keyChip").textContent = getKey()? "🟢 OpenAI hazır"+(imgOn()?" · görsel hazır":"") : "🟡 OpenAI anahtarı gir"; }
@@ -170,13 +170,13 @@ function setKeyChip(){ $("keyChip").textContent = getKey()? "🟢 OpenAI hazır"
 /* ====== Modallar ====== */
 $("aiSettingsBtn").onclick=()=>{ $("oaKey").value=getOA(); $("aiModal").classList.add("show"); };
 $("aiCancel").onclick=()=>$("aiModal").classList.remove("show");
-$("aiSave").onclick=()=>{ try{ const o=$("oaKey").value.trim(); o?localStorage.setItem(OA_KEY_STORE,o):localStorage.removeItem(OA_KEY_STORE);}catch(e){} $("aiModal").classList.remove("show"); setKeyChip(); };
-$("aiClear").onclick=()=>{ try{localStorage.removeItem(OA_KEY_STORE);}catch(e){} $("oaKey").value=""; setKeyChip(); };
+$("aiSave").onclick=()=>{ try{ const o=$("oaKey").value.trim(); o?KYDepo.setItem(OA_KEY_STORE,o):KYDepo.removeItem(OA_KEY_STORE);}catch(e){} $("aiModal").classList.remove("show"); setKeyChip(); };
+$("aiClear").onclick=()=>{ try{KYDepo.removeItem(OA_KEY_STORE);}catch(e){} $("oaKey").value=""; setKeyChip(); };
 $("aiModal").addEventListener("click",e=>{ if(e.target.id==="aiModal") $("aiModal").classList.remove("show"); });
 
 $("blogSettingsBtn").onclick=()=>{ $("rulesArea").value=getRules(); $("linksArea").value=getLinks(); $("imgStyleArea").value=getImgStyle(); $("blogModal").classList.add("show"); };
 $("blogCancel").onclick=()=>$("blogModal").classList.remove("show");
-$("blogSave").onclick=()=>{ try{ localStorage.setItem(RULES_STORE,$("rulesArea").value); localStorage.setItem(LINKS_STORE,$("linksArea").value); localStorage.setItem(IMGSTYLE_STORE,$("imgStyleArea").value);}catch(e){} $("blogModal").classList.remove("show"); };
+$("blogSave").onclick=()=>{ try{ KYDepo.setItem(RULES_STORE,$("rulesArea").value); KYDepo.setItem(LINKS_STORE,$("linksArea").value); KYDepo.setItem(IMGSTYLE_STORE,$("imgStyleArea").value);}catch(e){} $("blogModal").classList.remove("show"); };
 $("blogReset").onclick=()=>{ if(!confirm("Blog ayarları varsayılana dönsün mü?"))return; $("rulesArea").value=DEFAULT_RULES; $("linksArea").value=DEFAULT_LINKS; $("imgStyleArea").value=DEFAULT_IMGSTYLE; };
 $("blogModal").addEventListener("click",e=>{ if(e.target.id==="blogModal") $("blogModal").classList.remove("show"); });
 

@@ -197,15 +197,15 @@ const VARIANT_DIRS=[
 ];
 
 const $=id=>document.getElementById(id);
-function getOA(){try{return localStorage.getItem(OA_KEY_STORE)||"";}catch(e){return "";}}
-function getDNA(){try{const v=localStorage.getItem(DNA_STORE);return v!==null?v:DEFAULT_DNA;}catch(e){return DEFAULT_DNA;}}
+function getOA(){try{return KYDepo.getItem(OA_KEY_STORE)||"";}catch(e){return "";}}
+function getDNA(){try{const v=KYDepo.getItem(DNA_STORE);return v!==null?v:DEFAULT_DNA;}catch(e){return DEFAULT_DNA;}}
 function setKeyChip(){$("keyChip").textContent=getOA()?"🟢 OpenAI hazır":"🟡 OpenAI anahtarı gir";}
 
 /* ---- tahmini harcama sayacı ---- */
 const SPEND_STORE="kyhome_meta_spend", PRICE_STORE="kyhome_meta_prices";
 const DEFAULT_PRICES={tin:0.15,tout:0.60,img:0.17}; // $/1M metin girdi, $/1M metin çıktı, $/görsel (TAHMİNİ)
-function loadJSON(k,def){try{const v=localStorage.getItem(k);return v?JSON.parse(v):def;}catch(e){return def;}}
-function saveJSON(k,o){try{localStorage.setItem(k,JSON.stringify(o));}catch(e){}}
+function loadJSON(k,def){try{const v=KYDepo.getItem(k);return v?JSON.parse(v):def;}catch(e){return def;}}
+function saveJSON(k,o){try{KYDepo.setItem(k,JSON.stringify(o));}catch(e){}}
 let spend=loadJSON(SPEND_STORE,{textIn:0,textOut:0,images:0});
 function prices(){return Object.assign({},DEFAULT_PRICES,loadJSON(PRICE_STORE,{}));}
 function costNow(){const p=prices();return spend.textIn/1e6*p.tin+spend.textOut/1e6*p.tout+spend.images*p.img;}
@@ -228,12 +228,12 @@ function bindCost(){
 
 $("aiSettingsBtn").onclick=()=>{$("oaKey").value=getOA();$("aiModal").classList.add("show");};
 $("aiCancel").onclick=()=>$("aiModal").classList.remove("show");
-$("aiSave").onclick=()=>{try{const o=$("oaKey").value.trim();o?localStorage.setItem(OA_KEY_STORE,o):localStorage.removeItem(OA_KEY_STORE);}catch(e){}$("aiModal").classList.remove("show");setKeyChip();};
-$("aiClear").onclick=()=>{try{localStorage.removeItem(OA_KEY_STORE);}catch(e){}$("oaKey").value="";setKeyChip();};
+$("aiSave").onclick=()=>{try{const o=$("oaKey").value.trim();o?KYDepo.setItem(OA_KEY_STORE,o):KYDepo.removeItem(OA_KEY_STORE);}catch(e){}$("aiModal").classList.remove("show");setKeyChip();};
+$("aiClear").onclick=()=>{try{KYDepo.removeItem(OA_KEY_STORE);}catch(e){}$("oaKey").value="";setKeyChip();};
 $("aiModal").addEventListener("click",e=>{if(e.target.id==="aiModal")$("aiModal").classList.remove("show");});
 $("dnaBtn").onclick=()=>{$("dnaArea").value=getDNA();$("dnaModal").classList.add("show");};
 $("dnaCancel").onclick=()=>$("dnaModal").classList.remove("show");
-$("dnaSave").onclick=()=>{try{localStorage.setItem(DNA_STORE,$("dnaArea").value);}catch(e){}$("dnaModal").classList.remove("show");};
+$("dnaSave").onclick=()=>{try{KYDepo.setItem(DNA_STORE,$("dnaArea").value);}catch(e){}$("dnaModal").classList.remove("show");};
 $("dnaReset").onclick=()=>{$("dnaArea").value=DEFAULT_DNA;};
 $("dnaModal").addEventListener("click",e=>{if(e.target.id==="dnaModal")$("dnaModal").classList.remove("show");});
 

@@ -38,4 +38,6 @@ define('IKAS_CLIENT_SECRET', '');
 // Sosyal medya tasarimlari (HTML sablon -> resim) icin Chromium/Chrome. Yoksa basit cerceveli gorseller uretilir.
 // define('CHROMIUM_YOLU', '/home/KULLANICI/opt/chrome-linux64/chrome');
 
-?>
+// Tarayicida (localStorage) kalan eski kopyalar sunucuya tasindiktan sonra silinsin mi? Eski paneller ayni alan adinda
+// calistigi surece KAPALI kalmali (onlarin verisi bozulmasin); kesin geciste true.
+// define('DEPO_YEREL_SIL', true);

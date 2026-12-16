@@ -7,7 +7,7 @@ require __DIR__ . '/app/ui.php';
 
 $hedefler = ky_hedefler();
 $m = (string)($_GET['m'] ?? '');
-if (!isset($hedefler[$m]) || !is_file(__DIR__ . '/' . $hedefler[$m][1])) {
+if (!isset($hedefler[$m]) || !is_file(__DIR__ . '/' . strtok($hedefler[$m][1], '?'))) {
   http_response_code(404);
   header('Content-Type: text/plain; charset=utf-8');
   echo 'Modül bulunamadı.';
@@ -38,7 +38,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 $menuId = [
   'siparisler' => 'siparisler', 'personel' => 'personel', 'kargo' => 'kargo',
   'malzeme' => 'personel', 'emanet' => 'personel', 'duyurular' => 'personel', 'ses' => 'personel', 'atolye-odemeler' => 'odeme',
-  'etiket' => 'etiket', 'folyo-kesim' => 'etiket', 'etiket-studyo' => 'etiket', 'uretim-otomasyonu' => 'etiket',
+  'etiket' => 'etiket', 'folyo-kesim' => 'etiket', 'folyo-tepsi' => 'etiket', 'etiket-studyo' => 'etiket', 'uretim-otomasyonu' => 'etiket',
   'odeme-takvimi' => 'odeme',
   'ikas' => 'urun', 'trendyol' => 'urun', 'trendyol-duzenleyici' => 'urun', 'pinterest' => 'urun', 'blog' => 'urun',
   'urun-asistani' => 'urun', 'meta' => 'urun', 'pazaryeri' => 'urun',
@@ -56,7 +56,7 @@ $kanca = ['ara' => $ara, 'yeni' => !empty($_GET['yeni']) && $m === 'siparisler',
 $kancaJson = json_encode($kanca, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
 $src = ky_app_url($hedefler[$m][1]);
 // Siparisler listesinden secili siparislerin folyosu: ?m=folyo-kesim&sip=1,2,3 (yalniz rakam ve virgul)
-if ($m === 'folyo-kesim' && preg_match('/^\d{1,9}(,\d{1,9}){0,199}$/', (string)($_GET['sip'] ?? ''))) $src .= (str_contains($src, '?') ? '&' : '?') . 'sip=' . $_GET['sip'];
+if (($m === 'folyo-kesim' || $m === 'folyo-tepsi') && preg_match('/^\d{1,9}(,\d{1,9}){0,199}$/', (string)($_GET['sip'] ?? ''))) $src .= (str_contains($src, '?') ? '&' : '?') . 'sip=' . $_GET['sip'];
 
 $altAktif = $m === 'siparisler' ? (['arsiv' => 'gonderilenler', 'rapor' => 'rapor', 'gecmis' => 'gecmis'][$sekme] ?? 'siparisler') : $m;
 ky_ui_baslat($hedefler[$m][0], $menuId, ['cerceve' => true, 'alt_aktif' => $altAktif]);

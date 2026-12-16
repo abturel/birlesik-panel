@@ -25,7 +25,9 @@ function setFont(id,f){fonts.set(String(id),f);}
 function replace(text,v){return text.replace(/\{isimler\}/g,v.names||[v.name1,v.name2].filter(Boolean).join(' & ')).replace(/\{isim1\}/g,v.name1||'').replace(/\{isim2\}/g,v.name2||'').replace(/\{tarih\}/g,v.date||'');}
 function textPath(f,text,size,weld){
  for(const ch of text){if(!/\s/.test(ch)&&f.charToGlyphIndex(ch)===0)throw new Error('Seçilen font bu karakteri içermiyor: '+ch);}
- const list=[];f.forEachGlyph(text,0,0,size,{kerning:true},(glyph,x,y,s)=>{const d=glyph.getPath(x,y,s).toPathData(6);if(d)list.push(path(d));});
+ // Cok satirli yazi (tepsi yazilari, ikas TEXT_AREA): her satir ortalanir, satir araligi 1.25 x boyut.
+ const lines=String(text).split(/\r?\n/).map(t=>t.trim()).filter(Boolean);
+ const list=[];lines.forEach((ln,i)=>{const x0=lines.length>1?-f.getAdvanceWidth(ln,size,{kerning:true})/2:0;f.forEachGlyph(ln,x0,i*size*1.25,size,{kerning:true},(glyph,x,y,s)=>{const d=glyph.getPath(x,y,s).toPathData(6);if(d)list.push(path(d));});});
  if(!list.length)return null;
  let p;if(weld)p=union(list);else{p=new scope.Group(list);}
  return p;

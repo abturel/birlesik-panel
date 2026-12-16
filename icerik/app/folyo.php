@@ -64,7 +64,7 @@ function folyo_kalem_senkron(PDO $pdo, int $kalemId): array {
   if ($k['job_id']) { $st = $pdo->prepare('SELECT * FROM folyo_jobs WHERE id = ?'); $st->execute([(int)$k['job_id']]); $job = $st->fetch() ?: null; }
   if ($job && $job['status'] === 'cut') { $yaz('kesildi', (int)$job['id']); return ['ok' => true, 'durum' => 'kesildi', 'uyari' => 'Bu folyo zaten kesildi; değişiklik işe yansımadı. Gerekirse folyo modülünde işi listeye geri alın.']; }
   $tm = null;
-  if ($sablonId) { $st = $pdo->prepare('SELECT title, data FROM folyo_templates WHERE id = ?'); $st->execute([$sablonId]); $tm = $st->fetch() ?: null; }
+  if ($sablonId) { $st = $pdo->prepare('SELECT title, data, studyo FROM folyo_templates WHERE id = ?'); $st->execute([$sablonId]); $tm = $st->fetch() ?: null; }
   if (!$tm) { // sablon yok: is acilamaz
     if ($job) { $pdo->prepare("DELETE FROM folyo_jobs WHERE id = ? AND status = 'pending'")->execute([(int)$job['id']]); }
     $yaz('bekliyor', null);
@@ -79,10 +79,10 @@ function folyo_kalem_senkron(PDO $pdo, int $kalemId): array {
   $dj = json_encode($d, JSON_UNESCAPED_UNICODE);
   $adet = max(1, min(100, (int)$k['adet']));
   if ($job) {
-    $pdo->prepare("UPDATE folyo_jobs SET name1=?, name2=?, date_text=?, template_title=?, template_data=?, quantity=? WHERE id=? AND status='pending'")->execute([$n1, $n2, $tarih, $tm['title'], $dj, $adet, (int)$job['id']]);
+    $pdo->prepare("UPDATE folyo_jobs SET name1=?, name2=?, date_text=?, template_title=?, template_data=?, quantity=?, studyo=? WHERE id=? AND status='pending'")->execute([$n1, $n2, $tarih, $tm['title'], $dj, $adet, (string)$tm['studyo'], (int)$job['id']]);
     $yaz('kuyrukta', (int)$job['id']);
   } else {
-    $pdo->prepare('INSERT INTO folyo_jobs (name1, name2, date_text, template_title, template_data, quantity, siparis_id, siparis_folyo_id) VALUES (?,?,?,?,?,?,?,?)')->execute([$n1, $n2, $tarih, $tm['title'], $dj, $adet, (int)$k['siparis_id'], $kalemId]);
+    $pdo->prepare('INSERT INTO folyo_jobs (name1, name2, date_text, template_title, template_data, quantity, siparis_id, siparis_folyo_id, studyo) VALUES (?,?,?,?,?,?,?,?,?)')->execute([$n1, $n2, $tarih, $tm['title'], $dj, $adet, (int)$k['siparis_id'], $kalemId, (string)$tm['studyo']]);
     $yaz('kuyrukta', (int)$pdo->lastInsertId());
   }
   return ['ok' => true, 'durum' => 'kuyrukta', 'uyari' => ''];
@@ -200,18 +200,67 @@ function folyo_elle_isaret(PDO $pdo, int $sid, bool $basildi): int {
 
 /** Hicbir folyo turune (kalemine) bagli olmayan folyo sablonlari: Urun eslemede "yeni kalem" olarak secilebilir. [{id, title}] */
 function folyo_turu_olmayan_sablonlar(PDO $pdo): array {
-  return $pdo->query('SELECT f.id, f.title FROM folyo_templates f WHERE NOT EXISTS (SELECT 1 FROM folyo_tur t WHERE t.sablon_id = f.id OR t.sablon_tarihsiz_id = f.id) ORDER BY f.title')->fetchAll();
+  return $pdo->query('SELECT f.id, f.title, f.studyo FROM folyo_templates f WHERE NOT EXISTS (SELECT 1 FROM folyo_tur t WHERE t.sablon_id = f.id OR t.sablon_tarihsiz_id = f.id) ORDER BY f.title')->fetchAll();
 }
 
 /** Sablondan folyo turu: bu sablona bagli tur varsa onu, yoksa sablon adiyla yeni tur acar (aktif). Donus: tur id; sablon yoksa null. */
 function folyo_sablondan_tur(PDO $pdo, int $sablonId): ?int {
-  $s = $pdo->prepare('SELECT title FROM folyo_templates WHERE id = ?'); $s->execute([$sablonId]); $ad = $s->fetchColumn();
-  if ($ad === false) return null;
+  $s = $pdo->prepare('SELECT title, studyo FROM folyo_templates WHERE id = ?'); $s->execute([$sablonId]); $sb = $s->fetch();
+  if (!$sb) return null; $ad = $sb['title'];
   $t = $pdo->prepare('SELECT id FROM folyo_tur WHERE sablon_id = ? ORDER BY aktif DESC, id LIMIT 1'); $t->execute([$sablonId]);
   if (($id = $t->fetchColumn()) !== false) { $pdo->prepare('UPDATE folyo_tur SET aktif = 1 WHERE id = ?')->execute([(int)$id]); return (int)$id; }
   $sira = (int)$pdo->query('SELECT COALESCE(MAX(sira), 0) + 10 FROM folyo_tur')->fetchColumn();
   $ad = mb_substr(trim((string)$ad) ?: ('Şablon ' . $sablonId), 0, 70); $var = $pdo->prepare('SELECT 1 FROM folyo_tur WHERE ad = ?');
   for ($i = 1, $aday = $ad; $var->execute([$aday]) && $var->fetchColumn(); $i++) $aday = $ad . ' (' . ($i + 1) . ')'; // ad benzersiz
-  $pdo->prepare('INSERT INTO folyo_tur (ad, sablon_id, sira) VALUES (?,?,?)')->execute([$aday, $sablonId, min(999, $sira)]);
+  $pdo->prepare('INSERT INTO folyo_tur (ad, sablon_id, sira, grup) VALUES (?,?,?,?)')->execute([$aday, $sablonId, min(999, $sira), (string)$sb['studyo']]);
   return (int)$pdo->lastInsertId();
+}
+
+/** Folyo studyolari (Ahmet, 16.12.2026): Tepsi Folyo Studyosu ilk acilista baslangic sablonlari (bir kez; ayar 2'de 'tohum').
+ *  Her tepsi folyo turu icin tek yazi nesnesi ({isimler} = musterinin ikas'ta yazdigi / duzeltilmis metin, cok satir olabilir).
+ *  Olculer baslangic: atolyede kontrol edilip studyoda duzeltilir. Sablonu olmayan tepsi turune baglanir. */
+const FOLYO_TEPSI_TOHUM = [ // ikas_alan|ad => [eksen, mm]
+  'soz_tepsisi' => ['width', 80], 'damat_tepsisi' => ['width', 80], 'fincan_bardagi' => ['width', 40], 'fincan_tabagi' => ['width', 50],
+  'damat_pecetesi' => ['width', 60], 'cezve' => ['width', 40], 'kutu_1' => ['height', 12], 'kutu_2' => ['height', 12],
+];
+function folyo_studyo_tohumla(PDO $pdo): void {
+  try {
+    $ayar = json_decode((string)$pdo->query('SELECT data FROM folyo_settings WHERE id = 2')->fetchColumn() ?: 'null', true);
+    if (!is_array($ayar) || !empty($ayar['tohum'])) return;
+    $pdo->beginTransaction();
+    $kilit = json_decode((string)$pdo->query('SELECT data FROM folyo_settings WHERE id = 2 FOR UPDATE')->fetchColumn() ?: '{}', true);
+    if (!empty($kilit['tohum'])) { $pdo->commit(); return; }
+    $font = $pdo->query("SELECT id FROM folyo_fonts WHERE name = 'Nova' ORDER BY id LIMIT 1")->fetchColumn();
+    $font = $font !== false ? (string)$font : 'great';
+    $turler = $pdo->query("SELECT id, ad, ikas_alan, sablon_id FROM folyo_tur WHERE grup = 'tepsi' ORDER BY sira, id")->fetchAll();
+    $rank = 0;
+    foreach ($turler as $t) {
+      $olcu = FOLYO_TEPSI_TOHUM[(string)$t['ikas_alan']] ?? FOLYO_TEPSI_TOHUM[(string)$t['ad']] ?? null;
+      if (!$olcu) continue;
+      $veri = ['category' => 'Tepsi', 'rank' => $rank++, 'model' => 2, 'scope' => 'natural', 'groups' => [], 'axis' => 'width', 'target' => 80,
+        'nodes' => [['id' => bin2hex(random_bytes(8)), 'type' => 'text', 'x' => 80, 'y' => 40, 'rotation' => 0, 'size' => 22, 'text' => '{isimler}', 'font' => $font,
+          'measure' => ['axis' => $olcu[0], 'target' => $olcu[1]]]]];
+      $pdo->prepare("INSERT INTO folyo_templates (title, data, studyo) VALUES (?, ?, 'tepsi')")->execute([(string)$t['ad'], json_encode($veri, JSON_UNESCAPED_UNICODE)]);
+      $sid = (int)$pdo->lastInsertId();
+      if (!$t['sablon_id']) $pdo->prepare('UPDATE folyo_tur SET sablon_id = ? WHERE id = ? AND sablon_id IS NULL')->execute([$sid, (int)$t['id']]);
+    }
+    $kilit['tohum'] = 1; $kilit['template_groups'] = ['Tepsi'];
+    $pdo->prepare('UPDATE folyo_settings SET data = ? WHERE id = 2')->execute([json_encode($kilit, JSON_UNESCAPED_UNICODE)]);
+    $pdo->commit();
+    // Sablonu yokken acilmis (bekliyor) tepsi kalemleri artik kuyruga girer
+    $bek = $pdo->query("SELECT k.id FROM siparis_folyo k JOIN folyo_tur t ON t.id = k.tur_id WHERE t.grup = 'tepsi' AND k.durum = 'bekliyor'")->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($bek as $kid) folyo_kalem_senkron($pdo, (int)$kid);
+  } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); error_log('folyo_studyo_tohumla: ' . $e->getMessage()); }
+}
+
+/** Iki studyonun kesim ayarlari (sipariş ciktilari): ['cicek_cikolata' => [width,gap,margin,rotate], 'tepsi' => ...] */
+function folyo_ayarlar(PDO $pdo): array {
+  $o = [];
+  foreach ($pdo->query('SELECT id, data FROM folyo_settings WHERE id IN (1, 2)')->fetchAll() as $r) {
+    $a = json_decode((string)$r['data'], true); $a = array_merge(['width' => 140, 'gap' => 3, 'margin' => 2, 'rotate' => true], is_array($a) ? $a : []);
+    $o[(int)$r['id'] === 2 ? 'tepsi' : 'cicek_cikolata'] = ['width' => (float)$a['width'], 'gap' => (float)$a['gap'], 'margin' => (float)$a['margin'], 'rotate' => (bool)$a['rotate']];
+  }
+  $o['cicek_cikolata'] ??= ['width' => 140.0, 'gap' => 3.0, 'margin' => 2.0, 'rotate' => true];
+  $o['tepsi'] ??= $o['cicek_cikolata'];
+  return $o;
 }

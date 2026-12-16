@@ -100,8 +100,11 @@
     return v.split(' ').map(function (w) { if (!w) return w; var k = w.toLocaleLowerCase('tr'); return k.charAt(0).toLocaleUpperCase('tr') + k.slice(1); }).join(' ');
   }
   function oneriler(tur, v) {
-    var o = [], t = v.replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').trim().replace(/\s*&\s*/g, ' & ').replace(/\s+([,.;:!?])/g, '$1');
-    if (t !== v) o.push(['Fazla boşluk', t]);
+    // Emoji / sembol (🤍 ♥ ✨) folyo fontunda yok, SVG uretilemez: bosluga cevrilir (Sude🤍Ali -> Sude Ali)
+    var emo = /[\p{Extended_Pictographic}\u2600-\u27BF\uFE0F\u200D]/u.test(v);
+    var t = (emo ? v.replace(/[\p{Extended_Pictographic}\u2600-\u27BF\uFE0F\u200D]+/gu, ' ') : v);
+    var o = []; t = t.replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').trim().replace(/\s*&\s*/g, ' & ').replace(/\s+([,.;:!?])/g, '$1');
+    if (emo) o.push(['Emoji/sembol folyoda kesilemez, kaldır', t]); else if (t !== v) o.push(['Fazla boşluk', t]);
     if (tur === 'isim' && t) {
       var b = basBuyuk(t); if (b !== t) o.push(['Baş harf büyük', b]);
       if (/I/.test(t) && t === t.toLocaleUpperCase('tr')) { var b2 = basBuyuk(t.replace(/I/g, 'İ')); if (b2 !== b) o.push(['İ/I: İ olabilir', b2]); }

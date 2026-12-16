@@ -103,3 +103,7 @@ fieldset:disabled.iku-alan { opacity: .45; }
 .iku-fdiger summary { cursor: pointer; font-size: var(--fs-sm); font-weight: 600; color: var(--yazi-2); min-height: 36px; display: flex; align-items: center; }
 .iku-folyo .iku-ipucu { flex-basis: 100%; margin: 0; }
 .iku-alan select[name=urun_turu] { min-height: 40px; border: 1px solid var(--cizgi-2); border-radius: 10px; padding: 0 10px; font: inherit; background: var(--yuzey); max-width: 100%; }
+/* Esleme onerisi (siparis alanlarindan; Ahmet onaylar) */
+.iku-oneri{border:1px dashed #c7d2fe;background:#f5f7ff;border-radius:12px;padding:10px 12px;margin:0 0 12px}
+.iku-oneri p{margin:0 0 6px;font-size:13px}
+.iku-oneri p small{color:#64748b}

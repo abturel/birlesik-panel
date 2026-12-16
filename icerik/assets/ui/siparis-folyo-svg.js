@@ -11,7 +11,7 @@
   var kyFolyo = window.kyFolyo = {
     motor: function () {
       if (!motor) motor = betik('vendor/opentype.min.js').then(function () { return betik('vendor/paper-core.min.js'); })
-        .then(function () { return betik('engine.js?v=1.4.0'); }).then(function () { return window.FolyoEngine; });
+        .then(function () { return betik('engine.js?v=1.5.0'); }).then(function () { return window.FolyoEngine; });
       return motor;
     },
     /* motor fontlari sayfaya gore goreli adresten ister; burada modul adresinden onceden yuklenir */
@@ -108,13 +108,22 @@
     var l = seciliListe(); if (!l.length) return;
     var v = isimler(); if (!v.name1) { bildir('İsim boş olamaz.'); return; }
     indirBtn.disabled = true; var eski = indirBtn.textContent; indirBtn.textContent = 'Yerleşiyor…';
-    var isler = l.map(function (t) {
-      return { id: 's' + t.id, name1: v.name1, name2: v.name2, date_text: sec[t.id].tarihsiz ? '' : tarihGir.value.trim(), template_title: t.ad, template_data: t.data, quantity: sec[t.id].adet };
-    });
-    E.batch(isler, veri.ayar).then(function (r) {
-      var dosya = ('folyo-' + (veri.no || sid) + '-' + (veri.renk || 'renksiz')).replace(/[^\w.-]+/g, '-') + '.svg';
-      kyFolyo.indir(r.svg, dosya);
-      var bilgi = 'SVG indirildi: ' + r.count + ' parça, ' + veri.ayar.width + ' × ' + r.length.toFixed(0) + ' mm (' + dosya + ').';
+    // Studyo basina ayri rulo (tepsi / cicek-cikolata), her biri kendi ayariyla
+    var gr = {}; l.forEach(function (t) { var st = t.studyo || 'cicek_cikolata'; (gr[st] = gr[st] || []).push({ id: 's' + t.id, name1: v.name1, name2: v.name2,
+      date_text: sec[t.id].tarihsiz ? '' : tarihGir.value.trim(), template_title: t.ad, template_data: t.data, quantity: sec[t.id].adet }); });
+    var parcalar = [];
+    Object.keys(gr).reduce(function (p, st) {
+      return p.then(function () {
+        var ay = (veri.ayarlar && veri.ayarlar[st]) || veri.ayar;
+        return E.batch(gr[st], ay).then(function (r) {
+          var dosya = ('folyo-' + (veri.no || sid) + (st === 'tepsi' ? '-tepsi' : '') + '-' + (veri.renk || 'renksiz')).replace(/[^\w.-]+/g, '-') + '.svg';
+          kyFolyo.indir(r.svg, dosya);
+          parcalar.push(r.count + ' parça, ' + ay.width + ' × ' + r.length.toFixed(0) + ' mm (' + dosya + ')');
+          return new Promise(function (ok) { setTimeout(ok, 500); });
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      var bilgi = 'SVG indirildi: ' + parcalar.join(' · ') + '.';
       var bekleyen = veri.kalemler.filter(function (k) { return k.job_id && !k.kesildi; }).map(function (k) { return k.job_id; });
       if (!kesildiSay.checked || !bekleyen.length) { bildir(bilgi); return; }
       return kyFolyo.post({ eylem: 'folyo_kesildi', ids: String(sid), isler: bekleyen.join(',') }).then(function () {

@@ -47,14 +47,16 @@
     }).then(function (e) {
       E = e; return kyF.fontlar(E, cevap.isler.map(function (j) { return j.template_data; }));
     }).then(function () {
-      var gruplar = {}; cevap.isler.forEach(function (j) { var r = j.template_data.color || ''; (gruplar[r] = gruplar[r] || []).push(j); });
+      // Studyo (tepsi / cicek-cikolata) + renk basina ayri SVG; her studyo kendi rulo ayariyla
+      var gruplar = {}; cevap.isler.forEach(function (j) { var r = (j.studyo || 'cicek_cikolata') + '|' + (j.template_data.color || ''); (gruplar[r] = gruplar[r] || []).push(j); });
       var renkler = Object.keys(gruplar), sonuc = [], tarih = new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
       return renkler.reduce(function (p, r, i) {
         return p.then(function () {
           btn.textContent = 'Yerleşiyor ' + (i + 1) + '/' + renkler.length + '…';
-          return E.batch(gruplar[r], cevap.ayar).then(function (res) {
-            kyF.indir(res.svg, 'folyo-' + (r || 'renksiz') + '-' + tarih + '.svg');
-            sonuc.push(RENK[r] + ': ' + res.count + ' parça, ' + cevap.ayar.width + ' × ' + res.length.toFixed(0) + ' mm');
+          var st = r.split('|')[0], renk = r.split('|')[1], ay = (cevap.ayarlar && cevap.ayarlar[st]) || cevap.ayar;
+          return E.batch(gruplar[r], ay).then(function (res) {
+            kyF.indir(res.svg, 'folyo-' + (st === 'tepsi' ? 'tepsi-' : '') + (renk || 'renksiz') + '-' + tarih + '.svg');
+            sonuc.push((st === 'tepsi' ? 'Tepsi ' : '') + RENK[renk] + ': ' + res.count + ' parça, ' + ay.width + ' × ' + res.length.toFixed(0) + ' mm');
             return new Promise(function (ok) { setTimeout(ok, 600); }); // art arda indirmeler tarayicida karismasin
           });
         });

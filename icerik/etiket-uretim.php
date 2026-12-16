@@ -27,7 +27,8 @@ ky_ui_baslat('Etiket & Üretim', 'etiket');
     <span class="bosluk"></span>
     <a class="dg dg--kucuk" href="<?= $app('ac.php?m=etiket') ?>"><?= ky_ui_ikon('etiket', 'i-sm') ?>Etiket aracı</a>
     <a class="dg dg--kucuk" href="<?= $app('ac.php?m=etiket-studyo') ?>">Etiket stüdyosu</a>
-    <a class="dg dg--kucuk" href="<?= $app('ac.php?m=folyo-kesim') ?>"><?= ky_ui_ikon('makas', 'i-sm') ?>Folyo kesim</a>
+    <a class="dg dg--kucuk" href="<?= $app('ac.php?m=folyo-tepsi') ?>"><?= ky_ui_ikon('makas', 'i-sm') ?>Tepsi folyo</a>
+    <a class="dg dg--kucuk" href="<?= $app('ac.php?m=folyo-kesim') ?>"><?= ky_ui_ikon('makas', 'i-sm') ?>Çiçek-çikolata folyo</a>
   </header>
 
   <!-- ETİKET & ÜRETİM -->

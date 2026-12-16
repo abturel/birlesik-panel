@@ -74,7 +74,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       $uyari = [];
       foreach ($ids as $sid) foreach (folyo_siparis_senkron($pdo, $sid) as $u) $uyari[$sid][] = $u; // isim/tarih/sablon guncel
       $kalem = count($ids) === 1 ? (int)($_POST['kalem'] ?? 0) : 0; // satirdaki tek folyo butonu: yalniz o kalem
-      $st = $pdo->prepare("SELECT j.id, j.siparis_id, f.id AS kalem_id, f.tur, j.name1, j.name2, j.date_text, j.template_title, j.template_data, j.quantity, j.status
+      $st = $pdo->prepare("SELECT j.id, j.siparis_id, f.id AS kalem_id, f.tur, j.name1, j.name2, j.date_text, j.template_title, j.template_data, j.quantity, j.status, j.studyo
         FROM siparis_folyo f JOIN folyo_jobs j ON j.id = f.job_id WHERE f.siparis_id IN ($in)" . ($kalem > 0 ? ' AND f.id = ?' : '') . " ORDER BY f.siparis_id, f.id");
       $st->execute($kalem > 0 ? [...$ids, $kalem] : $ids);
       $isler = []; $var = [];
@@ -82,9 +82,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       $no = $pdo->prepare("SELECT id, siparis_no FROM siparisler WHERE id IN ($in)"); $no->execute($ids);
       $eksik = [];
       foreach ($no->fetchAll() as $r) if (empty($var[(int)$r['id']])) $eksik[] = $r['siparis_no'] . (isset($uyari[(int)$r['id']]) ? ' (' . implode(' ', $uyari[(int)$r['id']]) . ')' : ' (folyo kalemi yok)');
-      $ayar = json_decode((string)$pdo->query('SELECT data FROM folyo_settings WHERE id = 1')->fetchColumn() ?: '{}', true);
-      $ayar = array_merge(['width' => 140, 'gap' => 3, 'margin' => 2, 'rotate' => true], is_array($ayar) ? $ayar : []);
-      $cik(['ok' => true, 'isler' => $isler, 'eksik' => $eksik, 'ayar' => ['width' => (float)$ayar['width'], 'gap' => (float)$ayar['gap'], 'margin' => (float)$ayar['margin'], 'rotate' => (bool)$ayar['rotate']]]);
+      $ayarlar = folyo_ayarlar($pdo); // her is kendi studyosunun (tepsi / cicek-cikolata) ruloya yerlesim ayariyla
+      $cik(['ok' => true, 'isler' => $isler, 'eksik' => $eksik, 'ayar' => $ayarlar['cicek_cikolata'], 'ayarlar' => $ayarlar]);
     }
     if ($id <= 0) $cik(['ok' => false, 'hata' => 'Sipariş yok.'], 400);
     if ($eylem === 'detay') { // sag panel (yalniz okuma): notlar, folyo kalemleri, gecmis, kaynak
@@ -171,10 +170,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       folyo_siparis_senkron($pdo, $id); // siparisin kalemleri guncel sablonla (N kurali dahil)
       [$n1, $n2] = folyo_isimler((string)$s['musteri_adi']);
       $sablonlar = [];
-      foreach ($pdo->query('SELECT id, title, data FROM folyo_templates ORDER BY title')->fetchAll() as $t) {
+      foreach ($pdo->query('SELECT id, title, data, studyo FROM folyo_templates ORDER BY title')->fetchAll() as $t) {
         $d = json_decode((string)$t['data'], true); if (!is_array($d) || empty($d['nodes'])) continue;
         if (($d['model'] ?? 1) !== 2) { $d['model'] = 2; $d['scope'] = 'natural'; $d['groups'] = []; }
-        $sablonlar[] = ['id' => (int)$t['id'], 'ad' => (string)$t['title'], 'grup' => (string)($d['category'] ?? ''), 'sira' => (int)($d['rank'] ?? 999999), 'data' => $d];
+        $sablonlar[] = ['id' => (int)$t['id'], 'ad' => (string)$t['title'], 'studyo' => (string)$t['studyo'], 'grup' => ($t['studyo'] === 'tepsi' ? 'Tepsi · ' : '') . (string)($d['category'] ?? ''), 'sira' => (int)($d['rank'] ?? 999999), 'data' => $d];
       }
       usort($sablonlar, static fn($a, $b) => [$a['grup'] === '' ? 1 : 0, $a['grup'], $a['sira'], $a['ad']] <=> [$b['grup'] === '' ? 1 : 0, $b['grup'], $b['sira'], $b['ad']]);
       $kalem = []; // siparisin folyo kalemleri: hangi sablon, kac adet, bekleyen is
@@ -185,12 +184,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $kalem[] = ['tur' => (string)$k['tur'], 'sablon_id' => (int)($d['source_id'] ?? 0), 'adet' => (int)$k['adet'], 'tarihsiz' => $k['metin_mod'] === 'isim',
           'job_id' => $k['job_id'] ? (int)$k['job_id'] : null, 'kesildi' => $k['status'] === 'cut'];
       }
-      $ayar = json_decode((string)$pdo->query('SELECT data FROM folyo_settings WHERE id = 1')->fetchColumn() ?: '{}', true);
-      $ayar = array_merge(['width' => 140, 'gap' => 3, 'margin' => 2, 'rotate' => true], is_array($ayar) ? $ayar : []);
+      $ayarlar = folyo_ayarlar($pdo);
       $cik(['ok' => true, 'no' => (string)$s['siparis_no'], 'isim1' => $n1, 'isim2' => $n2,
         'tarih' => $s['etkinlik_tarihi'] ? date('d.m.Y', strtotime((string)$s['etkinlik_tarihi'])) : '', 'renk' => folyo_renk_esle($s['metal_renk']),
         'sablonlar' => $sablonlar, 'kalemler' => $kalem,
-        'ayar' => ['width' => (float)$ayar['width'], 'gap' => (float)$ayar['gap'], 'margin' => (float)$ayar['margin'], 'rotate' => (bool)$ayar['rotate']]]);
+        'ayar' => $ayarlar['cicek_cikolata'], 'ayarlar' => $ayarlar]);
     }
     if (in_array($eylem, ['folyo', 'folyo_ekle', 'folyo_guncelle', 'folyo_sil', 'etiket_sayfa'], true)) {
       $uyari = [];

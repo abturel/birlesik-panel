@@ -5,8 +5,13 @@ function folyo_login(): void {
  if (!is_logged_in()) { http_response_code(ky_logged_in()?403:401); if (basename($_SERVER['SCRIPT_NAME'])==='index.php') header('Location: ../../login.php'); else {header('Content-Type: application/json');echo '{"ok":false,"error":"Oturum sona erdi. Ana panelden tekrar giriş yapın."}';} exit; }
 }
 function folyo_out($data, int $code=200): void {http_response_code($code);header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode($data,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;}
-function folyo_settings(): array {
- $v=json_decode(db()->query('SELECT data FROM folyo_settings WHERE id=1')->fetchColumn()?:'{}',true);
+/** Studyo (Ahmet, 16.12.2026): tepsi | cicek_cikolata. Ayar satiri: 1 = cicek_cikolata, 2 = tepsi. */
+const FOLYO_STUDYOLAR=['cicek_cikolata'=>'Çiçek-Çikolata Folyo Stüdyosu','tepsi'=>'Tepsi Folyo Stüdyosu'];
+function folyo_studyo(): string {$s=(string)($_GET['studyo']??'');return isset(FOLYO_STUDYOLAR[$s])?$s:'cicek_cikolata';}
+function folyo_ayar_id(?string $studyo=null): int {return ($studyo??folyo_studyo())==='tepsi'?2:1;}
+function folyo_settings(?string $studyo=null): array {
+ $st=db()->prepare('SELECT data FROM folyo_settings WHERE id=?');$st->execute([folyo_ayar_id($studyo)]);
+ $v=json_decode($st->fetchColumn()?:'{}',true);
  return array_merge(['width'=>140,'gap'=>3,'margin'=>2,'rotate'=>true,'retention'=>30],$v?:[]);
 }
 function folyo_num($v,float $lo,float $hi): float {if(!is_numeric($v)||!is_finite((float)$v)||$v<$lo||$v>$hi) throw new InvalidArgumentException('Ölçü veya sayı izin verilen aralıkta değil.');return (float)$v;}
@@ -36,7 +41,7 @@ function folyo_template($v): array {
 }
 function folyo_clean(): int {
  $days=(int)folyo_settings()['retention'];
- $st=db()->prepare("DELETE FROM folyo_jobs WHERE status='cut' AND cut_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL ? DAY)");$st->execute([$days]);return $st->rowCount();
+ $st=db()->prepare("DELETE FROM folyo_jobs WHERE status='cut' AND studyo=? AND cut_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL ? DAY)");$st->execute([folyo_studyo(),$days]);return $st->rowCount();
 }
 function folyo_fonts_dir(): string {
  $p=dirname(__DIR__,2).'/storage/folyo/fonts';if(!is_dir($p)&&!mkdir($p,0750,true)&&!is_dir($p))throw new RuntimeException('storage/folyo/fonts klasörüne yazma izni gerekli.');return $p;

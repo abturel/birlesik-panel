@@ -37,12 +37,14 @@
       return kyF.motor();
     }).then(function (e) { E = e; return kyF.fontlar(E, cevap.isler.map(function (j) { return j.template_data; })); })
       .then(function () {
-        var gruplar = {}; cevap.isler.forEach(function (j) { var r = j.template_data.color || ''; (gruplar[r] = gruplar[r] || []).push(j); });
+        // Studyo (tepsi / cicek-cikolata) + renk basina ayri SVG; her studyo kendi rulo ayariyla
+        var gruplar = {}; cevap.isler.forEach(function (j) { var r = (j.studyo || 'cicek_cikolata') + '|' + (j.template_data.color || ''); (gruplar[r] = gruplar[r] || []).push(j); });
         var ek = kalem ? '-' + (cevap.isler[0].tur || 'folyo') : '';
         return Object.keys(gruplar).reduce(function (p, r) {
           return p.then(function () {
-            return E.batch(gruplar[r], cevap.ayar).then(function (res) {
-              kyF.indir(res.svg, dosyaAdi('folyo-' + no + ek + '-' + (RENK[r] || r)) + '.svg');
+            var st = r.split('|')[0], renk = r.split('|')[1];
+            return E.batch(gruplar[r], (cevap.ayarlar && cevap.ayarlar[st]) || cevap.ayar).then(function (res) {
+              kyF.indir(res.svg, dosyaAdi('folyo-' + no + ek + (st === 'tepsi' ? '-tepsi' : '') + '-' + (RENK[renk] || renk)) + '.svg');
               return new Promise(function (ok) { setTimeout(ok, 500); }); // art arda indirmeler karismasin
             });
           });

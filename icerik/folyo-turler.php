@@ -57,7 +57,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 }
 
 $turler = folyo_turler($pdo, false);
-$sablonlar = $pdo->query('SELECT id, title FROM folyo_templates ORDER BY title')->fetchAll();
+$sablonlar = $pdo->query('SELECT id, title, studyo FROM folyo_templates ORDER BY title')->fetchAll();
 $yeniSablon = folyo_turu_olmayan_sablonlar($pdo);
 $kap = ikas_etiket_kapasite();
 /** Grup ve yazi kaynagi secimleri (tur formu) */
@@ -69,9 +69,15 @@ $grupAlan = static function (string $on, array $t): string {
   return $h . '</select></div>';
 };
 $app = static fn(string $p) => ky_e(ky_app_url($p));
-$secenek = static function (array $sablonlar, ?int $sec, string $bos) {
+/** Sablon secimi stüdyoya gore gruplu; turun grubundaki studyo once gelir (Ahmet, 16.12.2026: iki folyo studyosu) */
+$secenek = static function (array $sablonlar, ?int $sec, string $bos, string $grup = 'genel') {
   $h = '<option value="0">' . ky_e($bos) . '</option>';
-  foreach ($sablonlar as $s) $h .= '<option value="' . (int)$s['id'] . '"' . ((int)$sec === (int)$s['id'] ? ' selected' : '') . '>' . ky_e($s['title']) . '</option>';
+  $sira = $grup === 'tepsi' ? ['tepsi', 'cicek_cikolata'] : ['cicek_cikolata', 'tepsi'];
+  foreach ($sira as $st) {
+    $h .= '<optgroup label="' . ($st === 'tepsi' ? 'Tepsi Folyo Stüdyosu' : 'Çiçek-Çikolata Folyo Stüdyosu') . '">';
+    foreach ($sablonlar as $s) if ((string)$s['studyo'] === $st) $h .= '<option value="' . (int)$s['id'] . '"' . ((int)$sec === (int)$s['id'] ? ' selected' : '') . '>' . ky_e($s['title']) . '</option>';
+    $h .= '</optgroup>';
+  }
   return $h;
 };
 ky_ui_baslat('Folyo türleri', 'etiket', ['alt_aktif' => 'folyo-turler']);
@@ -82,16 +88,16 @@ ky_ui_baslat('Folyo türleri', 'etiket', ['alt_aktif' => 'folyo-turler']);
 
   <section class="iku-kutu">
     <h2>Türler</h2>
-    <p class="iku-not">Şablonlar Folyo Kesim modülündeki şablonlardır. “Tarihsiz” şablon seçilmezse tarihsiz istendiğinde aynı şablon tarih boş yazılır.
+    <p class="iku-not">Şablonlar iki folyo stüdyosundaki (Tepsi / Çiçek-Çikolata) şablonlardır; listede stüdyoya göre gruplu. “Tarihsiz” şablon seçilmezse tarihsiz istendiğinde aynı şablon tarih boş yazılır.
       <b>İsimde N varsa:</b> çiftin isimlerinden bir kelime N ile başlıyorsa (Nazlı, Ayşe Nur…) bu şablon kullanılır, örneğin Nova yerine Italiano.</p>
 <?php foreach ($turler as $t): $tid = (int)$t['id']; ?>
     <form method="post" class="iku-tur">
       <?= csrf_field() ?><input type="hidden" name="eylem" value="kaydet"><input type="hidden" name="id" value="<?= $tid ?>">
       <div><label for="a<?= $tid ?>">Tür adı</label><input id="a<?= $tid ?>" type="text" name="ad" required maxlength="80" value="<?= ky_e($t['ad']) ?>"></div>
-      <div><label for="s<?= $tid ?>">Folyo şablonu (isim + tarih)</label><select id="s<?= $tid ?>" name="sablon_id"><?= $secenek($sablonlar, $t['sablon_id'] ? (int)$t['sablon_id'] : null, '— seçilmedi —') ?></select></div>
-      <div><label for="t<?= $tid ?>">Tarihsiz şablon (isteğe bağlı)</label><select id="t<?= $tid ?>" name="sablon_tarihsiz_id"><?= $secenek($sablonlar, $t['sablon_tarihsiz_id'] ? (int)$t['sablon_tarihsiz_id'] : null, '— aynı şablon —') ?></select></div>
-      <div><label for="n<?= $tid ?>">İsimde N varsa</label><select id="n<?= $tid ?>" name="sablon_n_id"><?= $secenek($sablonlar, !empty($t['sablon_n_id']) ? (int)$t['sablon_n_id'] : null, '— aynı şablon —') ?></select></div>
-      <div><label for="m<?= $tid ?>">İsimde N varsa, tarihsiz</label><select id="m<?= $tid ?>" name="sablon_tarihsiz_n_id"><?= $secenek($sablonlar, !empty($t['sablon_tarihsiz_n_id']) ? (int)$t['sablon_tarihsiz_n_id'] : null, '— yukarıdaki kural —') ?></select></div>
+      <div><label for="s<?= $tid ?>">Folyo şablonu (isim + tarih)</label><select id="s<?= $tid ?>" name="sablon_id"><?= $secenek($sablonlar, $t['sablon_id'] ? (int)$t['sablon_id'] : null, '— seçilmedi —', (string)$t['grup']) ?></select></div>
+      <div><label for="t<?= $tid ?>">Tarihsiz şablon (isteğe bağlı)</label><select id="t<?= $tid ?>" name="sablon_tarihsiz_id"><?= $secenek($sablonlar, $t['sablon_tarihsiz_id'] ? (int)$t['sablon_tarihsiz_id'] : null, '— aynı şablon —', (string)$t['grup']) ?></select></div>
+      <div><label for="n<?= $tid ?>">İsimde N varsa</label><select id="n<?= $tid ?>" name="sablon_n_id"><?= $secenek($sablonlar, !empty($t['sablon_n_id']) ? (int)$t['sablon_n_id'] : null, '— aynı şablon —', (string)$t['grup']) ?></select></div>
+      <div><label for="m<?= $tid ?>">İsimde N varsa, tarihsiz</label><select id="m<?= $tid ?>" name="sablon_tarihsiz_n_id"><?= $secenek($sablonlar, !empty($t['sablon_tarihsiz_n_id']) ? (int)$t['sablon_tarihsiz_n_id'] : null, '— yukarıdaki kural —', (string)$t['grup']) ?></select></div>
       <?= $grupAlan('t' . $tid, $t) ?>
       <div><label for="r<?= $tid ?>">Sıra</label><input id="r<?= $tid ?>" type="number" name="sira" min="0" max="999" value="<?= (int)$t['sira'] ?>"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -121,7 +127,7 @@ ky_ui_baslat('Folyo türleri', 'etiket', ['alt_aktif' => 'folyo-turler']);
 <?php foreach ($yeniSablon as $ys): ?>
     <form method="post" class="iku-tur">
       <?= csrf_field() ?><input type="hidden" name="eylem" value="sablondan"><input type="hidden" name="sablon" value="<?= (int)$ys['id'] ?>">
-      <div><b><?= ky_e($ys['title']) ?></b></div>
+      <div><b><?= ky_e($ys['title']) ?></b> <small class="iku-not"><?= ($ys['studyo'] ?? '') === 'tepsi' ? 'Tepsi stüdyosu' : 'Çiçek-çikolata stüdyosu' ?></small></div>
       <div><button class="dg dg--yumusak dg--kucuk" type="submit">Kalem olarak ekle</button></div>
     </form>
 <?php endforeach; ?>

@@ -255,6 +255,7 @@ CREATE TABLE IF NOT EXISTS `folyo_fonts` (
   `name` varchar(120) NOT NULL,
   `filename` varchar(80) NOT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `studyo` varchar(20) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `filename` (`filename`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -272,6 +273,7 @@ CREATE TABLE IF NOT EXISTS `folyo_jobs` (
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `siparis_id` int DEFAULT NULL,
   `siparis_folyo_id` int DEFAULT NULL,
+  `studyo` varchar(20) NOT NULL DEFAULT 'cicek_cikolata',
   PRIMARY KEY (`id`),
   KEY `status_cut` (`status`,`cut_at`),
   KEY `idx_folyo_jobs_siparis` (`siparis_id`)
@@ -289,6 +291,7 @@ CREATE TABLE IF NOT EXISTS `folyo_templates` (
   `data` longtext NOT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `studyo` varchar(20) NOT NULL DEFAULT 'cicek_cikolata',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 

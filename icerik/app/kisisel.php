@@ -22,6 +22,8 @@ const KY_KISISEL_ALANLAR = [
   'fincan_tabagi' => ['Fincan tabağı', ['Fincan Tabağı'], 'metin'],
   'damat_pecetesi' => ['Damat peçetesi', ['Damat Peçetesi'], 'metin'],
   'cezve' => ['Cezve yazısı', ['Cezve Yazısı'], 'metin'],
+  'kutu_1' => ['Yüzük kutusu 1', ['Kutu 1'], 'metin'], // Kisiye Ozel Harfli Yuzuk Kutusu (2 kutu)
+  'kutu_2' => ['Yüzük kutusu 2', ['Kutu 2'], 'metin'],
 ];
 const KY_TEPSI_ALANLARI = ['soz_tepsisi', 'damat_tepsisi', 'fincan_bardagi', 'fincan_tabagi', 'damat_pecetesi', 'cezve'];
 const KY_CIKOLATA_SECENEK = ['Çikolata Etiketi Seç', 'Çikolata Etiketi', 'Çikolata Sunumluğu Seçimi', 'Sunumluk Modeli', 'Ekstra Çikolata'];
@@ -330,3 +332,58 @@ function ky_tepsi_duzelt(PDO $pdo, bool $kuru = true): array {
   }
   return $rapor;
 }
+
+/**
+ * Urun esleme ONERISI (Ahmet, 16.12.2026; kaydetmez, Ahmet onaylar): urunun son siparis satirlarindaki ikas alan ADLARI
+ * (degerler okunmaz) + urun adi -> tip, parcalar, folyo kalemleri (iki studyo). Atolyenin mevcut eslemeleri ornek alindi:
+ * cicek + katli sunumluk = Buket yazisi + Katli/sunumluk yazisi; tepsi = musterinin yazdigi her alan icin bir tepsi folyosu.
+ * @return array{tur:?string,parcalar:string[],folyolar:array<int,int>,neden:string[],satir:int}|null
+ */
+function ky_urun_oneri(PDO $pdo, string $urunId, string $ad, ?array $turler = null): ?array {
+  $alan = []; $sunum = []; $satir = 0;
+  if ($urunId !== '') {
+    $st = $pdo->prepare('SELECT ikas_order_id, ikas_line_id FROM ikas_siparis_satir WHERE urun_id = ? ORDER BY id DESC LIMIT 6'); $st->execute([$urunId]);
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+      $l = ky_ham_satir($pdo, (string)$r['ikas_order_id'], (string)$r['ikas_line_id']); if (!$l) continue;
+      $satir++;
+      foreach (ky_satir_secenekleri($l) as $k => $v) { $alan[$k] = true; if ($k === ikas_norm('Sunumluk Modeli')) $sunum[] = ikas_norm((string)$v); }
+    }
+  }
+  $n = ikas_norm($ad);
+  $var = static fn(string $a): bool => isset($alan[ikas_norm($a)]);
+  $tepsiAlan = []; foreach (KY_KISISEL_ALANLAR as $k => [$et, $adlar, $tip]) if ($tip === 'metin') foreach ($adlar as $a) if ($var($a)) $tepsiAlan[$k] = true;
+  $cikAlan = false; foreach (KY_CIKOLATA_SECENEK as $a) if ($var($a)) $cikAlan = true;
+  $tepsiVar = (bool)array_intersect_key($tepsiAlan, array_flip(KY_TEPSI_ALANLARI));
+  $neden = [];
+  $tur = $tepsiVar && $cikAlan ? 'tepsili_set' : ($tepsiVar ? 'tepsi' : ($cikAlan ? 'cicek_cikolata' : ky_urun_turu_addan($ad)));
+  if ($satir) $neden[] = $satir . ' sipariş satırının ikas alanlarından';
+  if (!$tepsiVar && preg_match('/tepsi/u', $n) && $cikAlan) $neden[] = 'Adında tepsi geçiyor ama ikas’ta tepsi yazısı alanı yok: tepsiye yazı gerekiyorsa tipi “Tepsili set” yapın';
+  // Parcalar
+  $p = [];
+  $cicekAd = (bool)preg_match('/buket|aranjman|sakayik|gul|lilyum|gonca|cicek|lale|orkide|manolya/u', $n);
+  if ($tur !== 'tepsi' && $cicekAd) $p[] = 'Buket';
+  if ($tur !== 'tepsi' && ($cikAlan || preg_match('/cikolata|sunumluk|cam kutu|madlen/u', $n))) $p[] = 'Çikolata';
+  if ($tur === 'tepsi' || $tur === 'tepsili_set' || ($tepsiVar && preg_match('/tepsi/u', $n))) $p[] = 'Tepsi';
+  if (isset($tepsiAlan['fincan_bardagi']) || isset($tepsiAlan['fincan_tabagi']) || isset($tepsiAlan['damat_pecetesi']) || preg_match('/kahve/u', $n)) $p[] = 'Damat kahvesi';
+  if (preg_match('/yuzuk/u', $n) && !preg_match('/kurdele/u', $n) || isset($tepsiAlan['kutu_1'])) $p[] = 'Yüzük kutusu';
+  if (preg_match('/kurdele/u', $n)) $p[] = 'Kurdele';
+  if (preg_match('/ayna/u', $n)) $p[] = 'Ayna yazısı';
+  $p = array_values(array_unique($p));
+  // Folyolar: tur adlari / ikas alanlari
+  $turler ??= folyo_turler($pdo);
+  $adId = []; $alanId = [];
+  foreach ($turler as $t) { $adId[ikas_norm((string)$t['ad'])] = (int)$t['id']; if ((string)$t['ikas_alan'] !== '') $alanId[(string)$t['ikas_alan']] = (int)$t['id']; }
+  $f = [];
+  foreach (array_keys($tepsiAlan) as $k) if (isset($alanId[$k])) $f[$alanId[$k]] = 1;
+  if ($tur !== 'tepsi') {
+    if (in_array('Buket', $p, true) && isset($adId[ikas_norm('Buket yazısı')])) $f[$adId[ikas_norm('Buket yazısı')]] = 1;
+    $katli = (bool)preg_match('/katli|sunumluk/u', $n);
+    if ($katli && isset($adId[ikas_norm('Katlı/sunumluk yazısı')])) $f[$adId[ikas_norm('Katlı/sunumluk yazısı')]] = 1;
+    elseif ($sunum && in_array('Çikolata', $p, true)) $neden[] = 'Sunumluk modeli siparişte seçiliyor (cam kutu / katlı); katlı/sunumluk folyosu seçime göre siparişte eklenir';
+  }
+  if (in_array('Kurdele', $p, true) && isset($adId[ikas_norm('Kurdele yazısı')])) $f[$adId[ikas_norm('Kurdele yazısı')]] = 1;
+  if (isset($tepsiAlan['fincan_bardagi'])) $neden[] = 'Fincan bardağı adedi 1 önerildi; sette 2 bardak varsa 2 yapın';
+  if (!$p && !$f && $tur === null) return null;
+  return ['tur' => $tur, 'parcalar' => $p, 'folyolar' => $f, 'neden' => $neden, 'satir' => $satir];
+}
+

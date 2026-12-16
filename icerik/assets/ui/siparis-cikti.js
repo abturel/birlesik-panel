@@ -60,12 +60,19 @@
     e.preventDefault();
     var sid = +b.closest('.sp-cikti').dataset.sid, no = b.closest('.sp-cikti').dataset.no || String(sid);
     var tur = b.dataset.ck, satir = b.closest('.sp-cikti');
+    // Etiket: kaliba dizilmis baski PDF'i + yazdirma + kesim dosyasi penceresi (etiket-baski.js); "Tumu"nde folyolar asagida inmeye devam eder
+    if (tur !== 'folyo' && window.kyEtiketBaski) {
+      window.kyEtiketBaski.ac([sid], { bitti: function () { tamamla(satir.querySelector('[data-ck=etiket]')); esitle(sid, satir); bildir('Etiket basıldı olarak işaretlendi.'); } });
+      if (tur === 'etiket' || !satir.querySelector('[data-ck=folyo]')) return;
+      tur = 'folyolar';
+    }
     var hepsi = Array.prototype.slice.call(satir.querySelectorAll('[data-ck]'));
     hepsi.forEach(function (x) { x.disabled = true; }); b.classList.add('yukleniyor');
     bildir('Hazırlanıyor…');
     var is;
     if (tur === 'etiket') is = etiket(sid, no).then(function () { tamamla(b); return 'Etiket indirildi, "etiket basıldı" işaretlendi.'; });
     else if (tur === 'folyo') is = folyo(sid, +b.dataset.kalem, no).then(function () { tamamla(b); return (b.getAttribute('aria-label') || b.textContent.trim()) + ' folyosu indirildi, kesildi sayıldı.'; });
+    else if (tur === 'folyolar') is = folyo(sid, 0, no).then(function () { satir.querySelectorAll('[data-ck=folyo]:not([data-bos])').forEach(tamamla); return 'Folyolar indirildi; etiket baskı penceresinde.'; });
     else is = etiket(sid, no).then(function () { tamamla(satir.querySelector('[data-ck=etiket]')); }, function (x) { return 'Etiket: ' + x.message; })
       .then(function (etiketHata) {
         if (!satir.querySelector('[data-ck=folyo]')) return etiketHata || 'Etiket indirildi.';

@@ -122,6 +122,7 @@ ky_ui_baslat('Etiket & Üretim', 'etiket');
 
 
 <?php require_once __DIR__ . '/app/depo.php'; echo ky_depo_boot('ana'); ?>
+<script src="<?= $app('assets/ui/etiket-baski.js') ?>?v=<?= (int)@filemtime(__DIR__ . '/assets/ui/etiket-baski.js') ?>" data-api="<?= $app('modules/atolye/api/etiket_zip_olustur.php') ?>"></script>
 <script>
 (function () {
   var liste = document.getElementById('liste'), form = document.getElementById('etiket-form'), gonder = document.getElementById('et-gonder'), tan = document.getElementById('tanindi');
@@ -136,10 +137,19 @@ ky_ui_baslat('Etiket & Üretim', 'etiket');
   liste.addEventListener('input', function () { say(); if (liste.value.trim()) KYDepo.setItem('ana_etiket_liste', liste.value); else KYDepo.removeItem('ana_etiket_liste'); });
   form.addEventListener('submit', function () { KYDepo.removeItem('ana_etiket_liste'); if (KYDepo.simdiKaydet) KYDepo.simdiKaydet(); });
   say();
+  // Etiket -> kaliba dizilmis baski PDF'i + yazdir + kesim dosyasi (etiket-baski.js); pencere yoksa eski yol (etiket araci)
+  function baski(idler, yedek) {
+    if (!window.kyEtiketBaski) return yedek();
+    window.kyEtiketBaski.ac(idler, { yedek: function (atla) { // sablonu olmayanlar: eski yol (metin satiri -> etiket araci)
+      var k = kutular.filter(function (x) { return atla.indexOf(+x.getAttribute('data-id')) >= 0; });
+      if (!k.length) { var t = document.querySelector('[data-tek][data-id="' + atla[0] + '"]'); if (t) return yolla([t.getAttribute('data-tek')], [atla[0]]); return; }
+      yolla(k.map(function (x) { return x.getAttribute('data-satir'); }), k.map(function (x) { return x.getAttribute('data-id'); }));
+    }, bitti: function () { KYDepo.removeItem('ana_etiket_secim'); if (KYDepo.simdiKaydet) KYDepo.simdiKaydet(); setTimeout(function () { location.reload(); }, 300); } });
+  }
   function yolla(satirlar, idler) { liste.value = satirlar.join('\n'); document.getElementById('et-ids').value = (idler || []).join(','); form.submit(); }
   document.addEventListener('click', function (e) {
     var t = e.target.closest ? e.target.closest('[data-tek]') : null;
-    if (t) { yolla([t.getAttribute('data-tek')], [t.getAttribute('data-id')]); }
+    if (t) { baski([t.getAttribute('data-id')], function () { yolla([t.getAttribute('data-tek')], [t.getAttribute('data-id')]); }); }
   });
   var kutular = [].slice.call(document.querySelectorAll('#kuyruk input[data-satir]')), ozet = document.getElementById('secili-ozet'), sg = document.getElementById('secilenleri-gonder'), hs = document.getElementById('hepsini-sec');
   var ek = ozet ? ozet.textContent.replace(/^\s*\d+ seçili/, '') : '';
@@ -154,7 +164,7 @@ ky_ui_baslat('Etiket & Üretim', 'etiket');
   kutular.forEach(function (k) { k.addEventListener('change', function () { guncelle(); secimYaz(); }); });
   if (hs) hs.addEventListener('click', function () { var hepsi = kutular.every(function (k) { return k.checked; }); kutular.forEach(function (k) { k.checked = !hepsi; }); guncelle(); secimYaz(); });
   guncelle();
-  if (sg) sg.addEventListener('click', function () { (function () { var sec = kutular.filter(function (k) { return k.checked; }); yolla(sec.map(function (k) { return k.getAttribute('data-satir'); }), sec.map(function (k) { return k.getAttribute('data-id'); })); })(); });
+  if (sg) sg.addEventListener('click', function () { var sec = kutular.filter(function (k) { return k.checked; }); baski(sec.map(function (k) { return k.getAttribute('data-id'); }), function () { yolla(sec.map(function (k) { return k.getAttribute('data-satir'); }), sec.map(function (k) { return k.getAttribute('data-id'); })); }); });
 
   /* ---- Özel model baskı: PDF'i etiket aracının kendi kodu üretir (gizli iframe + postMessage) ---- */
   (function () {

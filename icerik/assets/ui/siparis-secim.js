@@ -77,7 +77,10 @@
     if (k === 'temizle') { document.querySelectorAll('input[data-sec]:checked').forEach(function (i) { i.checked = false; }); tazele(); return; }
     if (!ids.length) return;
     if (k === 'folyo') { folyo(b); return; }
-    if (k === 'etiket') etiket('tabaka', b);
+    if (k === 'etiket') { // kaliba dizilmis baski PDF'i + yazdir + kesim dosyasi (etiket-baski.js)
+      if (window.kyEtiketBaski) window.kyEtiketBaski.ac(ids, { bitti: function (idler) { bildir(idler.length + ' siparişin etiketi basıldı olarak işaretlendi. Sayfayı yenileyince şerit güncellenir.'); } });
+      else etiket('tabaka', b);
+    }
     if (k === 'etiket-tek') etiket('tek', b);
     if (k === 'etiket-png') etiket('tabaka', b, 'png');
     if (k === 'etiket-png-tek') etiket('tek', b, 'png');

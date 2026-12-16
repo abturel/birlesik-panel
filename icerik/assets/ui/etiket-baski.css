@@ -1,0 +1,44 @@
+/* Etiket baskısı penceresi (etiket-baski.js). ortak.css değişkenleri; tek vurgu lacivert, uyarı amber. */
+.eb { width: min(720px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 16px; background: var(--yuzey); color: var(--yazi);
+  box-shadow: var(--golge); display: flex; flex-direction: column; overflow: hidden; }
+.eb:not([open]) { display: none; }
+.eb::backdrop { background: var(--perde); }
+.eb-ust { display: flex; align-items: flex-start; gap: 12px; padding: 16px 18px 10px; border-bottom: 1px solid var(--cizgi); }
+.eb-ust > div { flex: 1; min-width: 0; }
+.eb-ust h2 { margin: 0; font-size: 18px; font-weight: 650; }
+.eb-ozet { margin: 2px 0 0; color: var(--yazi-2); font-size: var(--fs-sm, 13px); font-variant-numeric: tabular-nums; }
+.eb-govde { padding: 12px 18px; overflow: auto; flex: 1; }
+.eb-tablo { width: 100%; border-collapse: collapse; font-size: 14px; }
+.eb-tablo th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--soluk); font-weight: 650; padding: 0 6px 6px; }
+.eb-tablo td { padding: 8px 6px; border-top: 1px solid var(--cizgi); vertical-align: middle; }
+.eb-tablo td b { display: block; font-weight: 600; }
+.eb-tablo small { display: block; color: var(--yazi-2); font-size: 12px; }
+.eb-sag, .eb-tablo .eb-sag { text-align: right; }
+.eb-tablo input { width: 76px; min-height: 36px; padding: 4px 8px; border: 1px solid var(--cizgi-2, var(--cizgi)); border-radius: 10px; font: inherit; text-align: right; font-variant-numeric: tabular-nums; background: var(--yuzey); color: var(--yazi); }
+.eb-tablo input:focus { outline: 2px solid var(--marka); outline-offset: 1px; }
+.eb-atla td { color: var(--yazi-2); }
+.eb-kod { font-family: ui-monospace, monospace; font-size: 12px; background: var(--zemin-2); padding: 2px 6px; border-radius: 6px; }
+.eb-bos { text-align: center; color: var(--yazi-2); padding: 20px; }
+.eb-ayar { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-top: 14px; align-items: flex-end; }
+.eb-ayar label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--yazi-2); font-weight: 600; }
+.eb-ayar select, .eb-ayar input { min-height: 36px; padding: 4px 8px; border: 1px solid var(--cizgi-2, var(--cizgi)); border-radius: 10px; font: inherit; font-size: 14px; font-weight: 400; color: var(--yazi); background: var(--yuzey); }
+.eb-ayar input { width: 90px; }
+.eb-kesim { display: flex; flex-wrap: wrap; gap: 10px; border: 1px solid var(--cizgi); border-radius: 12px; padding: 6px 10px 10px; margin: 0; }
+.eb-kesim legend { font-size: 12px; font-weight: 650; color: var(--yazi-2); padding: 0 4px; }
+.eb-kesim [hidden] { display: none; }
+.eb-not { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: var(--marka-50); color: var(--yazi); font-size: 13px; line-height: 1.5; box-shadow: inset 0 0 0 1px var(--marka-100); }
+.eb-durum { margin: 12px 0 0; font-size: 13px; color: var(--yazi); }
+.eb-durum--hata { color: var(--bugun); }
+.eb-durum a { color: var(--marka); font-weight: 600; }
+.eb-alt { display: flex; gap: 8px; align-items: center; padding: 12px 18px; border-top: 1px solid var(--cizgi); background: var(--zemin); }
+.eb-alt .bosluk { flex: 1; }
+.eb-yazici { position: fixed; width: 1px; height: 1px; right: 0; bottom: 0; border: 0; opacity: 0; pointer-events: none; }
+@media (max-width: 560px) {
+  .eb { border-radius: 16px 16px 0 0; margin: auto 0 0; width: 100vw; max-width: 100vw; max-height: 92dvh; }
+  .eb-tablo th:nth-child(2), .eb-tablo td:nth-child(2) { display: none; }
+  .eb-alt { flex-wrap: wrap; }
+  .eb-alt .bosluk { display: none; }
+  .eb-alt .dg { flex: 1 1 auto; }
+}
+.eb-tablo td .cip { margin-top: 4px; }
+.eb-yedek { margin: 8px 0 0; }

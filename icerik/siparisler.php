@@ -287,7 +287,7 @@ $satir = static function (array $o) use ($app, $rozet): void {
             <button type="button" class="dg dg--kucuk <?= $sabit ? '' : 'dg--yumusak' ?>" data-sabit-btn><?= $sabit ? 'Sabiti kaldır' : 'En üste sabitle' ?></button>
             <button type="button" class="dg dg--kucuk dg--yumusak" data-folyo data-ad="<?= ky_e($ad) ?>">Folyo &amp; etiket</button>
             <button type="button" class="dg dg--kucuk dg--yumusak" data-folyo-svg data-ad="<?= ky_e($ad) ?>" title="Bütün folyo şablonları bu siparişin isimleriyle görünür; seçtiklerin tek SVG'de iner">Folyo SVG</button>
-            <a class="dg dg--kucuk" href="<?= $app('ac.php?m=siparisler&duzenle=' . (int)$o['id']) ?>">Düzenle</a>
+            <a class="dg dg--kucuk" href="<?= $app('siparis-yeni.php?id=' . (int)$o['id']) ?>">Düzenle</a>
           </div>
           <?= ky_serit_html($o['serit'], 'sp-serit') ?>
         </li>
@@ -304,7 +304,7 @@ ky_ui_baslat('Siparişler', 'siparisler');
     </div>
     <span class="bosluk"></span>
     <a class="dg sp-klasik" href="<?= $app('ac.php?m=siparisler') ?>">Klasik görünüm</a>
-    <a class="dg dg--yeni dg--ana" href="<?= $app('ac.php?m=siparisler&yeni=1') ?>">Yeni sipariş</a>
+    <a class="dg dg--yeni dg--ana" href="<?= $app('siparis-yeni.php') ?>">Yeni sipariş</a>
   </header>
 
   <div class="sekme" role="tablist" aria-label="Sipariş grupları" id="sp-sekme">

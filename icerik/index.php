@@ -73,7 +73,7 @@ ky_ui_baslat('Ana sayfa', 'ana');
       <?= ky_ui_ikon('ara') ?><input name="ara" value="<?= ky_e($ara) ?>" placeholder="Sipariş no, isim" maxlength="60" aria-label="Sipariş ara" id="ust-ara" autocomplete="off"><span class="kbd">Ctrl K</span>
     </form>
     <a class="dg dg--ikon zil-nokta" href="<?= $app('ac.php?m=siparisler&bildirim=1') ?>" aria-label="Bildirimler"><?= ky_ui_ikon('zil') ?></a>
-    <a class="dg dg--yeni" href="<?= $app('ac.php?m=siparisler&yeni=1') ?>"><?= ky_ui_ikon('arti') ?>Yeni sipariş</a>
+    <a class="dg dg--yeni" href="<?= $app('siparis-yeni.php') ?>"><?= ky_ui_ikon('arti') ?>Yeni sipariş</a>
   </header>
 
 <?php if ($ara !== ''): ?>
@@ -120,7 +120,7 @@ ky_ui_baslat('Ana sayfa', 'ana');
           ?></div><div class="asama-ad"><?= ky_e($o['asama']) ?></div></div>
           <span class="cip <?= ky_e($cs) ?>"><?= ky_e($ct) ?></span>
           <?php if ($o['atanan'] !== ''): ?><span class="av av--<?= $avRenk[$o['atanan_id'] % 4] ?>" title="<?= ky_e($o['atanan']) ?>"><?= ky_e(mb_strtoupper(mb_substr($o['atanan'], 0, 1, 'UTF-8'), 'UTF-8')) ?></span><?php else: ?><span></span><?php endif; ?>
-          <a class="dg dg--sade dg--ikon" href="<?= $app('ac.php?m=siparisler&duzenle=' . (int)$o['id']) ?>" aria-label="Siparişi aç"><?= ky_ui_ikon('sag') ?></a>
+          <a class="dg dg--sade dg--ikon" href="<?= $app('siparis-yeni.php?id=' . (int)$o['id']) ?>" aria-label="Siparişi aç"><?= ky_ui_ikon('sag') ?></a>
         </div>
 <?php endforeach; ?>
 <?php if ($n > 8): ?>

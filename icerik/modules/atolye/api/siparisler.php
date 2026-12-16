@@ -296,7 +296,23 @@ switch ($m) {
                 ]);
 
             $nid = $pdo->lastInsertId();
-            $urunSonuc = $urunId !== '' ? kyUrunUygulaGuvenli($pdo, (int)$nid, $urunId, isset($i['adimlar']) && is_array($i['adimlar']) ? array_keys($i['adimlar']) : null, true) : null;
+            // folyo_listesi (yeni siparis ekrani): siparis bazinda duzenlenmis folyo kalemleri; urunun genel eslemesi degismez.
+            // Gonderilmezse eski davranis: urunun folyo eslemesi kopyalanir.
+            $folyoListe = isset($i['folyo_listesi']) && is_array($i['folyo_listesi']) ? $i['folyo_listesi'] : null;
+            $urunSonuc = $urunId !== '' ? kyUrunUygulaGuvenli($pdo, (int)$nid, $urunId, isset($i['adimlar']) && is_array($i['adimlar']) ? array_keys($i['adimlar']) : null, $folyoListe === null) : null;
+            if ($folyoListe !== null) {
+                try {
+                    $urunTur = [];
+                    if ($urunId !== '' && ($ub2 = ky_urun_bilgi($pdo, $urunId))) foreach ($ub2['folyolar'] as $uf) $urunTur[(int)$uf['tur_id']] = true;
+                    $n = 0;
+                    foreach (array_slice($folyoListe, 0, 30) as $fk) {
+                        $tid = (int)($fk['tur_id'] ?? 0); if ($tid <= 0) continue;
+                        folyo_kalem_ekle($pdo, (int)$nid, $tid, 'isim_tarih', null, (int)($fk['adet'] ?? 1), isset($urunTur[$tid]) ? 'urun' : 'elle'); $n++;
+                    }
+                    folyo_siparis_senkron($pdo, (int)$nid);
+                    if ($urunSonuc && !isset($urunSonuc['hata'])) $urunSonuc['folyo_eklenen'] = $n;
+                } catch (Throwable $e) { error_log('folyo_listesi #' . $nid . ': ' . $e->getMessage()); $urunSonuc = ($urunSonuc ?: []) + ['hata' => 'Folyolar eklenemedi; Folyo & etiket penceresinden kontrol edin.']; }
+            }
             logKaydet($pdo, 'siparis_eklendi', $nid, "Yeni sipariş: $sn - $ma");
             bildirimsGonder($pdo, 'yeni', "Yeni sipariş eklendi: $sn — $ma", $nid, $sn);
             jsonCevap(['basarili' => true, 'id' => $nid] + ($urunSonuc ? ['urun' => $urunSonuc] : []));

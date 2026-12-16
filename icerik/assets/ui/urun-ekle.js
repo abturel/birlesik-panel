@@ -80,7 +80,12 @@
     if (!V.kilavuz_var) h += `<div class="ue-not">Yazım kılavuzu henüz yüklenmedi. GPT sohbetinden aldığın .md dosyasını <a href="#ayar">Ayarlar</a>'dan ekle; içerikler senin üslubunla yazılsın.</div>`;
     if (V.set_hata) h += `<div class="ue-not">Kişiselleştirme setleri okunamadı: ${e(V.set_hata)}</div>`;
     if (!T.length) h += `<div class="ue-bos"><p>Henüz ürün yok.</p><button class="dg dg--ana" data-git="yeni">+ İlk ürünü ekle</button></div>`;
-    else h += '<div class="ue-liste">' + T.map(t => `
+    else {
+      const say = {}; T.forEach(t => { say[t.durum] = (say[t.durum] || 0) + 1; });
+      h += `<div class="sekme" role="tablist" aria-label="Duruma göre"><button type="button" class="${listeFiltre ? '' : 'on'}" data-f="">Tümü <b>${T.length}</b></button>${Object.keys(V.durumlar).filter(k => say[k]).map(k => `<button type="button" class="${listeFiltre === k ? 'on' : ''}" data-f="${e(k)}">${e(V.durumlar[k])} <b>${say[k]}</b></button>`).join('')}</div>`;
+    }
+    const L = listeFiltre ? T.filter(t => t.durum === listeFiltre) : T;
+    if (T.length) h += '<div class="ue-liste">' + L.map(t => `
       <a class="ue-kart" href="#t${t.id}">
         <span class="ue-kapak">${t.kapak ? `<img src="${resimUrl(t.id, t.kapak, 360)}" alt="" loading="lazy">` : ''}</span>
         <span class="ue-kart-g">
@@ -90,7 +95,9 @@
         </span>
       </a>`).join('') + '</div>';
     govde.innerHTML = h;
+    govde.querySelectorAll('.sekme [data-f]').forEach(b => { b.onclick = () => { listeFiltre = b.dataset.f; listeCiz(); }; });
   }
+  let listeFiltre = '';
 
   /* ---------------- yeni urun ---------------- */
   let yeniDosyalar = [];
@@ -98,14 +105,24 @@
     yeniDosyalar = [];
     govde.innerHTML = `
     <form class="ue-yeni" novalidate>
+      <div class="ue-yeni-sol">
       <div class="ue-adim"><span>1</span><h2>Resimler</h2></div>
       <label class="ue-birak" tabindex="0">
         <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
         <b>Resimleri buraya bırak ya da seç</b><small>JPEG, PNG, WebP · en çok 15 resim · ilk resim kapak olur</small>
       </label>
       <div class="ue-resimler" data-yeni-resim></div>
+      <div class="ue-adim"><span>2</span><h2>Ürünü anlat</h2></div>
+      <textarea name="kaba_metin" rows="7" maxlength="6000" placeholder="Resme bakarak kendi cümlelerinle yaz: içinde neler var, renk, malzeme, adet, kutu/tepsi tipi, kişiselleştirme… Örn: 41'li pembe şakayık buketi, cam kutuda 80 çikolata, çikolata etiketlerine çift isimleri yazılıyor, gold konsept."></textarea>
 
-      <div class="ue-adim"><span>2</span><h2>Kategoriler</h2></div>
+      <div class="ue-adim"><span>3</span><h2>Fiyat</h2></div>
+      <div class="ue-sira">
+        <label>Satış fiyatı (₺)<input name="fiyat" inputmode="decimal" required placeholder="3750"></label>
+        <label>İndirimli fiyat (₺, isteğe bağlı)<input name="indirimli_fiyat" inputmode="decimal" placeholder="3500"></label>
+      </div>
+      </div>
+      <div class="ue-yeni-sag">
+      <div class="ue-adim"><span>4</span><h2>Kategoriler</h2><small class="ue-kat-say" data-kat-say></small></div>
       <p class="ue-ipucu">Ürünün sitede görüneceği kategorileri seç (birden çok olabilir). Desi, kişiselleştirme ve kod serisi seçtiğin kategorilerden gelir; aşağıda değiştirebilirsin.</p>
       <input type="search" placeholder="Kategori ara…" data-kat-ara aria-label="Kategori ara">
       <div class="ue-katlar ue-katlar--yeni">${V.kategoriler.map(k => `<label class="ue-kcip${+k.haric ? ' ue-kcip--genel' : ''}"><input type="checkbox" name="kategori_idleri[]" value="${e(k.id)}"><span>${e(k.ad)}</span></label>`).join('')}</div>
@@ -118,16 +135,11 @@
         <label>Kişiselleştirme<select name="secenek_set_id" data-alan="secenek_set_id"><option value="">— Yok —</option><option value="__icerik">✨ İçeriğe göre seç (tepsi: yüzüklük / cezve var-yok)</option>${V.setler.map(x => `<option value="${e(x.id)}">${e(x.ad)}</option>`).join('')}</select><small class="ue-kaynak"></small><small class="ue-set-alan"></small></label>
       </div>
 
-      <div class="ue-adim"><span>3</span><h2>Ürünü anlat</h2></div>
-      <textarea name="kaba_metin" rows="6" maxlength="6000" placeholder="Resme bakarak kendi cümlelerinle yaz: içinde neler var, renk, malzeme, adet, kutu/tepsi tipi, kişiselleştirme… Örn: 41'li pembe şakayık buketi, cam kutuda 80 çikolata, çikolata etiketlerine çift isimleri yazılıyor, gold konsept."></textarea>
-
-      <div class="ue-adim"><span>4</span><h2>Fiyat</h2></div>
-      <div class="ue-sira">
-        <label>Satış fiyatı (₺)<input name="fiyat" inputmode="decimal" required placeholder="3750"></label>
-        <label>İndirimli fiyat (₺, isteğe bağlı)<input name="indirimli_fiyat" inputmode="decimal" placeholder="3500"></label>
       </div>
+      <div class="ue-yeni-alt">
       <p class="ue-hata" role="alert"></p>
       <div class="ue-dugmeler"><button type="button" class="dg" data-git="">Vazgeç</button><button class="dg dg--ana" type="submit">Kaydet ve içeriği oluştur →</button></div>
+      </div>
     </form>`;
     const f = govde.querySelector('form'), inp = f.querySelector('input[type=file]'), bir = f.querySelector('.ue-birak'), kutu = f.querySelector('[data-yeni-resim]');
     const ciz2 = () => {
@@ -140,6 +152,7 @@
     const doldur = () => {
       const ids = [...f.querySelectorAll('[name="kategori_idleri[]"]:checked')].map(c => c.value);
       std.hidden = !ids.length; const v = varsayilan(ids);
+      f.querySelector('[data-kat-say]').textContent = ids.length ? ids.length + ' seçili' : '';
       f.querySelectorAll('[data-alan]').forEach(el => {
         const k = el.dataset.alan, kay = el.closest('label').querySelector('.ue-kaynak');
         if (el.dataset.elle) { kay.textContent = 'elle değiştirildi'; return; }

@@ -44,6 +44,9 @@ $menuId = [
   'urun-asistani' => 'urun', 'meta' => 'urun', 'pazaryeri' => 'urun',
 ][$m] ?? 'ayar';
 
+// Yeni sipariş ve düzenleme artık yeni ekranda (klasik görünüme gitmez)
+if ($m === 'siparisler' && !empty($_GET['yeni'])) { header('Location: ' . ky_app_url('siparis-yeni.php')); exit; }
+if ($m === 'siparisler' && (int)($_GET['duzenle'] ?? 0) > 0) { header('Location: ' . ky_app_url('siparis-yeni.php?id=' . (int)$_GET['duzenle'])); exit; }
 $ara = mb_substr(trim((string)($_GET['ara'] ?? '')), 0, 60);
 $sekme = preg_match('/^[a-z_]{1,30}$/', (string)($_GET['sekme'] ?? '')) ? (string)$_GET['sekme'] : '';
 if ($m === 'personel' && $sekme === '') $sekme = 'kullanicilar';

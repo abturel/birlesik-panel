@@ -68,14 +68,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         if (!$jids) $cik(['ok' => false, 'hata' => 'İş yok.'], 400);
         $jin = implode(',', array_fill(0, count($jids), '?'));
         $pdo->prepare("UPDATE folyo_jobs SET status='cut', cut_at=UTC_TIMESTAMP() WHERE status='pending' AND id IN ($jin) AND siparis_id IN ($in)")->execute([...$jids, ...$ids]);
-        foreach ($ids as $sid) folyo_siparis_senkron($pdo, $sid); // siparis_folyo.durum -> kesildi
+        folyo_isaret_esitle($pdo, $ids); // siparis_folyo.durum -> kesildi + hepsi kesildiyse 'folyo basildi' isareti (kesim moduluyle ayni)
         $cik(['ok' => true]);
       }
       $uyari = [];
       foreach ($ids as $sid) foreach (folyo_siparis_senkron($pdo, $sid) as $u) $uyari[$sid][] = $u; // isim/tarih/sablon guncel
-      $st = $pdo->prepare("SELECT j.id, j.siparis_id, j.name1, j.name2, j.date_text, j.template_title, j.template_data, j.quantity, j.status
-        FROM siparis_folyo f JOIN folyo_jobs j ON j.id = f.job_id WHERE f.siparis_id IN ($in) ORDER BY f.siparis_id, f.id");
-      $st->execute($ids);
+      $kalem = count($ids) === 1 ? (int)($_POST['kalem'] ?? 0) : 0; // satirdaki tek folyo butonu: yalniz o kalem
+      $st = $pdo->prepare("SELECT j.id, j.siparis_id, f.id AS kalem_id, f.tur, j.name1, j.name2, j.date_text, j.template_title, j.template_data, j.quantity, j.status
+        FROM siparis_folyo f JOIN folyo_jobs j ON j.id = f.job_id WHERE f.siparis_id IN ($in)" . ($kalem > 0 ? ' AND f.id = ?' : '') . " ORDER BY f.siparis_id, f.id");
+      $st->execute($kalem > 0 ? [...$ids, $kalem] : $ids);
       $isler = []; $var = [];
       foreach ($st->fetchAll() as $j) { $j['template_data'] = json_decode((string)$j['template_data'], true); $isler[] = $j; $var[(int)$j['siparis_id']] = true; }
       $no = $pdo->prepare("SELECT id, siparis_no FROM siparisler WHERE id IN ($in)"); $no->execute($ids);
@@ -223,6 +224,23 @@ $hafta = count(array_filter($aktif, static fn($o) => $o['sev'] <= 1 || $o['manue
 $sekmeler = ['acil' => ['Acil', $acil], 'hafta' => ['Bu hafta', $hafta], 'tumu' => ['Tümü', count($aktif)], 'beklemede' => ['Beklemede', count($bekle)]];
 $ilk = (string)($_GET['sekme'] ?? '');
 if (!isset($sekmeler[$ilk])) $ilk = $acil > 0 ? 'acil' : 'tumu';
+/* Satirdaki cikti butonlari: siparisin folyo kalemleri (is durumuyla) ve "Folyo eslenmemis" icin urunun esleme aramasi */
+$kalemler = []; $eslemeAra = [];
+$tumId = array_map(static fn($o) => (int)$o['id'], $veri['sip']);
+if ($tumId) {
+  $pdo = db(); $inL = implode(',', array_fill(0, count($tumId), '?'));
+  $q = $pdo->prepare("SELECT f.id, f.siparis_id, f.tur, f.adet, f.job_id, j.status FROM siparis_folyo f LEFT JOIN folyo_jobs j ON j.id = f.job_id WHERE f.siparis_id IN ($inL) ORDER BY f.siparis_id, f.id");
+  $q->execute($tumId);
+  foreach ($q->fetchAll() as $k) $kalemler[(int)$k['siparis_id']][] = ['id' => (int)$k['id'], 'tur' => (string)$k['tur'], 'adet' => (int)$k['adet'], 'is' => (int)$k['job_id'] > 0, 'kesildi' => $k['status'] === 'cut'];
+  $eksikId = array_values(array_map(static fn($o) => (int)$o['id'], array_filter($veri['sip'], static fn($o) => $o['folyo_eksik'])));
+  if ($eksikId) {
+    $inE = implode(',', array_fill(0, count($eksikId), '?'));
+    $q = $pdo->prepare("SELECT s.id, iu.sku, iu.ad FROM siparisler s JOIN ikas_urun iu ON iu.id = COALESCE(s.ikas_urun_id,
+      (SELECT x.urun_id FROM ikas_siparis_satir x WHERE x.siparis_id = s.id ORDER BY x.id LIMIT 1)) WHERE s.id IN ($inE)");
+    $q->execute($eksikId);
+    foreach ($q->fetchAll() as $r) $eslemeAra[(int)$r['id']] = trim((string)$r['sku']) !== '' ? (string)$r['sku'] : (string)$r['ad'];
+  }
+}
 $app = static fn(string $p) => ky_e(ky_app_url($p));
 $v = static fn(string $f) => '?v=' . (int)@filemtime(__DIR__ . '/assets/ui/' . $f);
 
@@ -239,7 +257,7 @@ $rozet = static function (array $o): array {
   return ['rz--sonra', $f . ' gün kaldı'];
 };
 
-$satir = static function (array $o) use ($app, $rozet): void {
+$satir = static function (array $o) use ($app, $rozet, $kalemler, $eslemeAra): void {
   [$rs, $ry] = $rozet($o);
   $sabit = $o['manuel_sira'] !== null;
   $ad = $o['cift'] !== '' ? $o['cift'] : $o['musteri'];
@@ -254,7 +272,7 @@ $satir = static function (array $o) use ($app, $rozet): void {
             <b><?= ky_e($ad) ?></b> <?php if ($o['ikas']): ?><span class="sp-kaynak sp-kaynak--ikas" title="ikas'tan geldi"><?= ky_ui_ikon('magaza') ?>ikas</span><?php else: ?><span class="sp-kaynak" title="Elle girildi<?= $o['kaynak'] !== '' ? ' (' . ky_e($o['kaynak']) . ')' : '' ?>"><?= ky_ui_ikon('kalem') ?>Elle</span><?php endif; ?><?php if ($sabit): ?> <span class="cip cip--marka">Sabit</span><?php endif; ?>
             <small><?= ky_e($o['kategori'] !== '' ? $o['kategori'] : $o['urun']) ?> · <?= ky_e($o['no']) ?><?php if ($o['uyari'] !== ''): ?> · <em class="sp-uyari"><?= ky_e(mb_strimwidth($o['uyari'], 0, 60, '…', 'UTF-8')) ?></em><?php endif; ?>
             <?php if ($o['parca_eksik']): ?><span class="sp-mini sp-mini--isaret" title="Üründen parça çıkmadı: Ürün eşleme ekranında parçalarını gir">Parça eşlenmemiş</span><?php endif; ?>
-            <?php if ($o['folyo_eksik']): ?><span class="sp-mini sp-mini--isaret" title="Ürünün folyo eşlemesi yok: Ürün eşleme ekranında folyolarını gir">Folyo eşlenmemiş</span><?php endif; ?></small>
+</small>
             </div>
           </div>
           <div class="sp-tarih">
@@ -285,11 +303,24 @@ $satir = static function (array $o) use ($app, $rozet): void {
             <button type="button" class="dg dg--kucuk sp-yon" data-yon="-1" aria-label="Yukarı taşı">Yukarı</button>
             <button type="button" class="dg dg--kucuk sp-yon" data-yon="1" aria-label="Aşağı taşı">Aşağı</button>
             <button type="button" class="dg dg--kucuk <?= $sabit ? '' : 'dg--yumusak' ?>" data-sabit-btn><?= $sabit ? 'Sabiti kaldır' : 'En üste sabitle' ?></button>
-            <button type="button" class="dg dg--kucuk dg--yumusak" data-folyo data-ad="<?= ky_e($ad) ?>">Folyo &amp; etiket</button>
-            <button type="button" class="dg dg--kucuk dg--yumusak" data-folyo-svg data-ad="<?= ky_e($ad) ?>" title="Bütün folyo şablonları bu siparişin isimleriyle görünür; seçtiklerin tek SVG'de iner">Folyo SVG</button>
             <a class="dg dg--kucuk" href="<?= $app('siparis-yeni.php?id=' . (int)$o['id']) ?>">Düzenle</a>
           </div>
           <?= ky_serit_html($o['serit'], 'sp-serit') ?>
+<?php $kl = $kalemler[(int)$o['id']] ?? []; $ciktiSay = 1 + count(array_filter($kl, static fn($k) => $k['is'])); ?>
+          <div class="sp-cikti" data-no="<?= ky_e($o['no']) ?>" role="group" aria-label="Çıktı: <?= ky_e($ad) ?>">
+            <span class="sp-cikti-bas">Çıktı</span>
+            <button type="button" class="ck<?= $o['etiket'] ? ' ck--ok' : '' ?>" data-ck="etiket" title="Bu siparişin etiketini PDF (baskı tabakası) olarak indir; 'etiket basıldı' işaretlenir"><?= ky_ui_ikon($o['etiket'] ? 'tik' : 'etiket') ?>Etiket</button>
+<?php foreach ($kl as $k): ?>
+            <button type="button" class="ck<?= $k['kesildi'] ? ' ck--ok' : '' ?>" data-ck="folyo" data-kalem="<?= $k['id'] ?>"<?= $k['is'] ? '' : ' disabled' ?> title="<?= $k['is'] ? 'Yalnız bu folyoyu SVG olarak indir; kesildi sayılır' : 'Folyo işi oluşmadı (isim/şablon eksik olabilir): Ayarla' ?>"><?= ky_ui_ikon($k['kesildi'] ? 'tik' : 'makas') ?><?= ky_e($k['tur']) ?><?= $k['adet'] > 1 ? ' <small>×' . $k['adet'] . '</small>' : '' ?></button>
+<?php endforeach; ?>
+<?php if ($ciktiSay > 1): ?>
+            <button type="button" class="ck ck--tumu" data-ck="tumu" title="Etiketi ve bütün folyoları birlikte indir"><?= ky_ui_ikon('indir') ?>Tümü</button>
+<?php endif; ?>
+<?php if ($o['folyo_eksik']): ?>
+            <a class="ck ck--eksik" href="<?= $app('ikas-urunler.php?f=tum&q=' . rawurlencode($eslemeAra[(int)$o['id']] ?? $o['urun'])) ?>" title="Ürünün folyo eşlemesi yok: Ürün eşlemede folyolarını gir"><?= ky_ui_ikon('uyari') ?>Folyo eşlenmemiş<?= ky_ui_ikon('sag') ?></a>
+<?php endif; ?>
+            <button type="button" class="ck ck--sade" data-folyo data-ad="<?= ky_e($ad) ?>" title="Folyo yazısı, adet, etiket sayfası ve şablonu"><?= ky_ui_ikon('ayar') ?>Ayarla</button>
+          </div>
         </li>
 <?php
 };
@@ -340,4 +371,5 @@ ky_ui_baslat('Siparişler', 'siparisler');
   <script src="<?= $app('assets/ui/siparis-folyo.js') . $v('siparis-folyo.js') ?>"></script>
   <script src="<?= $app('assets/ui/siparis-folyo-svg.js') . $v('siparis-folyo-svg.js') ?>"></script>
   <script src="<?= $app('assets/ui/siparis-secim.js') . $v('siparis-secim.js') ?>"></script>
+  <script src="<?= $app('assets/ui/siparis-cikti.js') . $v('siparis-cikti.js') ?>"></script>
 <?php ky_ui_bitir('siparisler');

@@ -199,3 +199,29 @@
   .sp-sirala .sp > .sp-eylem { grid-column: 5 / -1; }
   .sp > .sp-eylem .dg { padding: 0 12px; }
 }
+
+/* Satir cikti butonlari: etiket + her folyo kalemi ayri (ayni tarz), Tumu; yapilmislar tikli */
+.sp > .sp-cikti { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 0 68px; }
+.sp-sirala .sp > .sp-cikti { margin-left: 106px; }
+.sp-cikti-bas { font-size: 12px; font-weight: 650; color: var(--soluk); text-transform: uppercase; letter-spacing: .04em; margin-right: 2px; }
+.ck { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: var(--hap); border: 1px solid var(--marka-200);
+  background: var(--yuzey); color: var(--marka); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; text-decoration: none; }
+.ck .i { width: 15px; height: 15px; }
+.ck small { font-weight: 600; color: var(--soluk); }
+.ck:hover { background: var(--marka-50); }
+.ck:focus-visible { outline: none; box-shadow: var(--odak); }
+.ck:disabled { opacity: .55; cursor: not-allowed; background: var(--zemin); }
+.ck--ok { border-color: var(--tamam-200); color: var(--tamam); background: var(--tamam-50); }
+.ck--ok:hover { background: var(--tamam-50); filter: brightness(.98); }
+.ck--tumu { background: var(--marka); border-color: var(--marka); color: #fff; }
+.ck--tumu:hover { background: var(--marka-koyu); }
+.ck--eksik { border-color: var(--bugun-200); color: var(--bugun); background: var(--bugun-50); }
+.ck--eksik:hover { background: var(--bugun-50); filter: brightness(.98); }
+.ck--sade { border-color: var(--cizgi-2); color: var(--yazi-2); }
+.ck--sade:hover { background: var(--zemin-2); }
+.ck.yukleniyor { opacity: .7; cursor: progress; }
+@media (max-width: 860px) {
+  .sp > .sp-cikti, .sp-sirala .sp > .sp-cikti { margin: 4px 10px 0 0; }
+  .ck { min-height: 40px; }
+  .sp-cikti-bas { display: none; }
+}

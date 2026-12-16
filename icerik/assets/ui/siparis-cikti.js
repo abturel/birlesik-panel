@@ -60,7 +60,7 @@
     e.preventDefault();
     var sid = +b.closest('.sp-cikti').dataset.sid, no = b.closest('.sp-cikti').dataset.no || String(sid);
     var tur = b.dataset.ck, satir = b.closest('.sp-cikti');
-    // Etiket: kaliba dizilmis baski PDF'i + yazdirma + kesim dosyasi penceresi (etiket-baski.js); "Tumu"nde folyolar asagida inmeye devam eder
+    // Etiket: kaliba dizilmis baski PDF penceresi (etiket-baski.js; indir / yazdir); "Tumu"nde folyolar asagida inmeye devam eder
     if (tur !== 'folyo' && window.kyEtiketBaski) {
       window.kyEtiketBaski.ac([sid], { bitti: function () { tamamla(satir.querySelector('[data-ck=etiket]')); esitle(sid, satir); bildir('Etiket basıldı olarak işaretlendi.'); } });
       if (tur === 'etiket' || !satir.querySelector('[data-ck=folyo]')) return;

@@ -410,7 +410,7 @@ ky_ui_baslat('Siparişler', 'siparisler');
 
   <div class="sp-secim" id="sp-secim" hidden data-folyo-kok="<?= $app('modules/folyo-kesim/') ?>" data-etiket-url="<?= $app('modules/atolye/api/etiket_zip_olustur.php') ?>" data-api="<?= $app('modules/atolye/api/siparisler.php') ?>">
     <b id="sp-secim-say">0 seçili</b>
-    <button type="button" class="dg dg--kucuk dg--ana" data-secim="etiket" title="Seçili siparişlerin etiketleri kalıba dizilmiş baskı PDF'i (yazdır) ve kesim dosyası; 'etiket basıldı' işaretlenir"><?= ky_ui_ikon('etiket') ?>Etiket çıkar</button>
+    <button type="button" class="dg dg--kucuk dg--ana" data-secim="etiket" title="Seçili siparişlerin etiketleri kalıba dizilmiş baskı PDF'i (indir / yazdır); 'etiket basıldı' işaretlenir"><?= ky_ui_ikon('etiket') ?>Etiket çıkar</button>
     <button type="button" class="dg dg--kucuk dg--ana" data-secim="folyo" title="Seçili siparişlerin folyoları tek SVG'de (renk başına dosya); 'kesildi' işaretlenir"><?= ky_ui_ikon('makas') ?>Folyo çıkar</button>
     <select class="sp-secim-sec" data-toplu="durum_id" aria-label="Aşama değiştir"><option value="">Aşama değiştir…</option><?php foreach ($durumSec as $d): ?><option value="<?= (int)$d['id'] ?>"><?= ky_e($d['ad']) ?></option><?php endforeach; ?></select>
     <select class="sp-secim-sec" data-toplu="atanan_kullanici_id" aria-label="Kişi ata"><option value="">Kişi ata…</option><option value="0">Atamayı kaldır</option><?php foreach ($kisiSec as $kk): ?><option value="<?= (int)$kk['id'] ?>"><?= ky_e($kk['ad']) ?></option><?php endforeach; ?></select>
@@ -430,7 +430,7 @@ ky_ui_baslat('Siparişler', 'siparisler');
   <dialog class="fy fs" id="fs-dlg" aria-labelledby="fs-baslik"><div class="fy-ic" id="fs-ic"></div></dialog>
   <script src="<?= $app('assets/ui/siparis-folyo.js') . $v('siparis-folyo.js') ?>"></script>
   <script src="<?= $app('assets/ui/siparis-folyo-svg.js') . $v('siparis-folyo-svg.js') ?>"></script>
-  <script src="<?= $app('assets/ui/etiket-baski.js') . $v('etiket-baski.js') ?>" data-api="<?= $app('modules/atolye/api/etiket_zip_olustur.php') ?>"></script>
+  <script src="<?= $app('assets/ui/etiket-baski.js') . $v('etiket-baski.js') ?>" data-api="<?= $app('modules/atolye/api/etiket_zip_olustur.php') ?>" data-arac="<?= $app('modules/etiket/index.php') ?>"></script>
   <script src="<?= $app('assets/ui/siparis-secim.js') . $v('siparis-secim.js') ?>"></script>
   <script src="<?= $app('assets/ui/siparis-cikti.js') . $v('siparis-cikti.js') ?>"></script>
   <script src="<?= $app('assets/ui/siparis-panel.js') . $v('siparis-panel.js') ?>"></script>

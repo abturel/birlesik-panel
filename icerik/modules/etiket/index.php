@@ -620,15 +620,19 @@ function drawMarks(page,S,mm){const PH=page.getHeight();const L=mm(4),k=PDFLib.r
   corners.forEach(([cxmm,cymm],i)=>{const x=mm(cxmm),y=PH-mm(cymm);const sx=(i%2===0)?1:-1,sy=(i<2)?-1:1;
     page.drawLine({start:{x,y},end:{x:x+sx*L,y},thickness:lw,color:k});
     page.drawLine({start:{x,y},end:{x,y:y+sy*L},thickness:lw,color:k});});}
-async function ordersToPDFBytes(orders,label){const S=readSheet();const per=S.cols*S.rows;const mm=v=>v*72/25.4;const sheets=[];
+/* Sayfa dizilimi (sheets: her sayfa hucre sirasiyla JPEG dataURL listesi) ve cizim ayri: siparis baski penceresi (kopru) ayni cizimi kullanir. */
+function ordersToSheets(orders,S){const per=S.cols*S.rows;const sheets=[];
   if(S.mode==='fill'){orders.forEach(o=>{const url=o._full.toDataURL('image/jpeg',0.92);const np=o.qty||1;for(let p=0;p<np;p++){const arr=[];for(let k=0;k<per;k++)arr.push(url);sheets.push(arr);}});}
   else{const flat=[];orders.forEach(o=>{const url=o._full.toDataURL('image/jpeg',0.92);const q=o.qty||1;for(let k=0;k<q;k++)flat.push(url);});for(let i=0;i<flat.length;i+=per)sheets.push(flat.slice(i,i+per));}
+  return sheets;}
+async function ordersToPDFBytes(orders,label){const S=readSheet();return sheetsToPDFBytes(ordersToSheets(orders,S),S,label);}
+async function sheetsToPDFBytes(sheets,S,label,kalipBytes){const mm=v=>v*72/25.4;
   if(!sheets.length)return null;
-  const out=await PDFLib.PDFDocument.create();let tmpl=null;if(KALIP){try{tmpl=await PDFLib.PDFDocument.load(dataURLtoBytes(KALIP));}catch(e){toast('Kalıp okunamadı, beyaz sayfa');}}
+  const out=await PDFLib.PDFDocument.create();let tmpl=null;if(KALIP||kalipBytes){try{tmpl=await PDFLib.PDFDocument.load(KALIP?dataURLtoBytes(KALIP):kalipBytes);}catch(e){toast('Kalıp okunamadı, beyaz sayfa');}}
   let lbl=null;if(label){try{const li=labelImg(label);lbl={im:await out.embedPng(dataURLtoBytes(li.url)),w:li.w,h:li.h};}catch(e){}}
   const emb={};async function img(u){if(!emb[u])emb[u]=await out.embedJpg(dataURLtoBytes(u));return emb[u];}
   for(const arr of sheets){let page;if(tmpl){const [cp]=await out.copyPages(tmpl,[0]);page=out.addPage(cp);}else page=out.addPage([mm(S.pw),mm(S.ph)]);const PH=page.getHeight();
-    for(let idx=0;idx<arr.length;idx++){const r=Math.floor(idx/S.cols),c=idx%S.cols;const x=mm(S.mx+c*(S.cell+S.gap)),y=PH-mm(S.my+r*(S.cell+S.gap))-mm(S.cell);page.drawImage(await img(arr[idx]),{x,y,width:mm(S.cell),height:mm(S.cell)});if(S.cut)page.drawRectangle({x,y,width:mm(S.cell),height:mm(S.cell),borderColor:PDFLib.rgb(.75,.75,.75),borderWidth:0.3});}
+    for(let idx=0;idx<arr.length;idx++){if(!arr[idx])continue;const r=Math.floor(idx/S.cols),c=idx%S.cols;const x=mm(S.mx+c*(S.cell+S.gap)),y=PH-mm(S.my+r*(S.cell+S.gap))-mm(S.cell);page.drawImage(await img(arr[idx]),{x,y,width:mm(S.cell),height:mm(S.cell)});if(S.cut)page.drawRectangle({x,y,width:mm(S.cell),height:mm(S.cell),borderColor:PDFLib.rgb(.75,.75,.75),borderWidth:0.3});}
     if(S.marks&&!tmpl)drawMarks(page,S,mm);
     if(lbl){const hmm=6.5,wmm=hmm*lbl.w/lbl.h,cx=mm(S.pw/2)-mm(wmm)/2;page.drawImage(lbl.im,{x:cx,y:PH-mm(6)-mm(hmm),width:mm(wmm),height:mm(hmm)});page.drawImage(lbl.im,{x:cx,y:mm(6),width:mm(wmm),height:mm(hmm)});}
     await new Promise(r=>setTimeout(r,0));}
@@ -935,6 +939,44 @@ setTimeout(()=>{drawSingle();},700);
            cariler:CARILER.map(c=>({id:c.id,name:c.name,price:c.price||0}))},[buf]);
     }catch(err){say({tip:'hata',m:String(err&&err.message||err)});}
     finally{downloadPDF=orig;busy=false;}
+  });
+  say({tip:'hazir'});
+})();
+/* ---------- siparis etiket baskisi koprusu (assets/ui/etiket-baski.js; yalniz ayni kokenli ust pencere) ----------
+   {ky:'etiket-kontrol', satirlar:[{id,satir}]} -> her satir Toplu Liste ile ayni okunur (sablon, isimler, tarih, renk) + kucuk onizleme.
+   {ky:'etiket-baski', satirlar:[{id,satir,adet}], yerlesim:'sayfa'|'seq'|'fill'} -> Toplu Liste/Ozel model ile AYNI cizim (drawTpl) ve
+   AYNI PDF (sheetsToPDFBytes; kalip: aracta yuklu kalip, yoksa ARMS bos sablonu). Cari kaydi yapilmaz. */
+(function(){
+  if(window.parent===window)return;
+  const ORG=location.origin;let mesgul=false;
+  const say=(o,tr)=>window.parent.postMessage(Object.assign({ky:'etiket-baski-yanit'},o),ORG,tr||[]);
+  function oku(satir){const p=splitFields(satir||'');if(!p.length)return{hata:'Satır boş'};const c=classifyBulk(p);
+    const tpl=c.tpl?findTpl(c.tpl):plainTpl();if(!tpl)return{hata:'Şablon yok → "'+c.tpl+'"'};if(!c.names)return{hata:'İsim bulunamadı'};
+    const sp=splitNames(c.names);return{tpl,n1:sp.n1,n2:sp.n2,dt:c.date||'',color:c.color,not:sp.warn?'İsim ayracı yok, ortadan bölündü: '+sp.n1+' & '+sp.n2:''};}
+  async function fontlar(tpls){const ad=new Set();tpls.forEach(t=>Object.values(t.zones||{}).forEach(z=>{if(z&&z.font)ad.add(z.font);}));
+    try{await Promise.all([...ad].map(f=>document.fonts.load('40px "'+f+'"')));await document.fonts.ready;}catch(e){}}
+  function ciz(o){const c=document.createElement('canvas');c.width=c.height=SIZE;drawTpl(c.getContext('2d'),o.tpl,o);return c;}
+  window.addEventListener('message',async e=>{
+    if(e.origin!==ORG||e.source!==window.parent)return;const d=e.data;if(!d||(d.ky!=='etiket-kontrol'&&d.ky!=='etiket-baski'))return;
+    if(mesgul){say({tip:'hata',m:'Önceki işlem sürüyor'});return;}mesgul=true;
+    try{
+      const ok=(d.satirlar||[]).map(x=>Object.assign({id:x.id,adet:Math.max(0,Math.min(1760,parseInt(x.adet)||0))},oku(x.satir)));
+      await fontlar(ok.filter(o=>o.tpl).map(o=>o.tpl));
+      if(d.ky==='etiket-kontrol'){
+        say({tip:'kontrol',satirlar:ok.map(o=>{if(o.hata)return{id:o.id,hata:o.hata};const k=document.createElement('canvas');k.width=k.height=160;k.getContext('2d').drawImage(ciz(o),0,0,160,160);
+          return{id:o.id,sablon:codeLabel(o.tpl.code),isim:o.n1+(o.n2?' & '+o.n2:''),tarih:o.dt,renk:colorName(o.color),not:o.not,onizleme:k.toDataURL('image/jpeg',0.85)};}),sayfa:readSheet()});
+        return;}
+      const S=Object.assign({},readSheet()),per=S.cols*S.rows,ys=d.yerlesim;const gec=ok.filter(o=>!o.hata&&o.adet>0);if(!gec.length)throw new Error('Basılacak etiket yok');
+      say({tip:'durum',m:'Etiketler çiziliyor'});const url=gec.map(o=>ciz(o).toDataURL('image/jpeg',0.92));let sheets;
+      if(ys==='fill'||ys==='seq'){S.mode=ys;sheets=ordersToSheets(gec.map((o,i)=>({_full:{toDataURL:()=>url[i]},qty:ys==='fill'?Math.ceil(o.adet/per):o.adet})),S);}
+      else{sheets=[];gec.forEach((o,i)=>{for(let k=0;k<o.adet;k+=per)sheets.push(Array.from({length:Math.min(per,o.adet-k)},()=>url[i]));});}
+      let kb=null;if(!KALIP){try{kb=new Uint8Array(await (await fetch('../atolye/api/etiket-kalip/ky-329x483-arms.pdf',{credentials:'same-origin'})).arrayBuffer());}catch(x){}}
+      say({tip:'durum',m:'PDF hazırlanıyor ('+sheets.length+' sayfa)'});
+      const res=await sheetsToPDFBytes(sheets,S,null,kb);if(!res)throw new Error('PDF üretilemedi');
+      const buf=res.bytes.buffer.slice(res.bytes.byteOffset,res.bytes.byteOffset+res.bytes.byteLength);
+      say({tip:'pdf',bytes:buf,sayfa:res.sheets,idler:gec.map(o=>o.id),toplam:sheets.reduce((t,a)=>t+a.length,0),kalip:!!(KALIP||kb)},[buf]);
+    }catch(err){say({tip:'hata',m:String(err&&err.message||err)});}
+    finally{mesgul=false;}
   });
   say({tip:'hazir'});
 })();

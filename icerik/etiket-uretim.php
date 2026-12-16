@@ -122,7 +122,7 @@ ky_ui_baslat('Etiket & Üretim', 'etiket');
 
 
 <?php require_once __DIR__ . '/app/depo.php'; echo ky_depo_boot('ana'); ?>
-<script src="<?= $app('assets/ui/etiket-baski.js') ?>?v=<?= (int)@filemtime(__DIR__ . '/assets/ui/etiket-baski.js') ?>" data-api="<?= $app('modules/atolye/api/etiket_zip_olustur.php') ?>"></script>
+<script src="<?= $app('assets/ui/etiket-baski.js') ?>?v=<?= (int)@filemtime(__DIR__ . '/assets/ui/etiket-baski.js') ?>" data-api="<?= $app('modules/atolye/api/etiket_zip_olustur.php') ?>" data-arac="<?= $app('modules/etiket/index.php') ?>"></script>
 <script>
 (function () {
   var liste = document.getElementById('liste'), form = document.getElementById('etiket-form'), gonder = document.getElementById('et-gonder'), tan = document.getElementById('tanindi');

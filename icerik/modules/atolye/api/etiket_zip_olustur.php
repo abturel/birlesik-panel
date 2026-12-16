@@ -38,8 +38,7 @@ if ($onizleme) {
 }
 // bicim: zip (eski davranis) | pdf (baski tabakasi, etiket_store kyhome_sheet_v1) | png (ilk etiket, tek dosya)
 $bicim = in_array($data['bicim'] ?? 'zip', ['zip', 'pdf', 'png'], true) ? ($data['bicim'] ?? 'zip') : 'zip';
-// duzen=kalip: kalipli baski (329x483 ARMS kalibi, siparis basina etiket adedi kadar hucre; etiket_pdf.inc.php)
-$duzen = in_array($data['duzen'] ?? 'tabaka', ['tek', 'kalip'], true) ? $data['duzen'] : 'tabaka';
+$duzen = ($data['duzen'] ?? 'tabaka') === 'tek' ? 'tek' : 'tabaka';
 // sablon_zorunlu: siparise sablon atanmamissa ilk aktif sablona DUSMEZ, "sablon yok" yazar (yeni toplu cikti).
 $sablonZorunlu = !empty($data['sablon_zorunlu']);
 $isaretle = !empty($data['isaretle']) && empty($data['test_mode']);
@@ -52,53 +51,29 @@ $ids = $data['ids'] ?? []; if (is_string($ids)) $ids = array_filter(array_map('i
 $tarihVar = isset($data['tarih']) ? intval($data['tarih']) : 1;
 $fallbackKod = preg_replace('/[^A-Za-z0-9_-]/', '', $data['sablon'] ?? 'KY-01');
 require_once __DIR__ . '/etiket_pdf.inc.php';
-// ---- Etiket baski penceresi (assets/ui/etiket-baski.js): bilgi | kesim | kesim_ayar. Etiket cizmez, yalniz siparis bilgisi / kesim dosyasi. ----
-if (in_array($data['bicim'] ?? '', ['bilgi', 'kesim', 'kesim_ayar'], true) && empty($data['test_mode'])) {
+// ---- Etiket baski penceresi (assets/ui/etiket-baski.js): bilgi | isaretle. PDF'i Etiket Sistemi'nin kendi kodu uretir (modules/etiket kopru). ----
+if (in_array($data['bicim'] ?? '', ['bilgi', 'isaretle'], true) && empty($data['test_mode'])) {
     $jc = static function (array $d, int $kod = 200): never { http_response_code($kod); header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store'); echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; };
-    $tabaka = ky_etiket_tabaka($pdo); $per = $tabaka['cols'] * $tabaka['rows']; $kalip = ky_etiket_kalip();
-    if ($data['bicim'] === 'kesim_ayar') {
-        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') $jc(['hata' => 'POST gerekli.'], 405);
-        if (($_SESSION['rol'] ?? '') !== 'admin') $jc(['hata' => 'Kesim ayarını yalnız yönetici değiştirir.'], 403);
-        $k = ky_etiket_kesim_temizle(is_array($data['kesim'] ?? null) ? $data['kesim'] : [], $tabaka);
-        $pdo->prepare("INSERT INTO etiket_store (k, v, updated_by) VALUES ('kyhome_kesim_v1', ?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v), updated_by = VALUES(updated_by)")
-            ->execute([json_encode($k), mb_substr((string)($_SESSION['kadi'] ?? ''), 0, 60)]);
-        $jc(['ok' => true, 'kesim' => $k]);
-    }
     if (!$ids) $jc(['hata' => 'Etiket için seçili sipariş yok.'], 400);
     $ids = array_slice(array_values(array_unique($ids)), 0, 200);
-    $adetIste = is_array($data['adetler'] ?? null) ? $data['adetler'] : [];
-    $adetAl = static fn(array $s): int => isset($adetIste[$s['id']]) ? max(0, min($per * 20, (int)$adetIste[$s['id']])) : ky_etiket_oneri_adet($s, $per);
+    require_once __DIR__ . '/../../../app/ana_veri.php';
+    if ($data['bicim'] === 'isaretle') { // PDF indirildi / yazdirildi -> "etiket basildi" (POST; config.php kaynak denetimi)
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') $jc(['hata' => 'POST gerekli.'], 405);
+        $jc(['ok' => true, 'adet' => ky_etiket_isaretle($ids, true, (string)($_SESSION['kadi'] ?? ''))]);
+    }
+    $tabaka = ky_etiket_tabaka($pdo); $per = $tabaka['cols'] * $tabaka['rows'];
     $ph = implode(',', array_fill(0, count($ids), '?'));
-    $st = $pdo->prepare("SELECT s.id, s.siparis_no, s.detaylar, s.musteri_adi, s.cikolata_adedi, s.etiket_sayfa, s.etiket_kodu, s.etiket_sablon_id, t.kod AS sablon_kod, t.aktif AS sablon_aktif
-                         FROM siparisler s LEFT JOIN etiket_sablonlari t ON t.id = s.etiket_sablon_id WHERE s.id IN ($ph)");
+    $st = $pdo->prepare("SELECT id, siparis_no, cikolata_adedi, etiket_sayfa FROM siparisler WHERE id IN ($ph)");
     $st->execute($ids); $sat = []; foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) $sat[(int)$r['id']] = $r;
-    $yerlesim = ($data['yerlesim'] ?? '') === 'satir' ? 'satir' : 'sayfa';
-    if ($data['bicim'] === 'bilgi') {
-        $liste = [];
-        foreach ($ids as $id) { if (!isset($sat[$id])) continue; $s = $sat[$id]; $p = ky_parse_detay($s['detaylar'] ?? '');
-            $cift = trim($p['isim1'] . ($p['isim2'] !== '' ? ' & ' . $p['isim2'] : '')) ?: (string)$s['musteri_adi'];
-            $uyari = !$s['etiket_sablon_id'] ? 'Etiket şablonu seçilmemiş' . ($s['etiket_kodu'] ? ' (' . $s['etiket_kodu'] . ')' : '') : (!$s['sablon_kod'] ? 'Şablon bulunamadı' : (!(int)$s['sablon_aktif'] ? 'Şablon pasif' : ''));
-            if ($uyari === '' && $p['isim1'] === '') $uyari = 'İsim okunamadı';
-            $liste[] = ['id' => $id, 'no' => (string)$s['siparis_no'], 'cift' => $cift, 'tarih' => $p['tarih'], 'sablon' => (string)($s['sablon_kod'] ?: $s['etiket_kodu']),
-                        'adet' => ky_etiket_oneri_adet($s, $per), 'cikolata' => $s['cikolata_adedi'] === null ? null : (int)$s['cikolata_adedi'], 'uyari' => $uyari];
-        }
-        $jc(['ok' => true, 'siparisler' => $liste, 'tabaka' => $tabaka, 'per' => $per, 'kalip' => (bool)$kalip, 'kesim' => ky_etiket_kesim_ayar($pdo, $tabaka), 'yonetici' => ($_SESSION['rol'] ?? '') === 'admin']);
+    $av = []; foreach (ky_ana_veri()['sip'] as $o) $av[(int)$o['id']] = $o;
+    $liste = [];
+    foreach ($ids as $id) {
+        if (!isset($sat[$id])) continue; $o = $av[$id] ?? null;
+        $liste[] = ['id' => $id, 'no' => (string)$sat[$id]['siparis_no'], 'cift' => $o ? (string)$o['cift'] : '', 'satir' => $o ? ky_etiket_satiri($o) : '',
+                    'adet' => ky_etiket_oneri_adet($sat[$id], $per), 'cikolata' => $sat[$id]['cikolata_adedi'] === null ? null : (int)$sat[$id]['cikolata_adedi'],
+                    'uyari' => $o ? '' : 'Sipariş arşivde (aktif değil)'];
     }
-    // kesim: ids = PDF'te cikan siparisler (X-Etiket-Idler), ayni adet ve yerlesim -> ayni hucreler
-    $k = ky_etiket_kesim_ayar($pdo, $tabaka); if (in_array($data['format'] ?? '', ['pdf', 'dxf'], true)) $k['bicim'] = $data['format'];
-    $adetler = []; foreach ($ids as $id) if (isset($sat[$id])) $adetler[$id] = $adetAl($sat[$id]);
-    $sayfalar = ky_etiket_yerlesim($adetler, $tabaka, $yerlesim);
-    if (!$sayfalar) $jc(['hata' => 'Kesilecek etiket yok.'], 422);
-    $uz = $k['bicim']; $ad = 'etiket-kesim-' . date('Ymd-Hi');
-    $dosya = static fn(array $h): string => $uz === 'dxf' ? ky_etiket_kesim_dxf($tabaka, $h, $k) : ky_etiket_kesim_pdf($tabaka, $h, $k, $kalip);
-    header('Cache-Control: no-store'); header('X-Etiket-Sayfa: ' . count($sayfalar));
-    if (count($sayfalar) === 1) {
-        $b = $dosya($sayfalar[0]);
-        header('Content-Type: ' . ($uz === 'dxf' ? 'application/dxf' : 'application/pdf')); header('Content-Disposition: attachment; filename="' . $ad . '.' . $uz . '"'); header('Content-Length: ' . strlen($b)); echo $b; exit;
-    }
-    $tz = tempnam(sys_get_temp_dir(), 'ky_kesim_'); $z = new ZipArchive(); $z->open($tz, ZipArchive::CREATE | ZipArchive::OVERWRITE);
-    foreach ($sayfalar as $i => $h) $z->addFromString($ad . '-sayfa-' . ($i + 1) . '.' . $uz, $dosya($h));
-    $z->close(); header('Content-Type: application/zip'); header('Content-Disposition: attachment; filename="' . $ad . '.zip"'); header('Content-Length: ' . filesize($tz)); readfile($tz); @unlink($tz); exit;
+    $jc(['ok' => true, 'siparisler' => $liste, 'per' => $per, 'tabaka' => $tabaka]);
 }
 if (!$ids && !$testMode) { http_response_code(400); header('Content-Type: application/json; charset=utf-8'); echo json_encode(['hata'=>'Etiket için seçili sipariş yok.'], JSON_UNESCAPED_UNICODE); exit; }
 
@@ -395,15 +370,6 @@ if($bicim!=='zip'){
         foreach($dosyalar as $ad=>$b) $z->addFromString($ad,$b);
         if($errors) $z->addFromString('_cikmayanlar.txt',implode("\n",$errors));
         $z->close(); header('Content-Type: application/zip'); header('Content-Disposition: attachment; filename="etiketler-png-'.date('Ymd-Hi').'.zip"'); header('Content-Length: '.filesize($tz)); readfile($tz); @unlink($tz); exit;
-    }
-    if($duzen==='kalip'){ // kalipli baski: siparis basina etiket adedi kadar hucre, ARMS kalibi aynen
-        $tabaka=ky_etiket_tabaka($pdo); $per=$tabaka['cols']*$tabaka['rows']; $adetIste=is_array($data['adetler']??null)?$data['adetler']:[]; $adetler=[];
-        foreach($cikti as $i=>$c){ $s=$byId[$c['id']]; $adetler[$i]=isset($adetIste[$c['id']])?max(0,min($per*20,(int)$adetIste[$c['id']])):ky_etiket_oneri_adet($s,$per); }
-        $sayfalar=ky_etiket_yerlesim($adetler,$tabaka,($data['yerlesim']??'')==='satir'?'satir':'sayfa');
-        if(!$sayfalar){ http_response_code(422); header('Content-Type: application/json; charset=utf-8'); echo json_encode(['hata'=>'Basılacak etiket yok (adetler 0).'],JSON_UNESCAPED_UNICODE); exit; }
-        $pdf=ky_etiket_pdf_kalip($cikti,$tabaka,$sayfalar,ky_etiket_kalip());
-        header('X-Etiket-Idler: '.implode(',',array_column($cikti,'id'))); header('X-Etiket-Sayfa: '.count($sayfalar)); header('X-Etiket-Toplam: '.array_sum($adetler));
-        header('Content-Type: application/pdf'); header('Content-Disposition: inline; filename="etiket-baski-'.date('Ymd-Hi').'.pdf"'); header('Content-Length: '.strlen($pdf)); echo $pdf; exit;
     }
     $pdf=ky_etiket_pdf($cikti, ky_etiket_tabaka($pdo), $duzen);
     header('Content-Type: application/pdf'); header('Content-Disposition: attachment; filename="etiketler-'.date('Ymd-Hi').'.pdf"'); header('Content-Length: '.strlen($pdf)); echo $pdf; exit;

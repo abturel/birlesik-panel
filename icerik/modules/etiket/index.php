@@ -689,9 +689,9 @@ const KKEY="kyhome_kalip_v1";let KALIP=null;
 function loadKalip(){try{KALIP=KV.getItem(KKEY)||null;}catch(e){KALIP=null;}updateKalipUI();}
 function saveKalip(){try{if(KALIP)KV.setItem(KKEY,KALIP);else KV.removeItem(KKEY);}catch(e){toast('Kalıp çok büyük — sunucu sürümünü kullan');}}
 function updateKalipUI(){const st=document.getElementById('kalipStat'),del=document.getElementById('kalipDel'),bt=document.getElementById('kalipBtn');if(!st)return;
-  st.textContent='Sabit kalıp: ARMS işaretli boş şablon (329×483) — üst ve alt KY yazıları her sayfada, kaldırılamaz';if(del)del.style.display='none';if(bt)bt.style.display='none';}
+  st.textContent='Sabit kalıp: ARMS işaretli boş şablon (329×483) — üst ve alt KY yazıları her sayfada, kaldırılamaz (cariye yapılan işte KY yerine yalnız cari adı yazılır)';if(del)del.style.display='none';if(bt)bt.style.display='none';}
 /* ---- Sabit kalip ve KY korumasi (16.12.2026, Ahmet): her baski sayfasi ARMS bos sablonunun aynisi; ust/alt "KY" (KY Home isareti) her sayfada,
-   yeri/boyutu degismez, hicbir secenekle kaldirilamaz (atolyede baska firmalarin etiketleriyle karismasin). Etiket ve cari yazisi KY'ye binmez.
+   yeri/boyutu degismez, hicbir secenekle kaldirilamaz — TEK istisna: cari isinde KY yerine cari adi, bkz. cariYerlesim (atolyede baska firmalarin etiketleriyle karismasin). Etiket ve cari yazisi KY'ye binmez.
    Kalip okunamazsa PDF URETILMEZ (KY'siz sayfa cikmaz). Yuklenen kalip (KALIP) baskida kullanilmaz. */
 const KALIP_SABIT_URL='../atolye/api/etiket-kalip/ky-329x483-arms.pdf';let KALIP_SABIT=null;
 const KY_ALAN=[{x:160.1,y:3.9,w:8.8,h:5.0},{x:151.2,y:469.2,w:8.8,h:5.1}]; // mm, ustten (kaliptaki KY yazilari)
@@ -717,7 +717,15 @@ document.getElementById('kalipBtn').onclick=()=>document.getElementById('fileKal
 document.getElementById('fileKalip').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{KALIP=rd.result;saveKalip();updateKalipUI();toast('Kalıp yüklendi ✓');};rd.readAsDataURL(f);e.target.value='';};
 document.getElementById('kalipDel').onclick=()=>{KALIP=null;saveKalip();updateKalipUI();toast('Kalıp kaldırıldı');};
 function dataURLtoBytes(u){const b=atob(u.split(',')[1]);const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;}
-function labelImg(text){const fs=72,pad=16;const m=document.createElement('canvas').getContext('2d');m.font=fs+'px Jost, Arial, sans-serif';const w=Math.ceil(m.measureText(text).width)+pad*2,h=fs+pad*2;const cv=document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d');c.font=fs+'px Jost, Arial, sans-serif';c.fillStyle='#333333';c.textAlign='center';c.textBaseline='middle';c.fillText(text,w/2,h/2);return{url:cv.toDataURL('image/png'),w,h};}
+/* Cari adi gorseli (KY yerine): siyah, KY ile ayni agirlikta; tight kirpilir. cap: "H" yuksekligi (px), base: taban cizgisinin ustten konumu (px). */
+function labelImg(text){const fs=120,F='600 '+fs+'px Jost, Arial, sans-serif';const m=document.createElement('canvas').getContext('2d');m.font=F;
+  const t=m.measureText(text),h=m.measureText('H');const asc=Math.ceil(Math.max(t.actualBoundingBoxAscent||fs*.8,h.actualBoundingBoxAscent||fs*.7))+4,dsc=Math.ceil(t.actualBoundingBoxDescent||fs*.2)+4;
+  const w=Math.ceil(t.width)+8,H=asc+dsc;const cv=document.createElement('canvas');cv.width=w;cv.height=H;const c=cv.getContext('2d');c.font=F;c.fillStyle='#000';c.textAlign='center';c.textBaseline='alphabetic';c.fillText(text,w/2,asc);
+  return{url:cv.toDataURL('image/png'),w,h:H,cap:(h.actualBoundingBoxAscent||fs*.7),base:asc};}
+/* Cari isi (16.12 kuralinin tek istisnasi, 17.12.2026 Ahmet): cari secilmisse kaliptaki ust/alt KY beyazla ortulur, yerine YALNIZ cari adi
+   KY'nin yerinde (ortali, KY ile ayni taban cizgisi ve harf boyu) yazilir. Cari yoksa KY kalir. ARMS'a ve etiketlere binmez. */
+function cariYerlesim(li){const capMm=5.0;let k=capMm/li.cap;const MAXW=140;if(li.w*k>MAXW)k=MAXW/li.w;
+  return KY_ALAN.map(a=>{const w=li.w*k,h=li.h*k,taban=a.y+a.h;return{x:a.x+a.w/2-w/2,y:taban-li.base*k,w,h};});}
 function drawMarks(page,S,mm){const PH=page.getHeight();const L=mm(4),k=PDFLib.rgb(0,0,0),lw=0.3;
   const corners=[[S.mx,S.my],[S.mx+S.cols*S.cell+(S.cols-1)*S.gap,S.my],[S.mx,S.my+S.rows*S.cell+(S.rows-1)*S.gap],[S.mx+S.cols*S.cell+(S.cols-1)*S.gap,S.my+S.rows*S.cell+(S.rows-1)*S.gap]];
   corners.forEach(([cxmm,cymm],i)=>{const x=mm(cxmm),y=PH-mm(cymm);const sx=(i%2===0)?1:-1,sy=(i<2)?-1:1;
@@ -733,13 +741,19 @@ async function sheetsToPDFBytes(sheets,S,label){const mm=v=>v*72/25.4;
   if(!sheets.length)return null;
   yerlesimKontrol(S,sheets);
   const out=await PDFLib.PDFDocument.create();let tmpl;try{tmpl=await PDFLib.PDFDocument.load(await sabitKalip());}catch(e){throw new Error('Kalıp (ARMS + KY) okunamadı; PDF üretilmedi.');}
-  let lbl=null;if(label){try{const li=labelImg(label);lbl={im:await out.embedPng(dataURLtoBytes(li.url)),w:li.w,h:li.h};}catch(e){}}
+  let lbl=null;label=String(label||'').trim();
+  if(label){try{await document.fonts.load('600 120px Jost',label);}catch(e){}
+    let li,r;try{li=labelImg(label);r=cariYerlesim(li);}catch(e){throw new Error('Cari adı çizilemedi; PDF üretilmedi.');}
+    r.forEach(x=>{if(x.x<0||x.x+x.w>S.pw||ARMS_ALAN.some(k=>kesisir(x,k,1)))throw new Error('Cari adı ARMS işaretine biniyor; PDF üretilmedi.');});
+    const n=Math.max(0,...sheets.map(a=>a.length));for(let i=0;i<n;i++){const rr=Math.floor(i/S.cols),c=i%S.cols;const h={x:S.mx+c*(S.cell+S.gap),y:S.my+rr*(S.cell+S.gap),w:S.cell,h:S.cell};
+      if(r.some(x=>kesisir(h,x,1)))throw new Error('Etiket cari adının üstüne biniyor (satır '+(rr+1)+', sütun '+(c+1)+'). Baskı Sayfası ayarını düzeltin.');}
+    lbl={im:await out.embedPng(dataURLtoBytes(li.url)),r};}
   const emb={};async function img(u){if(!emb[u])emb[u]=await out.embedJpg(dataURLtoBytes(u));return emb[u];}
   for(const arr of sheets){let page;if(tmpl){const [cp]=await out.copyPages(tmpl,[0]);page=out.addPage(cp);}else page=out.addPage([mm(S.pw),mm(S.ph)]);const PH=page.getHeight();
     for(let idx=0;idx<arr.length;idx++){if(!arr[idx])continue;const r=Math.floor(idx/S.cols),c=idx%S.cols;const x=mm(S.mx+c*(S.cell+S.gap)),y=PH-mm(S.my+r*(S.cell+S.gap))-mm(S.cell);page.drawImage(await img(arr[idx]),{x,y,width:mm(S.cell),height:mm(S.cell)});if(S.cut)page.drawRectangle({x,y,width:mm(S.cell),height:mm(S.cell),borderColor:PDFLib.rgb(.75,.75,.75),borderWidth:0.3});}
 
-    if(lbl){const hmm=5,wmm=Math.min(100,hmm*lbl.w/lbl.h),h2=wmm*lbl.h/lbl.w; // cari adi: KY'nin saginda, KY ile ayni hizada (KY'ye ve ARMS'a binmez)
-      page.drawImage(lbl.im,{x:mm(176),y:PH-mm(3.9+(5-h2)/2)-mm(h2),width:mm(wmm),height:mm(h2)});page.drawImage(lbl.im,{x:mm(176),y:PH-mm(469.2+(5.1-h2)/2)-mm(h2),width:mm(wmm),height:mm(h2)});}
+    if(lbl){lbl.r.forEach((r,i)=>{const a=KY_ALAN[i];page.drawRectangle({x:mm(a.x-0.6),y:PH-mm(a.y+a.h+0.6),width:mm(a.w+1.2),height:mm(a.h+1.2),color:PDFLib.rgb(1,1,1)}); // KY ortulur
+        page.drawImage(lbl.im,{x:mm(r.x),y:PH-mm(r.y+r.h),width:mm(r.w),height:mm(r.h)});});}
     await new Promise(r=>setTimeout(r,0));}
   return {bytes:await out.save(),sheets:sheets.length};}
 async function downloadPDF(orders,fname,label){if(!window.PDFLib){toast('PDF motoru yüklenemedi (internet?)');return 0;}toast('PDF hazırlanıyor…');let res;try{res=await ordersToPDFBytes(orders,label);}catch(e){toast(String(e&&e.message||e));return 0;}if(!res){toast('Çizilecek etiket yok');return 0;}const blob=new Blob([res.bytes],{type:'application/pdf'});const a=document.createElement('a');a.download=fname||'ky-home-baski.pdf';a.href=URL.createObjectURL(blob);a.click();return res.sheets;}

@@ -5,15 +5,17 @@
    "Şablona da uygula" ayrı. Sorunlar (taşma, üst üste binme, kenara yakınlık, küçülme, ortalama) otomatik bulunur: kırmızı çerçeve +
    "Şunları kontrol et" listesi. Sonra toplu tek PDF (ARMS + KY kalıbı) indir / yazdır.
    Çizim, sorun tespiti ve PDF: Etiket Sistemi'nin kendi kodu (modules/etiket/index.php gizli çerçevede; etiket-ciz / etiket-baski köprüsü).
-   Izgara: onizleme-duzelt.js (genel; folyo çıktıları da aynı bağdaştırıcıyla kullanabilir).
-   Sunucu: modules/atolye/api/etiket_zip_olustur.php bicim=bilgi | ayar | metin | isaretle.
+   Izgara: onizleme-duzelt.js (genel tuval düzenleyici: seç/sürükle/büyüt, kılavuz, yerinde düzenleme, + Metin, geri al; 18.12.2026).
+   Ek yazılar da ayarın parçasıdır (ayar.ek); PDF aynı drawTpl ile çizildiği için ekranda görünen = basılan.
+   Sunucu: modules/atolye/api/etiket_zip_olustur.php bicim=bilgi | ayar | metin | isaretle | hazir_metin | kontrol (kontrol yalnız data-kontrol="1").
    Kullanım: <script src="etiket-baski.js" data-api="...etiket_zip_olustur.php" data-arac="...modules/etiket/index.php"></script>
    window.kyEtiketBaski.ac([id,...], {bitti: fn(idler), yedek: fn(atlananIdler)}) */
 (function () {
   'use strict';
   var bu = document.currentScript, API = bu && bu.dataset.api, ARAC = bu && bu.dataset.arac;
   if (!API || !ARAC) return;
-  var KOK = bu.src.replace(/etiket-baski\.js.*$/, ''), SURUM = '?v=3' + (bu.src.indexOf('?') > 0 ? '-' + bu.src.split('?')[1].replace(/[^0-9a-z]/gi, '') : '');
+  var KONTROL = bu.dataset.kontrol === '1'; // önizleme sonucunu Siparişler hazırlık denetimine yaz (app/hazirlik.php)
+  var KOK = bu.src.replace(/etiket-baski\.js.*$/, ''), SURUM = '?v=4' + (bu.src.indexOf('?') > 0 ? '-' + bu.src.split('?')[1].replace(/[^0-9a-z]/gi, '') : '');
   ['etiket-baski.css', 'onizleme-duzelt.css'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = KOK + f + SURUM; document.head.appendChild(l); });
   var modul = null;
   function modulYukle() {
@@ -174,6 +176,7 @@
 
   /* Önizlemenin bulduğu sorunlar siparişe özetlenir (Siparişler "Kontrol bekliyor" denetimi; imza = satır + ayar). Değişmediyse gönderilmez. */
   function kontrolGonder(s, sorunlar) {
+    if (!KONTROL) return;
     clearTimeout(s._kg);
     s._kg = setTimeout(function () {
       var h = sorunlar.filter(function (x) { return x.d === 'hata'; }), u = sorunlar.filter(function (x) { return x.d !== 'hata'; });
@@ -196,7 +199,15 @@
           return x;
         });
       },
-      ayarKaydet: function (s) { return post({ bicim: 'ayar', ids: [s.id], ayar: s.ayar }).then(json).then(function (j) { s.ayar = j.ayar || { z: {} }; }); },
+      ayarKaydet: function (s) { // yanıt gelene kadar yeni değişiklik olduysa yereldeki korunur (sonraki kayıt onu yazar)
+        var giden = JSON.stringify(s.ayar);
+        return post({ bicim: 'ayar', ids: [s.id], ayar: s.ayar }).then(json).then(function (j) { if (JSON.stringify(s.ayar) === giden) s.ayar = j.ayar || { z: {}, ek: [] }; });
+      },
+      hazir: {
+        liste: function () { return durum.hazir || []; },
+        kaydet: function (l) { return post({ bicim: 'hazir_metin', liste: l }).then(json).then(function (j) { durum.hazir = j.liste || []; }); }
+      },
+      renkler: [{ ad: 'Konsept rengi (siparişin rengi)', r: 'auto' }, { ad: 'Gold', r: '#b0892c' }, { ad: 'Gümüş', r: '#8a8d92' }, { ad: 'Siyah', r: '#1d1d1d' }, { ad: 'Beyaz', r: '#ffffff' }],
       metinKaydet: function (s, alan, deger) {
         return post({ bicim: 'metin', ids: [s.id], alan: alan, deger: deger }).then(json).then(function (j) {
           s.metinler = j.metinler; if (j.satir) s.satir = j.satir; if (j.cift) s.cift = s.baslik = j.cift;
@@ -227,7 +238,7 @@
     if (!dlg.open) dlg.showModal();
     Promise.all([post({ ids: ids, bicim: 'bilgi' }).then(json), modulYukle()])
       .then(function (r) {
-        var j = r[0]; durum.per = j.per;
+        var j = r[0]; durum.per = j.per; durum.hazir = j.hazir_metin || [];
         durum.liste = j.siparisler.map(function (s) { return Object.assign({}, s, { baslik: s.cift || ('Sipariş ' + s.no), alt: s.no, hata: s.uyari || '', ayar: s.ayar || { z: {} } }); });
         $('eb-izgara').innerHTML = ''; izgaraKur();
         if (!durum.liste.length) { $('eb-izgara').innerHTML = '<p class="eb-bos">Sipariş bulunamadı.</p>'; return; }

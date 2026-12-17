@@ -52,8 +52,16 @@ $tarihVar = isset($data['tarih']) ? intval($data['tarih']) : 1;
 $fallbackKod = preg_replace('/[^A-Za-z0-9_-]/', '', $data['sablon'] ?? 'KY-01');
 require_once __DIR__ . '/etiket_pdf.inc.php';
 // ---- Etiket baski penceresi (assets/ui/etiket-baski.js): bilgi | isaretle | ayar | metin. PDF'i Etiket Sistemi'nin kendi kodu uretir (modules/etiket kopru). ----
-if (in_array($data['bicim'] ?? '', ['bilgi', 'isaretle', 'ayar', 'metin', 'kontrol'], true) && empty($data['test_mode'])) {
+if (in_array($data['bicim'] ?? '', ['bilgi', 'isaretle', 'ayar', 'metin', 'kontrol', 'hazir_metin'], true) && empty($data['test_mode'])) {
     $jc = static function (array $d, int $kod = 200): never { http_response_code($kod); header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store'); echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; };
+    if ($data['bicim'] === 'hazir_metin') { // "+ Metin" kisa listesi: yalniz yonetici, POST (etiket_store)
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') $jc(['hata' => 'POST gerekli.'], 405);
+        if (!function_exists('is_logged_in') || !is_logged_in()) $jc(['hata' => 'Yetkisiz.'], 403);
+        $l = ky_etiket_hazir_metin_temizle(is_array($data['liste'] ?? null) ? $data['liste'] : []);
+        $pdo->prepare("INSERT INTO etiket_store (k, v, updated_by) VALUES ('kyhome_hazir_metin_v1', ?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v), updated_by = VALUES(updated_by)")
+            ->execute([json_encode($l, JSON_UNESCAPED_UNICODE), mb_substr((string)($_SESSION['kadi'] ?? ''), 0, 60)]);
+        $jc(['ok' => true, 'liste' => $l]);
+    }
     if (!$ids) $jc(['hata' => 'Etiket için seçili sipariş yok.'], 400);
     $ids = array_slice(array_values(array_unique($ids)), 0, 200);
     require_once __DIR__ . '/../../../app/ana_veri.php';
@@ -107,7 +115,7 @@ if (in_array($data['bicim'] ?? '', ['bilgi', 'isaretle', 'ayar', 'metin', 'kontr
                     'adet' => ky_etiket_oneri_adet($sat[$id], $per), 'cikolata' => $sat[$id]['cikolata_adedi'] === null ? null : (int)$sat[$id]['cikolata_adedi'],
                     'uyari' => $o ? '' : 'Sipariş arşivde (aktif değil)', 'ayar' => $ayar[$id] ?? null, 'metinler' => $o ? ky_etiket_metinler($pdo, $id) : []];
     }
-    $jc(['ok' => true, 'siparisler' => $liste, 'per' => $per, 'tabaka' => $tabaka]);
+    $jc(['ok' => true, 'siparisler' => $liste, 'per' => $per, 'tabaka' => $tabaka, 'hazir_metin' => ky_etiket_hazir_metin($pdo)]);
 }
 // Sabit kalip + KY korumasi (tabaka PDF/PNG): sorun varsa hicbir sey uretilmez ve isaretlenmez. Onizleme (tek etiket PNG) etkilenmez.
 if (in_array($bicim, ['pdf', 'png'], true) && $duzen === 'tabaka' && !$onizleme) {

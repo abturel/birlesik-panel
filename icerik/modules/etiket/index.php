@@ -458,15 +458,20 @@ function trUpper(s){try{return s.toLocaleUpperCase('tr-TR')}catch(e){return s.to
 function titleName(s){s=(s||"");try{s=s.toLocaleLowerCase('tr');return s.replace(/(^|[\s\-])([\p{L}])/gu,(m,p,c)=>p+c.toLocaleUpperCase('tr'));}catch(e){return s?s.charAt(0).toUpperCase()+s.slice(1):s;}}
 function normDate(s){return (s||"").trim().replace(/[\s._\/\-]+/g,'.').replace(/^\.+|\.+$/g,'');}
 function fitFont(ctx,text,font,w,startPx,maxW){let s=startPx;do{ctx.font=`${w} ${s}px "${font}"`;if(ctx.measureText(text).width<=maxW)break;s-=2;}while(s>8);if(KY_OLC&&startPx>0)KY_OLC.push({zon:KY_ZON,oran:s/startPx});return s;}
-function drawLine(ctx,S,zn,txt,ov){if(!zn||!txt)return;const col=ov||zn.color;const maxW=(zn.maxW||0.8)*S;ctx.textAlign='center';ctx.textBaseline='middle';const ft=fitFont(ctx,txt,zn.font,zn.weight,zn.size*S,maxW);ctx.fillStyle=col;ctx.font=`${zn.weight} ${ft}px "${zn.font}"`;ctx.fillText(txt,S*(0.5+(zn.dx||0))+(zn.ls||0)*S/2,S*zn.y);}
+function drawLine(ctx,S,zn,txt,ov){if(!zn||!txt)return;const col=ov||zn.color;const maxW=(zn.maxW||0.8)*S;ctx.textAlign='center';ctx.textBaseline='middle';const w=(zn.it?'italic ':'')+(zn.weight||400);const ft=fitFont(ctx,txt,zn.font,w,zn.size*S,maxW);ctx.fillStyle=col;ctx.font=`${w} ${ft}px "${zn.font}"`;ctx.fillText(txt,S*(0.5+(zn.dx||0))+(zn.ls||0)*S/2,S*zn.y);}
 /* ---- Siparise ozel duzeltme + sorun tespiti (17.12.2026, Ahmet; Etiket baskisi penceresi) ----
    ayar = {z:{bolge:{pt,ls,dx,dy,lh,fit}}}: sablona gore FARK (punto, harf araligi mm, kaydirma mm, satir araligi, sigdir 0/1).
    Sablon degismez (ayarliTpl kopya uzerinde calisir); "Sablona da uygula" ayni farki LIB sablonuna yazar. */
 const ET_MM=37, PT_ORAN=ET_MM/25.4*72; // etiket 37 mm; bolge.size (S orani) -> punto
 let KY_ZON=null, KY_OLC=null; // olcum: hangi bolge ciziliyor, fitFont kucultmeleri
 function zLs(ctx,zn,S,key){KY_ZON=key;try{ctx.letterSpacing=((zn&&zn.ls)||0)*S+'px';}catch(e){}}
-function ayarUygula(t,ayar){const z=ayar&&ayar.z;if(!z||!t||!t.zones)return t;
+/* ayar.ek: siparise eklenen yazilar (Etiket baskisi tuvali, 18.12.2026) -> 'ek_<id>' bolgeleri; olculer mm/pt (mutlak).
+   ayar.z[k].gizle: sablonun sabit yazisi (textN/sub) bu sipariste cizilmez. */
+function ekBolge(e){return{text:String(e.t||''),font:e.f||'Playfair Display',weight:e.b?700:400,it:e.i?1:0,size:(+e.pt||6)/PT_ORAN,y:(+e.y||0)/ET_MM,dx:(+e.x||0)/ET_MM,ls:(+e.ls||0)/ET_MM,color:e.r&&e.r!=='auto'?e.r:null,auto:!e.r||e.r==='auto',maxW:5,ek:1};}
+function ayarUygula(t,ayar){if(!ayar||!t||!t.zones)return t;const z=ayar.z||{};
+  (Array.isArray(ayar.ek)?ayar.ek:[]).forEach(e=>{if(e&&e.id&&String(e.t||'').trim())t.zones['ek_'+e.id]=ekBolge(e);});
   Object.keys(z).forEach(k=>{const zn=t.zones[k],a=z[k];if(!zn||!a||typeof zn!=='object')return;
+    if(a.gizle&&/^(text\d*|sub)$/.test(k)){delete t.zones[k];return;}
     if(a.pt&&zn.size)zn.size=Math.max(0.01,zn.size+a.pt/PT_ORAN);
     if(a.dx)zn.dx=(zn.dx||0)+a.dx/ET_MM;
     if(a.dy&&typeof zn.y==='number')zn.y=zn.y+a.dy/ET_MM;
@@ -474,16 +479,18 @@ function ayarUygula(t,ayar){const z=ayar&&ayar.z;if(!z||!t||!t.zones)return t;
     if(a.lh)zn.lh=Math.max(0.3,Math.round(((zn.lh||1.05)+a.lh)*1000)/1000);
     if(a.fit===0)zn.maxW=5;else if(a.fit===1&&(!zn.maxW||zn.maxW>=5))zn.maxW=0.8;});
   return t;}
-function ayarliTpl(tpl,ayar){return(ayar&&ayar.z)?ayarUygula(JSON.parse(JSON.stringify(tpl)),ayar):tpl;}
+function ayarliTpl(tpl,ayar){return(ayar&&(ayar.z||ayar.ek))?ayarUygula(JSON.parse(JSON.stringify(tpl)),ayar):tpl;}
 const BOLGE_AD={names:'İsimler',date:'Tarih',initials:'Baş harfler',init1:'1. baş harf',init2:'2. baş harf',sub:'Alt yazı',name1:'1. isim',name2:'2. isim'};
 /* Cizilen bolgeler ve uygulanabilir ayarlar (pencere bunlarla duzeltme alani kurar). */
-function bolgeler(tpl,d){const z=tpl.zones||{},o=[];const dd=normDate(d.dt);
+function bolgeler(tpl,d,ayar){const z=tpl.zones||{},o=[];const dd=normDate(d.dt);const az=(ayar&&ayar.z)||{};
   Object.keys(z).forEach(k=>{const zn=z[k];if(!zn||typeof zn!=='object'||!zn.size)return;
     if(k==='date'&&!dd)return;if(k==='initials'&&z.init1)return;if(k.indexOf('text')===0&&!zn.text)return;
     const ad=BOLGE_AD[k]||(k.indexOf('text')===0?'Yazı: '+String(zn.text).slice(0,18):k);
     const al=['pt','dx','dy'];if(k!=='initials')al.splice(1,0,'ls');if(k==='names'&&(zn.layout||'inline')==='stacked')al.push('lh');
     if(k!=='initials'&&k!=='sub'&&(!/^init[12]$/.test(k)||zn.maxW))al.push('fit');
-    o.push({k,ad,al,pt:Math.round(zn.size*PT_ORAN*10)/10,stacked:k==='names'&&(zn.layout||'inline')==='stacked'});});
+    const sabit=/^(text\d*|sub)$/.test(k);
+    o.push({k,ad,al,pt:Math.round(zn.size*PT_ORAN*10)/10,stacked:k==='names'&&(zn.layout||'inline')==='stacked',font:zn.font,b:+zn.weight>=600?1:0,sabit,gizli:!!(sabit&&az[k]&&az[k].gizle),metin:sabit?String(zn.text||''):''});});
+  (ayar&&Array.isArray(ayar.ek)?ayar.ek:[]).forEach(e=>{if(e&&e.id)o.push({k:'ek_'+e.id,ad:'Ek: '+String(e.t||'').slice(0,18),al:['pt','ls','dx','dy'],pt:+e.pt||6,ek:1});});
   return o;}
 /* Olcum: ayni cizimi kaydederek yapar; her yazi icin murekkep kutusu + maske. Sorunlar: {d:'hata'|'uyari', m, zon, kutu:[x0,y0,x1,y1] (0-1), duzelt?} */
 const SORUN_N=270;
@@ -503,7 +510,7 @@ function etiketSorunlar(tpl,data,olc){
     const zA=((tpl.zones||{})[r.zon])||{};
     if(dis<0)out.push({d:'hata',m:ad(r)+' etiketin dışına taşıyor',zon:r.zon,kutu:kut(r),duzelt:zA.maxW>=5?{zon:r.zon,fit:1,ad:'Sığdır'}:(r.l<0||r.r>S?{zon:r.zon,pt:-1,ad:'Puntoyu küçült'}:{zon:r.zon,dy:r.u<0?1:-1,ad:r.u<0?'Aşağı kaydır':'Yukarı kaydır'})});
     else if(dis<1)out.push({d:'uyari',m:ad(r)+' kenara çok yakın ('+dis.toFixed(1).replace('.',',')+' mm)',zon:r.zon,kutu:kut(r)});
-    if(r.t!=='&'&&!mono(r.zon)&&r.px/MM<2.2)out.push({d:'uyari',m:(BOLGE_AD[r.zon]||'Yazı')+' çok küçük ('+(r.px/S*PT_ORAN).toFixed(1).replace('.',',')+' pt); okunmayabilir',zon:r.zon,kutu:kut(r)});
+    if(r.t!=='&'&&!mono(r.zon)&&r.px/MM<2.2)out.push({d:'uyari',m:(BOLGE_AD[r.zon]||ad(r))+' çok küçük ('+(r.px/S*PT_ORAN).toFixed(1).replace('.',',')+' pt); okunmayabilir',zon:r.zon,kutu:kut(r)});
     if(!mono(r.zon)&&r.t.length>1){const sap=((r.l+r.r)/2-r.x)/MM;if(Math.abs(sap)>0.8)out.push({d:'uyari',m:ad(r)+' ortada değil ('+Math.abs(sap).toFixed(1).replace('.',',')+' mm '+(sap>0?'sağda':'solda')+')',zon:r.zon,kutu:kut(r),duzelt:{zon:r.zon,dx:-Math.round(sap*10)/10,ad:'Ortala'}});}
     for(let j=i+1;j<kay.length;j++){const q=kay[j];if(mono(r.zon)&&mono(q.zon))continue;
       if(r.r<q.l||q.r<r.l||r.a<q.u||q.a<r.u)continue;
@@ -571,6 +578,8 @@ function drawTpl(ctx,tpl,data,opts){
   if(z.name1){zLs(ctx,z.name1,S,'name1');drawLine(ctx,S,z.name1,dn1,ov);}
   if(z.name2){zLs(ctx,z.name2,S,'name2');drawLine(ctx,S,z.name2,dn2,ov);}
   Object.keys(z).forEach(k=>{if(k.indexOf('text')===0){zLs(ctx,z[k],S,k);drawLine(ctx,S,z[k],z[k].text||'',ov);}});
+  const oto=ov||((z.names||z.date||z.name1||z.init1||z.initials||{}).color)||'#1d1d1d'; // ek yazi "konsept rengi": siparisin rengi
+  Object.keys(z).forEach(k=>{if(k.indexOf('ek_')===0){zLs(ctx,z[k],S,k);drawLine(ctx,S,z[k],z[k].text||'',z[k].auto?oto:z[k].color);}});
   zLs(ctx,null,S,null);
 }
 
@@ -1048,16 +1057,24 @@ setTimeout(()=>{drawSingle();},700);
   function ciz(o){const c=document.createElement('canvas');c.width=c.height=SIZE;drawTpl(c.getContext('2d'),ayarliTpl(o.tpl,o.ayar),o);return c;}
   function kucult(c,n,q){const k=document.createElement('canvas');k.width=k.height=n;k.getContext('2d').drawImage(c,0,0,n,n);return k.toDataURL('image/jpeg',q||0.9);}
   /* tek etiket: onizleme resmi + sorunlar + duzeltilebilir bolgeler */
-  function incele(o,boyut){if(o.hata)return{id:o.id,hata:o.hata};const t=ayarliTpl(o.tpl,o.ayar);const olc=etiketOlc(t,o);
+  /* kutular: her yazi satirinin murekkep kutusu (0-1; tuvalde secim/surukleme/kilavuz); olcek: sigdirma kucultmesi (bolge basina en kucuk) */
+  function incele(o,boyut){if(o.hata)return{id:o.id,hata:o.hata};const t=ayarliTpl(o.tpl,o.ayar);const olc=etiketOlc(t,o);const S=SIZE,olcek={};
+    olc.oran.forEach(x=>{if(x.zon&&(olcek[x.zon]==null||x.oran<olcek[x.zon]))olcek[x.zon]=x.oran;});
     return{id:o.id,sablon:codeLabel(o.tpl.code),isim:o.n1+(o.n2?' & '+o.n2:''),tarih:o.dt,renk:colorName(o.color),not:o.not,
-      resim:kucult(olc.canvas,Math.max(120,Math.min(1080,boyut||720)),0.9),sorunlar:etiketSorunlar(t,o,olc),bolgeler:bolgeler(o.tpl,o),sablonVar:!!(o.tpl.code&&o.tpl.code!=='et00')};}
+      resim:kucult(olc.canvas,Math.max(120,Math.min(1080,boyut||720)),0.9),sorunlar:etiketSorunlar(t,o,olc),bolgeler:bolgeler(o.tpl,o,o.ayar),sablonVar:!!(o.tpl.code&&o.tpl.code!=='et00'),
+      kutular:olc.kay.map(r=>({zon:r.zon,t:r.t,k:[r.l/S,r.u/S,r.r/S,r.a/S]})),olcek,fontlar:allFonts()};}
   async function isle(d){
     const ok=(d.satirlar||[]).map(x=>Object.assign({id:x.id,adet:Math.max(0,Math.min(1760,parseInt(x.adet)||0)),ayar:x.ayar||null},oku(x.satir)));
-    await fontlar(ok.filter(o=>o.tpl).map(o=>o.tpl));
+    await fontlar(ok.filter(o=>o.tpl).map(o=>ayarliTpl(o.tpl,o.ayar)));
     if(d.ky==='etiket-kontrol'||d.ky==='etiket-ciz'){say({no:d.no,tip:d.ky==='etiket-ciz'?'ciz':'kontrol',satirlar:ok.map(o=>incele(o,d.boyut)),sayfa:readSheet()});return;}
     if(d.ky==='etiket-sablona'){ // siparisteki farki sablonun kendisine yaz (Etiket Sistemi kutuphanesi + atolye senkronu)
       const o=ok[0];if(!o||o.hata)throw new Error(o?o.hata:'Satır yok');if(o.tpl.code==='et00')throw new Error('Şablonsuz etikete uygulanamaz');
-      const t=LIB.find(x=>x===o.tpl);if(!t)throw new Error('Şablon bulunamadı');ayarUygula(t,o.ayar);saveLib();
+      const t=LIB.find(x=>x===o.tpl);if(!t)throw new Error('Şablon bulunamadı');ayarUygula(t,o.ayar);
+      // ek yazilar sablonun sabit yazisi olur (textN); "konsept rengi" -> sablonun isim rengi
+      Object.keys(t.zones).filter(k=>k.indexOf('ek_')===0).forEach(k=>{const zn=t.zones[k];let n=1;while(t.zones['text'+n])n++;
+        const v={text:zn.text,font:zn.font,weight:zn.weight,size:zn.size,y:zn.y,dx:zn.dx,color:zn.color||((t.zones.names||t.zones.date||{}).color)||'#1d1d1d',maxW:5};if(zn.ls)v.ls=zn.ls;if(zn.it)v.it=1;
+        delete t.zones[k];t.zones['text'+n]=v;});
+      saveLib();
       // gecikmeli kayit ve atolye senkronu beklenir: pencere hemen kapansa da sablon yarim kalmaz
       await KV.hemen();clearTimeout(kyST);for(let i=0;kyBusy&&i<200;i++)await new Promise(r=>setTimeout(r,150));await kySenkron(false);
       say({no:d.no,tip:'sablona',sablon:codeLabel(t.code)});return;}

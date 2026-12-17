@@ -458,7 +458,7 @@ ky_ui_baslat('Siparişler', 'siparisler');
   <dialog class="fy fs" id="fs-dlg" aria-labelledby="fs-baslik"><div class="fy-ic" id="fs-ic"></div></dialog>
   <script src="<?= $app('assets/ui/siparis-folyo.js') . $v('siparis-folyo.js') ?>"></script>
   <script src="<?= $app('assets/ui/siparis-folyo-svg.js') . $v('siparis-folyo-svg.js') ?>"></script>
-  <script src="<?= $app('assets/ui/etiket-baski.js') . $v('etiket-baski.js') ?>" data-api="<?= $app('modules/atolye/api/etiket_zip_olustur.php') ?>" data-arac="<?= $app('modules/etiket/index.php') ?>"></script>
+  <script src="<?= $app('assets/ui/etiket-baski.js') . $v('etiket-baski.js') ?>" data-kontrol="1" data-api="<?= $app('modules/atolye/api/etiket_zip_olustur.php') ?>" data-arac="<?= $app('modules/etiket/index.php') ?>"></script>
   <script src="<?= $app('assets/ui/siparis-secim.js') . $v('siparis-secim.js') ?>"></script>
   <script src="<?= $app('assets/ui/siparis-cikti.js') . $v('siparis-cikti.js') ?>"></script>
   <script src="<?= $app('assets/ui/siparis-panel.js') . $v('siparis-panel.js') ?>"></script>

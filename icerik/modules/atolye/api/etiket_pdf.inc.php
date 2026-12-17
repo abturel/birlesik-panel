@@ -187,9 +187,9 @@ function ky_etiket_kalip_gd(\GdImage $im, array $kalip, float $dpi): void {
  * satir araligi carpan farki, fit 0/1 = sigdir kapali/acik). Sablon degismez; Etiket Sistemi cizimi (modules/etiket ayarliTpl) uygular. */
 const KY_ETIKET_AYAR_SINIR = ['pt' => [-30, 30], 'ls' => [-3, 5], 'dx' => [-18, 18], 'dy' => [-18, 18], 'lh' => [-1, 1.5]];
 function ky_etiket_ayar_temizle($a): ?array {
-  if (!is_array($a) || !is_array($a['z'] ?? null)) return null;
+  if (!is_array($a)) return null;
   $z = [];
-  foreach ($a['z'] as $k => $v) {
+  foreach ((is_array($a['z'] ?? null) ? $a['z'] : []) as $k => $v) {
     if (!is_string($k) || !preg_match('/^[A-Za-z][A-Za-z0-9_]{0,23}$/', $k) || !is_array($v) || count($z) >= 24) continue;
     $t = [];
     foreach (KY_ETIKET_AYAR_SINIR as $f => [$min, $max]) {
@@ -197,9 +197,38 @@ function ky_etiket_ayar_temizle($a): ?array {
       $n = round(max($min, min($max, (float)$v[$f])), 2); if ($n != 0) $t[$f] = $n;
     }
     if (isset($v['fit']) && ($v['fit'] === 0 || $v['fit'] === 1 || $v['fit'] === false || $v['fit'] === true)) $t['fit'] = (int)$v['fit'];
+    if (!empty($v['gizle']) && preg_match('/^(text\d{0,3}|sub)$/', $k)) $t['gizle'] = 1; // yalniz sablonun sabit yazilari gizlenebilir
     if ($t) $z[$k] = $t;
   }
-  return $z ? ['z' => $z] : null;
+  // ek metinler (Etiket baskisi tuvali, 18.12.2026): {id, t, f, pt (mutlak), r ('auto'|#rrggbb), b, i, ls (mm), x (mm, ortaya gore), y (mm, ustten)}
+  $ek = []; $gor = [];
+  foreach ((is_array($a['ek'] ?? null) ? $a['ek'] : []) as $e) {
+    if (!is_array($e) || count($ek) >= 8) continue;
+    $id = (string)($e['id'] ?? ''); if (!preg_match('/^[a-z0-9]{1,8}$/', $id) || isset($gor[$id])) continue;
+    $t = trim(preg_replace('/[\x00-\x1F\x7F]+/u', ' ', (string)($e['t'] ?? '')) ?? ''); $t = mb_substr($t, 0, 60, 'UTF-8'); if ($t === '') continue;
+    $f = (string)($e['f'] ?? ''); if (!preg_match('/^[\p{L}\p{N} ._\-]{1,60}$/u', $f)) $f = 'Playfair Display';
+    $r = strtolower((string)($e['r'] ?? 'auto')); if ($r !== 'auto' && !preg_match('/^#[0-9a-f]{6}$/', $r)) $r = 'auto';
+    $n = static fn($k, $min, $max, $d) => is_numeric($e[$k] ?? null) ? round(max($min, min($max, (float)$e[$k])), 2) : $d;
+    $gor[$id] = 1;
+    $ek[] = ['id' => $id, 't' => $t, 'f' => $f, 'pt' => $n('pt', 2, 60, 6), 'r' => $r, 'b' => empty($e['b']) ? 0 : 1, 'i' => empty($e['i']) ? 0 : 1,
+             'ls' => $n('ls', -3, 5, 0), 'x' => $n('x', -18.5, 18.5, 0), 'y' => $n('y', 0, 37, 30)];
+  }
+  if (!$z && !$ek) return null;
+  $o = ['z' => $z ?: new stdClass()]; // bos z JSON'da {} kalsin (istemci nesne bekler)
+  if ($ek) $o['ek'] = $ek;
+  return $o;
+}
+/** Sik kullanilan ek metinler (Etiket baskisi "+ Metin" listesi; Ahmet duzenler). etiket_store 'kyhome_hazir_metin_v1'. */
+const KY_HAZIR_METIN_VARSAYILAN = ['Söz Hatırası', 'Nişan Hatırası', 'İsteme Hatırası', 'Kına Hatırası'];
+function ky_etiket_hazir_metin(PDO $pdo): array {
+  try { $st = $pdo->prepare("SELECT v FROM etiket_store WHERE k = 'kyhome_hazir_metin_v1'"); $st->execute(); $j = json_decode((string)$st->fetchColumn(), true); }
+  catch (Throwable $e) { $j = null; }
+  return is_array($j) ? ky_etiket_hazir_metin_temizle($j) : KY_HAZIR_METIN_VARSAYILAN;
+}
+function ky_etiket_hazir_metin_temizle(array $l): array {
+  $o = [];
+  foreach ($l as $x) { $x = trim(preg_replace('/[\x00-\x1F\x7F]+/u', ' ', (string)$x) ?? ''); $x = mb_substr($x, 0, 40, 'UTF-8'); if ($x !== '' && !in_array($x, $o, true)) $o[] = $x; if (count($o) >= 20) break; }
+  return $o;
 }
 /** Etiket metinleri (isim/tarih): guncel deger + musterinin orijinali (Siparisler panelindeki duzeltmeyle ayni kayit). */
 function ky_etiket_metinler(PDO $pdo, int $sid): array {

@@ -185,7 +185,8 @@ function ky_etiket_kalip_gd(\GdImage $im, array $kalip, float $dpi): void {
 /* ===== Siparise ozel etiket duzeltmesi (17.12.2026, Ahmet) =====
  * siparis_isaretleri 'etiket_ayar' = {"z":{bolge:{pt,ls,dx,dy,lh,fit}}}: sablona gore FARK (punto pt, harf araligi/kaydirma mm,
  * satir araligi carpan farki, fit 0/1 = sigdir kapali/acik). Sablon degismez; Etiket Sistemi cizimi (modules/etiket ayarliTpl) uygular. */
-const KY_ETIKET_AYAR_SINIR = ['pt' => [-30, 30], 'ls' => [-3, 5], 'dx' => [-18, 18], 'dy' => [-18, 18], 'lh' => [-1, 1.5]];
+const KY_ETIKET_AYAR_SINIR = ['pt' => [-30, 30], 'ls' => [-3, 5], 'dx' => [-18, 18], 'dy' => [-18, 18], 'lh' => [-1, 1.5], 'rot' => [-180, 180]];
+// sx: yatay olcek carpani (1 = degismez; oran kilidi acik buyutme). rot: derece (saat yonu). g: gruplar [[bolge,...]], kilit: [bolge] (19.12.2026)
 function ky_etiket_ayar_temizle($a): ?array {
   if (!is_array($a)) return null;
   $z = [];
@@ -196,6 +197,7 @@ function ky_etiket_ayar_temizle($a): ?array {
       if (!isset($v[$f]) || !is_numeric($v[$f])) continue;
       $n = round(max($min, min($max, (float)$v[$f])), 2); if ($n != 0) $t[$f] = $n;
     }
+    if (isset($v['sx']) && is_numeric($v['sx'])) { $sx = round(max(0.3, min(3, (float)$v['sx'])), 3); if (abs($sx - 1) > 0.0005) $t['sx'] = $sx; }
     if (isset($v['fit']) && ($v['fit'] === 0 || $v['fit'] === 1 || $v['fit'] === false || $v['fit'] === true)) $t['fit'] = (int)$v['fit'];
     if (!empty($v['gizle']) && preg_match('/^(text\d{0,3}|sub)$/', $k)) $t['gizle'] = 1; // yalniz sablonun sabit yazilari gizlenebilir
     if ($t) $z[$k] = $t;
@@ -212,10 +214,27 @@ function ky_etiket_ayar_temizle($a): ?array {
     $gor[$id] = 1;
     $ek[] = ['id' => $id, 't' => $t, 'f' => $f, 'pt' => $n('pt', 2, 60, 6), 'r' => $r, 'b' => empty($e['b']) ? 0 : 1, 'i' => empty($e['i']) ? 0 : 1,
              'ls' => $n('ls', -3, 5, 0), 'x' => $n('x', -18.5, 18.5, 0), 'y' => $n('y', 0, 37, 30)];
+    $rot = $n('rot', -180, 180, 0); $sx = $n('sx', 0.3, 3, 1);
+    if ($rot != 0) $ek[count($ek) - 1]['rot'] = $rot;
+    if (abs($sx - 1) > 0.0005) $ek[count($ek) - 1]['sx'] = $sx;
   }
-  if (!$z && !$ek) return null;
+  $anah = static fn($k) => is_string($k) && preg_match('/^(ek_[a-z0-9]{1,8}|[A-Za-z][A-Za-z0-9_]{0,23})$/', $k);
+  $g = null; // null: sablonun gruplari gecerli; [] : bu sipariste grup yok
+  if (isset($a['g']) && is_array($a['g'])) {
+    $g = [];
+    foreach ($a['g'] as $grp) {
+      if (!is_array($grp) || count($g) >= 12) continue;
+      $u = array_values(array_unique(array_filter($grp, $anah))); $u = array_slice($u, 0, 16);
+      if (count($u) >= 2) $g[] = $u;
+    }
+  }
+  $kilit = [];
+  foreach ((is_array($a['kilit'] ?? null) ? $a['kilit'] : []) as $k) if ($anah($k) && count($kilit) < 32 && !in_array($k, $kilit, true)) $kilit[] = $k;
+  if (!$z && !$ek && $g === null && !$kilit) return null;
   $o = ['z' => $z ?: new stdClass()]; // bos z JSON'da {} kalsin (istemci nesne bekler)
   if ($ek) $o['ek'] = $ek;
+  if ($g !== null) $o['g'] = $g;
+  if ($kilit) $o['kilit'] = $kilit;
   return $o;
 }
 /** Sik kullanilan ek metinler (Etiket baskisi "+ Metin" listesi; Ahmet duzenler). etiket_store 'kyhome_hazir_metin_v1'. */

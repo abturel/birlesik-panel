@@ -5,7 +5,8 @@
    "Şablona da uygula" ayrı. Sorunlar (taşma, üst üste binme, kenara yakınlık, küçülme, ortalama) otomatik bulunur: kırmızı çerçeve +
    "Şunları kontrol et" listesi. Sonra toplu tek PDF (ARMS + KY kalıbı) indir / yazdır.
    Çizim, sorun tespiti ve PDF: Etiket Sistemi'nin kendi kodu (modules/etiket/index.php gizli çerçevede; etiket-ciz / etiket-baski köprüsü).
-   Izgara: onizleme-duzelt.js (genel tuval düzenleyici: seç/sürükle/büyüt, kılavuz, yerinde düzenleme, + Metin, geri al; 18.12.2026).
+   Izgara: onizleme-duzelt.js (genel tuval düzenleyici: seç/sürükle/büyüt, kılavuz, yerinde düzenleme, + Metin, geri al; 18.12.2026;
+   çoklu seçim, grup, hizalama, döndürme, kopyala/yapıştır, yakınlaştırma, etiketler alt alta 19.12.2026).
    Ek yazılar da ayarın parçasıdır (ayar.ek); PDF aynı drawTpl ile çizildiği için ekranda görünen = basılan.
    Sunucu: modules/atolye/api/etiket_zip_olustur.php bicim=bilgi | ayar | metin | isaretle | hazir_metin | kontrol (kontrol yalnız data-kontrol="1").
    Kullanım: <script src="etiket-baski.js" data-api="...etiket_zip_olustur.php" data-arac="...modules/etiket/index.php"></script>
@@ -15,7 +16,7 @@
   var bu = document.currentScript, API = bu && bu.dataset.api, ARAC = bu && bu.dataset.arac;
   if (!API || !ARAC) return;
   var KONTROL = bu.dataset.kontrol === '1'; // önizleme sonucunu Siparişler hazırlık denetimine yaz (app/hazirlik.php)
-  var KOK = bu.src.replace(/etiket-baski\.js.*$/, ''), SURUM = '?v=4' + (bu.src.indexOf('?') > 0 ? '-' + bu.src.split('?')[1].replace(/[^0-9a-z]/gi, '') : '');
+  var KOK = bu.src.replace(/etiket-baski\.js.*$/, ''), SURUM = '?v=5' + (bu.src.indexOf('?') > 0 ? '-' + bu.src.split('?')[1].replace(/[^0-9a-z]/gi, '') : '');
   ['etiket-baski.css', 'onizleme-duzelt.css'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = KOK + f + SURUM; document.head.appendChild(l); });
   var modul = null;
   function modulYukle() {
@@ -68,8 +69,7 @@
     dlg = document.createElement('dialog'); dlg.className = 'eb eb--genis'; dlg.setAttribute('aria-labelledby', 'eb-baslik');
     dlg.innerHTML =
       '<div class="eb-ust"><div><h2 id="eb-baslik">Etiket baskısı</h2><p class="eb-ozet" id="eb-ozet" aria-live="polite"></p></div>' +
-      '<div class="eb-gorunum"><label>Önizleme<select id="eb-olcek"><option value="1">Gerçek ölçü</option><option value="2" selected>2 kat</option><option value="3">3 kat</option><option value="4">4 kat</option></select></label>' +
-      '<label class="eb-onay"><input type="checkbox" id="eb-sorunlu"> Yalnız sorunlular</label></div>' +
+      '<div class="eb-gorunum"><label class="eb-onay"><input type="checkbox" id="eb-sorunlu"> Yalnız sorunlular</label></div>' +
       '<button type="button" class="dg dg--ikon dg--sade" data-eb-kapat aria-label="Kapat">✕</button></div>' +
       '<div class="eb-govde">' +
       '<section class="eb-kontrol" id="eb-kontrol" hidden><h3>Şunları kontrol et</h3><ul id="eb-kontrol-liste"></ul></section>' +
@@ -90,10 +90,8 @@
     dlg.addEventListener('input', function (e) { if (e.target.matches('[data-adet]')) ozet(); });
     dlg.addEventListener('change', function (e) {
       if (e.target.id === 'eb-yerlesim') ozet();
-      if (e.target.id === 'eb-olcek') $('eb-izgara').style.setProperty('--od-olcek', e.target.value);
       if (e.target.id === 'eb-sorunlu') $('eb-izgara').classList.toggle('od--sorunlu', e.target.checked);
     });
-    $('eb-izgara').style.setProperty('--od-olcek', $('eb-olcek').value);
     $('eb-yazdir').addEventListener('click', function () { pdf(true); });
     $('eb-indir').addEventListener('click', function () { pdf(false); });
     $('eb-kontrol-liste').addEventListener('click', function (e) {
@@ -191,7 +189,7 @@
     iz = window.kyOnizDuzelt($('eb-izgara'), {
       mmEn: 37, mmBoy: 37,
       ciz: function (s) {
-        return sor({ ky: 'etiket-ciz', boyut: 720, satirlar: [{ id: s.id, satir: s.satir, ayar: s.ayar }] }).then(function (d) {
+        return sor({ ky: 'etiket-ciz', boyut: s.boyut || 720, satirlar: [{ id: s.id, satir: s.satir, ayar: s.ayar }] }).then(function (d) {
           var x = d.satirlar[0] || {};
           if (x.hata) { s.hata = x.hata; ozet(); throw new Error(x.hata + ' — baskıya girmez'); }
           s.kod = x.sablon; s.not = x.not || ''; s.isim = x.isim;

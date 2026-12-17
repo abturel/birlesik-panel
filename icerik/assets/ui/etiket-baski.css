@@ -40,3 +40,41 @@
 .eb-et { display: flex; align-items: center; gap: 10px; }
 .eb-et img { width: 56px; height: 56px; border-radius: 8px; box-shadow: 0 0 0 1px var(--cizgi); flex: none; background: #fff; }
 .eb-tablo td .cip { display: inline-flex; margin-top: 4px; }
+
+/* önizleme + düzeltme sürümü (17.12.2026) */
+.eb--genis { width: min(1280px, calc(100vw - 24px)); height: calc(100dvh - 24px); }
+.eb-gorunum { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.eb-gorunum label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--yazi-2); font-weight: 600; }
+.eb-gorunum select { min-height: 36px; padding: 4px 8px; border: 1px solid var(--cizgi-2, var(--cizgi)); border-radius: 10px; font: inherit; font-size: 14px; font-weight: 400; background: var(--yuzey); color: var(--yazi); }
+.eb-gorunum .eb-onay { flex-direction: row; align-items: center; gap: 6px; min-height: 36px; font-weight: 400; color: var(--yazi); font-size: 13px; }
+.eb--genis .eb-govde { background: var(--zemin); }
+.eb-kontrol { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--yuzey); box-shadow: inset 0 0 0 1px var(--cizgi); }
+.eb-kontrol h3 { margin: 0 0 6px; font-size: 14px; font-weight: 650; }
+.eb-kontrol ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 160px; overflow: auto; }
+.eb-k button { width: 100%; text-align: left; border: 0; background: none; padding: 4px 6px 4px 18px; border-radius: 8px; font: inherit; font-size: 13px; color: var(--yazi); cursor: pointer; position: relative; }
+.eb-k button:hover { background: var(--zemin-2); }
+.eb-k button::before { content: ""; position: absolute; left: 6px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--bugun); }
+.eb-k--hata button::before { background: var(--gec); }
+.eb--genis .eb-alt { flex-wrap: wrap; }
+.eb-yer { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--yazi-2); font-weight: 600; }
+.eb-yer select { min-height: 40px; padding: 4px 8px; border: 1px solid var(--cizgi-2, var(--cizgi)); border-radius: 10px; font: inherit; font-size: 14px; font-weight: 400; background: var(--yuzey); color: var(--yazi); }
+.eb--genis .eb-alt .eb-not { flex: 1 1 320px; margin: 0; padding: 8px 10px; font-size: 12px; }
+.eb--genis .eb-alt .eb-durum { flex: 1 1 100%; margin: 0; order: 5; }
+.eb-dugmeler { display: flex; gap: 8px; margin-left: auto; }
+@media (max-width: 560px) {
+  .eb--genis { height: 94dvh; }
+  .eb--genis .eb-ust { flex-wrap: wrap; position: relative; padding: 12px 14px 8px; }
+  .eb--genis .eb-ust > div:first-child { padding-right: 44px; }
+  .eb--genis [data-eb-kapat] { position: absolute; top: 6px; right: 6px; }
+  .eb--genis .eb-ust > .eb-gorunum { order: 3; width: 100%; flex: 1 1 100%; align-items: center; flex-wrap: nowrap; justify-content: space-between; }
+  .eb-yer select { width: 100%; }
+  .eb-gorunum label:first-child { flex-direction: row; align-items: center; gap: 6px; }
+  .eb--genis .eb-govde { padding: 10px; }
+  .eb--genis .eb-alt { padding: 8px 10px; gap: 6px; }
+  .eb-yer { flex-direction: row; align-items: center; gap: 6px; }
+  .eb-yer select { flex: 1; min-width: 0; min-height: 38px; font-size: 13px; }
+  .eb--genis .eb-alt .eb-not { font-size: 11px; padding: 6px 8px; }
+  .eb-yer { flex: 1 1 100%; }
+  .eb-dugmeler { width: 100%; }
+  .eb-dugmeler .dg { flex: 1; }
+}

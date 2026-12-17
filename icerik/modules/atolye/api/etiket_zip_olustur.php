@@ -51,12 +51,34 @@ $ids = $data['ids'] ?? []; if (is_string($ids)) $ids = array_filter(array_map('i
 $tarihVar = isset($data['tarih']) ? intval($data['tarih']) : 1;
 $fallbackKod = preg_replace('/[^A-Za-z0-9_-]/', '', $data['sablon'] ?? 'KY-01');
 require_once __DIR__ . '/etiket_pdf.inc.php';
-// ---- Etiket baski penceresi (assets/ui/etiket-baski.js): bilgi | isaretle. PDF'i Etiket Sistemi'nin kendi kodu uretir (modules/etiket kopru). ----
-if (in_array($data['bicim'] ?? '', ['bilgi', 'isaretle'], true) && empty($data['test_mode'])) {
+// ---- Etiket baski penceresi (assets/ui/etiket-baski.js): bilgi | isaretle | ayar | metin. PDF'i Etiket Sistemi'nin kendi kodu uretir (modules/etiket kopru). ----
+if (in_array($data['bicim'] ?? '', ['bilgi', 'isaretle', 'ayar', 'metin'], true) && empty($data['test_mode'])) {
     $jc = static function (array $d, int $kod = 200): never { http_response_code($kod); header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store'); echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; };
     if (!$ids) $jc(['hata' => 'Etiket için seçili sipariş yok.'], 400);
     $ids = array_slice(array_values(array_unique($ids)), 0, 200);
     require_once __DIR__ . '/../../../app/ana_veri.php';
+    if (in_array($data['bicim'], ['ayar', 'metin'], true)) { // duzeltme: yalniz yonetici (icerik paneli girisi), POST
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') $jc(['hata' => 'POST gerekli.'], 405);
+        if (!function_exists('is_logged_in') || !is_logged_in()) $jc(['hata' => 'Yetkisiz.'], 403);
+        $sid = $ids[0]; $kadi = (string)($_SESSION['kadi'] ?? '');
+        $var = $pdo->prepare('SELECT id FROM siparisler WHERE id = ?'); $var->execute([$sid]); if (!$var->fetchColumn()) $jc(['hata' => 'Sipariş bulunamadı.'], 404);
+        if ($data['bicim'] === 'ayar') { // siparise ozel etiket ayari (sablon bozulmaz): siparis_isaretleri 'etiket_ayar'
+            $temiz = ky_etiket_ayar_temizle($data['ayar'] ?? null);
+            if ($temiz === null) $pdo->prepare("DELETE FROM siparis_isaretleri WHERE siparis_id = ? AND anahtar = 'etiket_ayar'")->execute([$sid]);
+            else $pdo->prepare("INSERT INTO siparis_isaretleri (siparis_id, anahtar, deger, olusturan) VALUES (?, 'etiket_ayar', ?, ?)
+                ON DUPLICATE KEY UPDATE deger = VALUES(deger), olusturan = VALUES(olusturan), guncelleme = CURRENT_TIMESTAMP")->execute([$sid, json_encode($temiz, JSON_UNESCAPED_UNICODE), mb_substr($kadi, 0, 100)]);
+            $jc(['ok' => true, 'ayar' => $temiz]);
+        }
+        // metin: isim/tarih yazim duzeltmesi -- Siparisler panelindeki duzeltmeyle AYNI kayit (siparis_kisisel; orijinal korunur, ikas'a yazilmaz)
+        require_once __DIR__ . '/../../../app/kisisel.php';
+        $alan = (string)($data['alan'] ?? '');
+        if (!in_array($alan, ['gelin', 'damat', 'tarih'], true)) $jc(['hata' => 'Bilinmeyen alan.'], 400);
+        $pdo->beginTransaction();
+        try { $r = ky_kisisel_duzelt($pdo, $sid, $alan, (string)($data['deger'] ?? ''), $kadi, (int)($_SESSION['uid'] ?? 0)); $pdo->commit(); }
+        catch (Throwable $x) { if ($pdo->inTransaction()) $pdo->rollBack(); $jc(['hata' => $x instanceof RuntimeException ? $x->getMessage() : 'Kaydedilemedi.'], 400); }
+        $o = null; foreach (ky_ana_veri()['sip'] as $x) if ((int)$x['id'] === $sid) { $o = $x; break; }
+        $jc(['ok' => true, 'degisti' => $r['degisti'], 'uyari' => $r['uyari'], 'satir' => $o ? ky_etiket_satiri($o) : '', 'cift' => $o ? (string)$o['cift'] : '', 'metinler' => ky_etiket_metinler($pdo, $sid)]);
+    }
     if ($data['bicim'] === 'isaretle') { // PDF indirildi / yazdirildi -> "etiket basildi" (POST; config.php kaynak denetimi)
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') $jc(['hata' => 'POST gerekli.'], 405);
         $jc(['ok' => true, 'adet' => ky_etiket_isaretle($ids, true, (string)($_SESSION['kadi'] ?? ''))]);
@@ -66,12 +88,15 @@ if (in_array($data['bicim'] ?? '', ['bilgi', 'isaretle'], true) && empty($data['
     $st = $pdo->prepare("SELECT id, siparis_no, cikolata_adedi, etiket_sayfa FROM siparisler WHERE id IN ($ph)");
     $st->execute($ids); $sat = []; foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) $sat[(int)$r['id']] = $r;
     $av = []; foreach (ky_ana_veri()['sip'] as $o) $av[(int)$o['id']] = $o;
+    $ay = $pdo->prepare("SELECT siparis_id, deger FROM siparis_isaretleri WHERE anahtar = 'etiket_ayar' AND siparis_id IN ($ph)"); $ay->execute($ids);
+    $ayar = []; foreach ($ay->fetchAll(PDO::FETCH_ASSOC) as $r) $ayar[(int)$r['siparis_id']] = ky_etiket_ayar_temizle(json_decode((string)$r['deger'], true));
+    require_once __DIR__ . '/../../../app/kisisel.php';
     $liste = [];
     foreach ($ids as $id) {
         if (!isset($sat[$id])) continue; $o = $av[$id] ?? null;
         $liste[] = ['id' => $id, 'no' => (string)$sat[$id]['siparis_no'], 'cift' => $o ? (string)$o['cift'] : '', 'satir' => $o ? ky_etiket_satiri($o) : '',
                     'adet' => ky_etiket_oneri_adet($sat[$id], $per), 'cikolata' => $sat[$id]['cikolata_adedi'] === null ? null : (int)$sat[$id]['cikolata_adedi'],
-                    'uyari' => $o ? '' : 'Sipariş arşivde (aktif değil)'];
+                    'uyari' => $o ? '' : 'Sipariş arşivde (aktif değil)', 'ayar' => $ayar[$id] ?? null, 'metinler' => $o ? ky_etiket_metinler($pdo, $id) : []];
     }
     $jc(['ok' => true, 'siparisler' => $liste, 'per' => $per, 'tabaka' => $tabaka]);
 }

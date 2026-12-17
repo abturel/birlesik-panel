@@ -1,0 +1,60 @@
+/* Önizleme + hızlı düzeltme ızgarası (onizleme-duzelt.js). ortak.css değişkenleri; tek vurgu lacivert.
+   Kırmızı (--gec) yalnız gerçek sorunda: kart çerçevesi ve sorunlu yazının kutusu (Ahmet, 17.12.2026). Uyarı amber (--bugun). */
+.od { --od-olcek: 2; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr)); gap: 14px; }
+.od-kart { background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 14px; padding: 12px 14px; min-width: 0; }
+.od-kart--hata { border-color: var(--gec); box-shadow: 0 0 0 1px var(--gec); }
+.od--sorunlu .od-kart:not(.od-kart--hata):not(:has(.od-s)) { display: none; }
+.od-bas { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.od-ad { flex: 1; min-width: 0; }
+.od-ad b { display: block; font-weight: 650; font-size: 15px; overflow-wrap: anywhere; }
+.od-ad small, .od-ek small { display: block; color: var(--yazi-2); font-size: 12px; }
+.od-kod { white-space: nowrap; font-family: ui-monospace, monospace; font-size: 12px; background: var(--zemin-2); padding: 1px 6px; border-radius: 6px; color: var(--yazi); }
+.od-ek { text-align: right; }
+.od-adet { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--yazi-2); font-weight: 600; }
+.od-adet input { width: 76px; min-height: 36px; padding: 4px 8px; border: 1px solid var(--cizgi-2, var(--cizgi)); border-radius: 10px; font: inherit; font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; background: var(--yuzey); color: var(--yazi); }
+.od-ic { display: flex; gap: 14px; align-items: flex-start; }
+.od-sol { flex: none; }
+/* gerçek ölçü: 37 mm × ölçek (ekranın mm'si yaklaşıktır) */
+.od-resim { position: relative; display: block; width: calc(37mm * var(--od-olcek)); height: calc(37mm * var(--od-olcek)); max-width: min(78vw, 560px); max-height: min(78vw, 560px);
+  padding: 0; border: 0; border-radius: 6px; background: #fff; box-shadow: 0 0 0 1px var(--cizgi); cursor: zoom-in; overflow: hidden; }
+.od-kart--buyuk .od-resim { width: calc(37mm * 4); height: calc(37mm * 4); cursor: zoom-out; }
+.od-kart--buyuk .od-ic { flex-wrap: wrap; }
+.od-resim img { width: 100%; height: 100%; display: block; }
+.od-kart--hata .od-resim { box-shadow: 0 0 0 2px var(--gec); }
+.od-kutu { position: absolute; border: 2px solid var(--gec); border-radius: 3px; pointer-events: none; }
+.od-yukleniyor { position: absolute; inset: 0; display: grid; place-items: center; color: var(--soluk); font-size: 12px; }
+.od-durum { margin: 6px 0 0; font-size: 12px; color: var(--yazi-2); max-width: calc(37mm * var(--od-olcek)); }
+.od-durum--hata { color: var(--gec); }
+.od-sag { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.od-sorun { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.od-s { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; }
+.od-s span { flex: 1; }
+.od-s--hata { background: var(--gec-50); color: var(--gec); box-shadow: inset 0 0 0 1px var(--gec-200); }
+.od-s--uyari { background: var(--bugun-50); color: var(--yazi); box-shadow: inset 0 0 0 1px var(--bugun-200); }
+.od-s .dg { min-height: 30px; }
+.od-tamam { color: var(--tamam); font-size: 13px; }
+.od-alanlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.od-alanlar label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--yazi-2); font-weight: 600; }
+.od-alanlar input { min-height: 36px; padding: 4px 8px; border: 1px solid var(--cizgi-2, var(--cizgi)); border-radius: 10px; font: inherit; font-size: 14px; font-weight: 400; color: var(--yazi); background: var(--yuzey); min-width: 0; }
+.od-alanlar small { font-weight: 400; color: var(--soluk); font-size: 11px; }
+.od-ayar { border-radius: 12px; background: var(--zemin); padding: 8px 10px; box-shadow: inset 0 0 0 1px var(--cizgi); }
+.od-ayar:focus-visible { outline: 2px solid var(--marka); outline-offset: 2px; }
+.od-satirlar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.od-hap { min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--cizgi-2, var(--cizgi)); background: var(--yuzey); color: var(--yazi); font: inherit; font-size: 13px; cursor: pointer; }
+.od-hap.on { background: var(--marka); border-color: var(--marka); color: #fff; }
+.od-kontrol { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 12px; }
+.od-satir { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.od-et { flex: 1; color: var(--yazi-2); }
+.od-satir output { min-width: 74px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+.od-satir output small { font-weight: 400; color: var(--soluk); }
+.od-adim { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--cizgi-2, var(--cizgi)); background: var(--yuzey); color: var(--yazi); font: inherit; font-size: 16px; cursor: pointer; }
+.od-adim:hover { border-color: var(--marka); color: var(--marka); }
+.od-onay { display: flex; align-items: center; gap: 8px; font-size: 13px; min-height: 36px; }
+.od-ayar-alt { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.od-ipucu { margin: 6px 0 0; font-size: 11px; color: var(--soluk); }
+.od-hata-yok { margin: 0; font-size: 13px; color: var(--yazi-2); }
+@media (max-width: 640px) {
+  .od-ic { flex-direction: column; }
+  .od-sol { align-self: center; }
+  .od-ipucu { display: none; }
+}

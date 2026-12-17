@@ -181,3 +181,30 @@ function ky_etiket_kalip_gd(\GdImage $im, array $kalip, float $dpi): void {
     }
   }
 }
+
+/* ===== Siparise ozel etiket duzeltmesi (17.12.2026, Ahmet) =====
+ * siparis_isaretleri 'etiket_ayar' = {"z":{bolge:{pt,ls,dx,dy,lh,fit}}}: sablona gore FARK (punto pt, harf araligi/kaydirma mm,
+ * satir araligi carpan farki, fit 0/1 = sigdir kapali/acik). Sablon degismez; Etiket Sistemi cizimi (modules/etiket ayarliTpl) uygular. */
+const KY_ETIKET_AYAR_SINIR = ['pt' => [-30, 30], 'ls' => [-3, 5], 'dx' => [-18, 18], 'dy' => [-18, 18], 'lh' => [-1, 1.5]];
+function ky_etiket_ayar_temizle($a): ?array {
+  if (!is_array($a) || !is_array($a['z'] ?? null)) return null;
+  $z = [];
+  foreach ($a['z'] as $k => $v) {
+    if (!is_string($k) || !preg_match('/^[A-Za-z][A-Za-z0-9_]{0,23}$/', $k) || !is_array($v) || count($z) >= 24) continue;
+    $t = [];
+    foreach (KY_ETIKET_AYAR_SINIR as $f => [$min, $max]) {
+      if (!isset($v[$f]) || !is_numeric($v[$f])) continue;
+      $n = round(max($min, min($max, (float)$v[$f])), 2); if ($n != 0) $t[$f] = $n;
+    }
+    if (isset($v['fit']) && ($v['fit'] === 0 || $v['fit'] === 1 || $v['fit'] === false || $v['fit'] === true)) $t['fit'] = (int)$v['fit'];
+    if ($t) $z[$k] = $t;
+  }
+  return $z ? ['z' => $z] : null;
+}
+/** Etiket metinleri (isim/tarih): guncel deger + musterinin orijinali (Siparisler panelindeki duzeltmeyle ayni kayit). */
+function ky_etiket_metinler(PDO $pdo, int $sid): array {
+  $o = [];
+  foreach (ky_kisisel_panel($pdo, $sid) as $r) if (in_array($r['alan'], ['gelin', 'damat', 'tarih'], true))
+    $o[] = ['alan' => $r['alan'], 'ad' => $r['etiket'], 'deger' => (string)$r['deger'], 'orijinal' => $r['duzeltildi'] ? (string)$r['orijinal'] : ''];
+  return $o;
+}

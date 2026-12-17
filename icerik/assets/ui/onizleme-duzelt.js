@@ -67,6 +67,16 @@
     function ptGor(o, k) { var e = ekBul(o, k); if (e) return +e.pt || 6; var b = bolge(o, k); return b ? (b.pt + deger(o, k, 'pt')) : 0; } // nominal punto
     function rotGor(o, k) { var e = ekBul(o, k); if (e) return +e.rot || 0; var b = bolge(o, k); return aci(((b && b.rot) || 0) + deger(o, k, 'rot')); }
     function sxGor(o, k) { var e = ekBul(o, k); if (e) return +e.sx || 1; var b = bolge(o, k); return ((b && b.sx) || 1) * deger(o, k, 'sx'); }
+    function fontGor(o, k) { var e = ekBul(o, k); if (e) return e.f || 'Playfair Display'; var a = o.ayar && o.ayar.z && o.ayar.z[k], b = bolge(o, k); return (a && a.f) || (b && (b.fontS || b.font)) || ''; }
+    function fontAta(o, keys, f) { // font değişince otomatik sığdırma yeniden açılır (fit kapatıldıysa)
+      keys.forEach(function (k) {
+        var e = ekBul(o, k); if (e) { e.f = f; return; }
+        var b = bolge(o, k); if (!b || b.gizli) return; var a = z(o, k);
+        if (f === (b.fontS || '')) delete a.f; else a.f = f;
+        if (b.al.indexOf('fit') >= 0) delete a.fit;
+      });
+    }
+    function fontluMu(o, k) { return !!(ekBul(o, k) || (bolge(o, k) && (bolge(o, k).fontS || bolge(o, k).font))); }
     function uygun(o, k, f) { if (ekBul(o, k)) return !!EK_ALAN[f]; var b = bolge(o, k); return !!b && (f === 'rot' || f === 'sx' || b.al.indexOf(f) >= 0); }
     function temizle(o) {
       var a = ayarHazir(o), zz = a.z;
@@ -189,7 +199,7 @@
           '<button type="button" class="od-ab" data-od-sil title="Sil (Delete)" disabled>Sil</button>' +
         '</div>' +
         '<div class="od-alt"><ul class="od-sorun"></ul><div class="od-metin"></div><div class="od-ayar" tabindex="0" aria-label="Seçili yazının ayarları: ok tuşları 0,5 mm kaydırır, + / − punto"></div></div>' +
-        '<div class="od-sagmenu" role="menu" hidden></div>') +
+        '<div class="od-sagmenu" role="menu" hidden></div><div class="od-fontsec" hidden></div>') +
         '</article>';
     }
 
@@ -207,9 +217,13 @@
       return '<div class="od-satir"><span class="od-et">' + (ad || oz.ad) + '</span><button type="button" class="od-adim" data-od-f="' + f + '" data-od-y="-1"' + (hepsi ? ' data-od-hepsi' : '') + ' aria-label="' + oz.ad + ' ' + (oz.eksiAd || 'azalt') + '">' + oz.eksi + '</button>' +
         '<output>' + goster + '</output><button type="button" class="od-adim" data-od-f="' + f + '" data-od-y="1"' + (hepsi ? ' data-od-hepsi' : '') + ' aria-label="' + oz.ad + ' ' + (oz.artiAd || 'artır') + '">' + oz.arti + '</button></div>';
     }
+    function fontBtnHtml(o, keys, alt) {
+      keys = keys.filter(function (k) { return fontluMu(o, k); }); if (!keys.length) return '';
+      var f = tekil(keys.map(function (k) { return fontGor(o, k); })), ad2 = f.length === 1 ? f[0] : 'Karışık fontlar';
+      return '<button type="button" class="od-font-b" data-od-fontac="' + (alt ? 'alt' : 'ust') + '" aria-haspopup="listbox" title="Font seç (önizlemeli)"' + (f.length === 1 ? ' style="font-family:\'' + esc(ad2).replace(/'/g, '') + '\', serif"' : '') + '><span>' + esc(ad2) + '</span><i aria-hidden="true">▾</i></button>';
+    }
     function ekStilHtml(o, e, kisa) {
-      var fl = (o.fontlar || []).slice(); if (fl.indexOf(e.f) < 0) fl.push(e.f);
-      return '<select data-od-ekfont aria-label="Font"' + (kisa ? ' class="od-ust-font"' : '') + '>' + fl.map(function (f) { return '<option' + (f === e.f ? ' selected' : '') + '>' + esc(f) + '</option>'; }).join('') + '</select>' +
+      return (kisa ? '' : fontBtnHtml(o, ['ek_' + e.id], true)) +
         '<button type="button" class="od-stil' + (e.b ? ' on' : '') + '" data-od-stil="b" aria-pressed="' + !!e.b + '" title="Kalın" aria-label="Kalın"><b>K</b></button>' +
         '<button type="button" class="od-stil' + (e.i ? ' on' : '') + '" data-od-stil="i" aria-pressed="' + !!e.i + '" title="İtalik" aria-label="İtalik"><i>İ</i></button>';
     }
@@ -219,7 +233,7 @@
       var e = s.length === 1 ? ekBul(o, s[0]) : null, pt = s.length === 1 ? sayi(ptGor(o, s[0]), 1) + ' pt' : s.length + ' öğe';
       return '<b class="od-ust-ad">' + esc(s.length === 1 ? ad(o, s[0]) : s.length + ' öğe seçili') + (s.some(function (k) { return kilitli(o, k); }) ? ' · kilitli' : '') + '</b>' +
         '<span class="od-ust-pt" role="group" aria-label="Punto"><button type="button" class="od-ab" data-od-f="pt" data-od-y="-1" data-od-hepsi aria-label="Punto azalt">−</button><output>' + pt + '</output>' +
-        '<button type="button" class="od-ab" data-od-f="pt" data-od-y="1" data-od-hepsi aria-label="Punto artır">+</button></span>' + (e ? ekStilHtml(o, e, true) : '');
+        '<button type="button" class="od-ab" data-od-f="pt" data-od-y="1" data-od-hepsi aria-label="Punto artır">+</button></span>' + fontBtnHtml(o, s) + (e ? ekStilHtml(o, e, true) : '');
     }
     function ayarHtml(o) {
       var b = o.bolgeler || []; if (!b.length) return '';
@@ -253,6 +267,7 @@
             (r.r === 'auto' ? '<span class="od-renk-oto">Konsept</span>' : '<i style="background:' + esc(r.r) + '"></i>') + '</button>';
         }).join('') + '<label class="od-renk od-renk--oz' + (e.r && e.r !== 'auto' && !RENK.some(function (r) { return r.r === e.r; }) ? ' on' : '') + '" title="Başka renk"><input type="color" value="' + esc(e.r && e.r !== 'auto' ? e.r : '#1d1d1d') + '" data-od-renkoz aria-label="Başka renk"></label></div>';
       } else if (sb) {
+        if (fontluMu(o, sb.k)) h += '<div class="od-genis"><span class="od-et">Font</span>' + fontBtnHtml(o, [sb.k], true) + '</div>';
         sb.al.forEach(function (f) {
           if (f === 'fit') { h += '<label class="od-onay"><input type="checkbox" data-od-fit' + (o.ayar.z[sb.k] && o.ayar.z[sb.k].fit === 0 ? '' : ' checked') + '> Sığdır / otomatik küçült</label>'; return; }
           var v = deger(o, sb.k, f);
@@ -300,7 +315,7 @@
       var k = kart(o); if (!k || o.hata) return; var sec = k.querySelector('.od-secim'); if (!sec) return;
       var s = secim(o), q = kutu || (s.length ? kutuBirles(o, s) : null), kl = s.some(function (x) { return kilitli(o, x); });
       var bx = k.querySelector('.od-cetvel--x .od-cb'), by = k.querySelector('.od-cetvel--y .od-cb');
-      sec.hidden = !q; bx.hidden = by.hidden = !q; sec.classList.toggle('od-secim--kilit', kl); sec.classList.toggle('od-secim--grup', s.length > 1 && birimler(o, s).length === 1);
+      sec.hidden = !q; bx.hidden = by.hidden = !q; k.querySelector('.od-sahne').classList.toggle('od-sahne--secili', !!s.length); sec.classList.toggle('od-secim--kilit', kl); sec.classList.toggle('od-secim--grup', s.length > 1 && birimler(o, s).length === 1);
       if (q) { sec.setAttribute('style', kutuStil(q, 0.008)); bx.style.left = pct(q[0]); bx.style.width = pct(q[2] - q[0]); by.style.top = pct(q[1]); by.style.height = pct(q[3] - q[1]); }
       k.querySelector('.od-uyeler').innerHTML = !kutu && s.length > 1 ? s.map(function (x) { var r = zonKutu(o, x); return r ? '<i class="od-uye" style="' + kutuStil(r, 0.004) + '"></i>' : ''; }).join('') : '';
       dugmeDurum(o);
@@ -758,6 +773,64 @@
       u.hidden = false; u.setAttribute('style', kutuStil(kutuBirles(o, birim(o, h.k)), 0.008));
     }
 
+    /* ---------- font seçici: her font kendi görünümüyle, arama, üzerine gelince tuvalde önizleme, yükleme ---------- */
+    var fontListe = null, fontYuklu = {};
+    function fontlariGetir(yenile) {
+      if (!cfg.fontlar) return Promise.resolve((liste[0] && liste[0].fontlar || []).map(function (n) { return { ad: n }; }));
+      if (!fontListe || yenile) fontListe = Promise.resolve(cfg.fontlar()).then(function (l) { fontYuz(l); return l; }, function (e) { fontListe = null; throw e; });
+      return fontListe;
+    }
+    function fontYuz(l) { // yüklenen fontlar bu sayfada da görünsün (hazırlar cfg.fontCss ile)
+      (l || []).forEach(function (f) {
+        if (!f.url || fontYuklu[f.ad]) return; fontYuklu[f.ad] = 1;
+        try { var ff = new FontFace(f.ad, 'url("' + f.url.replace(/"/g, '%22') + '")'); ff.load().then(function (x) { document.fonts.add(x); }, function () {}); } catch (x) { /* yok */ }
+      });
+    }
+    function fontKapat(o, kk, onizKaldir) {
+      var p = kk && kk.querySelector('.od-fontsec'); if (p) p.hidden = true;
+      if (!o || !o._fSnap) return;
+      if (onizKaldir && o._fOniz) { o.ayar = JSON.parse(o._fSnap); ciz(o); }
+      o._fSnap = null; o._fOniz = null;
+    }
+    function fontAc(o, kk, btn) {
+      var p = kk.querySelector('.od-fontsec'), keys = btn.dataset.odFontac === 'alt' ? [o.secili] : secim(o);
+      keys = keys.filter(function (k) { return fontluMu(o, k); }); if (!keys.length) return;
+      if (!p.hidden) { fontKapat(o, kk, true); return; }
+      if (o._kp) kaydet(o, true); // önizleme bekleyen kaydı bozmasın
+      o._fSnap = JSON.stringify(ayarHazir(o)); o._fKeys = keys; o._fOniz = null;
+      var simdi = fontGor(o, keys[0]);
+      p.innerHTML = '<input type="search" class="od-font-ara" placeholder="Font ara…" aria-label="Font ara" autocomplete="off" spellcheck="false">' +
+        '<div class="od-font-l" role="listbox" aria-label="Fontlar"><p class="od-font-bos">Fontlar yükleniyor…</p></div>' +
+        (cfg.fontYukle ? '<label class="od-font-yukle"><input type="file" accept=".ttf,.otf,.woff,.woff2" multiple data-od-fontdosya>+ Yeni font yükle (TTF / OTF)</label>' : '') +
+        '<small class="od-font-not">' + (keys.length > 1 ? keys.length + ' öğeye uygulanır · ' : '') + 'Üzerine gelince tuvalde önizlenir</small>';
+      var kr = kk.getBoundingClientRect(), br = btn.getBoundingClientRect();
+      p.hidden = false;
+      var sr = kk.querySelector('.od-sahne').getBoundingClientRect(), bos = sr.left - kr.left - 18 - 16; // yer varsa tuvalin solunda: önizleme örtülmesin
+      if (bos >= 240) { p.style.width = Math.min(320, bos) + 'px'; p.style.left = Math.max(6, bos - Math.min(320, bos) + 6) + 'px'; }
+      else { p.style.width = ''; p.style.left = Math.max(6, Math.min(br.left - kr.left, kr.width - p.offsetWidth - 6)) + 'px'; }
+      p.style.top = (br.bottom - kr.top + 4) + 'px';
+      p.querySelector('.od-font-ara').focus({ preventScroll: true });
+      fontlariGetir().then(function (l) { fontListeBoya(p, l, simdi, ''); }, function (e) { p.querySelector('.od-font-l').innerHTML = '<p class="od-font-bos">' + esc(e.message) + '</p>'; });
+    }
+    function fontListeBoya(p, l, simdi, ara) {
+      var q = (ara || '').toLocaleLowerCase('tr'), h = l.filter(function (f) { return !q || f.ad.toLocaleLowerCase('tr').indexOf(q) >= 0; }).map(function (f) {
+        var on = f.ad === simdi, aile = esc(f.ad).replace(/'/g, '');
+        return '<button type="button" role="option" class="od-font-o' + (on ? ' on' : '') + '" aria-selected="' + on + '" data-od-font="' + esc(f.ad) + '"><span style="font-family:\'' + aile + '\', serif">' + esc(f.ad) + '</span>' +
+          '<small>' + (f.url ? 'yüklenen' : 'hazır') + '</small></button>';
+      }).join('');
+      p.querySelector('.od-font-l').innerHTML = h || '<p class="od-font-bos">Bu adda font yok</p>';
+      p._l = l; p._simdi = simdi;
+    }
+    function fontOniz(o, ad) {
+      if (!o._fSnap) return; if ((o._fOniz || null) === (ad || null)) return;
+      o.ayar = JSON.parse(o._fSnap); if (ad) fontAta(o, o._fKeys, ad); o._fOniz = ad || null; canliCiz(o);
+    }
+    function fontSec(o, kk, ad) {
+      if (!o._fSnap) return; var keys = o._fKeys;
+      o.ayar = JSON.parse(o._fSnap); o._fSnap = null; o._fOniz = null; kk.querySelector('.od-fontsec').hidden = true;
+      gecmisKaydet(o); fontAta(o, keys, ad); yansit(o); durumYaz(o, 'Font: ' + ad + ' (yalnız bu sipariş; şablona geçirmek için “Şablona da uygula”)');
+    }
+
     /* ---------- menüler: + Metin, sağ tık, kısayollar ---------- */
     function menuKapat(kk) { var m = kk && kk.querySelector('.od-menu'); if (m && !m.hidden) { m.hidden = true; kk.querySelector('[data-od-ekle]').setAttribute('aria-expanded', 'false'); } }
     function menuAc(o, kk, duzen) {
@@ -809,6 +882,12 @@
     });
     ['pointerup', 'pointercancel'].forEach(function (t) { dinle(kok, t, function (ev) { var sahne = ev.target.closest('.od-sahne'); if (!sahne) return; var o = ogeBul(sahne); if (o) surukleBitir(o, sahne.closest('[data-od]'), ev); }); });
     dinle(kok, 'pointerout', function (ev) { var sahne = ev.target.closest && ev.target.closest('.od-sahne'); if (sahne && !sahne.contains(ev.relatedTarget)) { var u = sahne.querySelector('.od-uzeri'); if (u) u.hidden = true; } });
+    dinle(kok, 'pointerover', function (ev) { // font listesinde üzerine gelince tuvalde önizleme
+      var b = ev.target.closest && ev.target.closest('[data-od-font]'); if (!b || ev.pointerType === 'touch') return; var o = ogeBul(b); if (o) fontOniz(o, b.dataset.odFont);
+    });
+    dinle(kok, 'pointerout', function (ev) {
+      var l = ev.target.closest && ev.target.closest('.od-font-l'); if (!l || ev.pointerType === 'touch' || l.contains(ev.relatedTarget)) return; var o = ogeBul(l); if (o) fontOniz(o, null);
+    });
     dinle(kok, 'dblclick', function (ev) { if (ev.target.closest('.od-sahne')) ev.preventDefault(); });
     dinle(kok, 'contextmenu', function (ev) {
       var sahne = ev.target.closest('.od-sahne'); if (!sahne || ev.target.closest('.od-yerinde')) return; var o = ogeBul(sahne); if (!o || !o.kutular) return;
@@ -823,6 +902,8 @@
 
     dinle(kok, 'click', function (e) {
       var t = e.target.closest('button'); if (!t || !kok.contains(t)) return; var o = ogeBul(t); if (!o) return; var kk = kart(o);
+      if (t.dataset.odFontac) { fontAc(o, kk, t); return; }
+      if (t.dataset.odFont) { fontSec(o, kk, t.dataset.odFont); return; }
       if (t.dataset.odSm) { sagMenuKapat(kk); eylem(o, kk, t.dataset.odSm); kk.querySelector('.od-sahne').focus({ preventScroll: true }); return; }
       if (t.dataset.odZoom != null) { var zz = +t.dataset.odZoom; zoomUygula(zz === 0 ? 1 : zoom * (zz > 0 ? 1.25 : 0.8)); return; }
       if (t.hasAttribute('data-od-yardim')) { yardimAc(kk); return; }
@@ -872,10 +953,20 @@
     });
     dinle(kok, 'input', function (e) {
       var t = e.target, o = ogeBul(t); if (!o) return;
+      if (t.classList.contains('od-font-ara')) { var fp = t.closest('.od-fontsec'); fontListeBoya(fp, fp._l || [], fp._simdi, t.value); return; }
       if (t.hasAttribute('data-od-ekmetin')) { var en = ekBul(o, o.secili); if (!en || !t.value.trim()) return; gecmisKaydet(o, 'ekmetin-' + en.id); en.t = t.value.trim().slice(0, 60); cizGecikmeli(o); kaydet(o); }
     });
     dinle(kok, 'change', function (e) {
       var t = e.target, o = ogeBul(t); if (!o) return;
+      if (t.hasAttribute('data-od-fontdosya')) {
+        var dos = Array.prototype.slice.call(t.files || []); t.value = ''; if (!dos.length || !cfg.fontYukle) return;
+        var kk = kart(o), fp = kk.querySelector('.od-fontsec'), lst = fp.querySelector('.od-font-l'); lst.innerHTML = '<p class="od-font-bos">Font yükleniyor…</p>';
+        Promise.resolve(cfg.fontYukle(dos)).then(function (r) {
+          fontListe = Promise.resolve(r.fontlar); fontYuz(r.fontlar); fontListeBoya(fp, r.fontlar, fp._simdi, '');
+          if (r.yeni && r.yeni.length) { durumYaz(o, r.yeni.join(', ') + ' font kütüphanesine eklendi'); document.fonts.load('20px "' + r.yeni[0] + '"').then(function () { fontSec(o, kk, r.yeni[0]); }, function () { fontSec(o, kk, r.yeni[0]); }); }
+        }, function (er) { lst.innerHTML = '<p class="od-font-bos">' + esc(er.message) + '</p>'; durumYaz(o, er.message, true); });
+        return;
+      }
       if (t.hasAttribute('data-od-fit')) { gecmisKaydet(o); var a = z(o, o.secili); if (t.checked) delete a.fit; else a.fit = 0; yansit(o); return; }
       if (t.hasAttribute('data-od-ekmetin')) { boyaAyar(o); return; }
       if (t.hasAttribute('data-od-ekfont')) { var e1 = ekBul(o, o.secili); if (!e1) return; gecmisKaydet(o); e1.f = t.value; t.blur(); yansit(o); return; }
@@ -895,6 +986,12 @@
       var yazi = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName), ctrl = e.ctrlKey || e.metaKey, tus = (e.key || '').toLowerCase();
       var menu = kk.querySelector('.od-menu'), sm = kk.querySelector('.od-sagmenu'), yr = kk.querySelector('.od-yardim');
       if (e.key === 'Escape' && menu && !menu.hidden) { e.preventDefault(); menuKapat(kk); kk.querySelector('[data-od-ekle]').focus(); return; }
+      var fsp = kk.querySelector('.od-fontsec');
+      if (e.key === 'Escape' && fsp && !fsp.hidden) { e.preventDefault(); fontKapat(o, kk, true); return; }
+      if (fsp && !fsp.hidden && /^Arrow(Up|Down)$/.test(e.key)) { // listede gez: odak = önizleme
+        e.preventDefault(); var fb = Array.prototype.slice.call(fsp.querySelectorAll('[data-od-font]')), fi = fb.indexOf(document.activeElement);
+        var hd = fb[fi < 0 ? 0 : (fi + (e.key === 'ArrowDown' ? 1 : -1) + fb.length) % fb.length]; if (hd) { hd.focus(); fontOniz(o, hd.dataset.odFont); } return;
+      }
       if (e.key === 'Escape' && sm && !sm.hidden) { e.preventDefault(); sagMenuKapat(kk); kk.querySelector('.od-sahne').focus(); return; }
       if (e.key === 'Escape' && yr && !yr.hidden) { e.preventDefault(); yardimAc(kk, false); return; }
       if (yazi) return;
@@ -928,6 +1025,7 @@
       if (!kok.isConnected) return;
       kok.querySelectorAll('.od-menu:not([hidden])').forEach(function (m) { if (!m.parentNode.contains(ev.target)) menuKapat(m.closest('[data-od]')); });
       kok.querySelectorAll('.od-sagmenu:not([hidden])').forEach(function (m) { if (!m.contains(ev.target)) m.hidden = true; });
+      kok.querySelectorAll('.od-fontsec:not([hidden])').forEach(function (m) { if (m.contains(ev.target) || (ev.target.closest && ev.target.closest('[data-od-fontac]'))) return; var kk = m.closest('[data-od]'); fontKapat(ogeBul(kk), kk, true); });
       kok.querySelectorAll('.od-yardim:not([hidden])').forEach(function (m) { if (!m.parentNode.contains(ev.target)) yardimAc(m.closest('[data-od]'), false); });
     });
     dinle(window, 'resize', function () { zoomUygula(zoom); });

@@ -16,8 +16,10 @@
   var bu = document.currentScript, API = bu && bu.dataset.api, ARAC = bu && bu.dataset.arac;
   if (!API || !ARAC) return;
   var KONTROL = bu.dataset.kontrol === '1'; // önizleme sonucunu Siparişler hazırlık denetimine yaz (app/hazirlik.php)
-  var KOK = bu.src.replace(/etiket-baski\.js.*$/, ''), SURUM = '?v=5' + (bu.src.indexOf('?') > 0 ? '-' + bu.src.split('?')[1].replace(/[^0-9a-z]/gi, '') : '');
+  var KOK = bu.src.replace(/etiket-baski\.js.*$/, ''), SURUM = '?v=6' + (bu.src.indexOf('?') > 0 ? '-' + bu.src.split('?')[1].replace(/[^0-9a-z]/gi, '') : '');
   ['etiket-baski.css', 'onizleme-duzelt.css'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = KOK + f + SURUM; document.head.appendChild(l); });
+  // font seçici fontları kendi görünümüyle gösterir: Etiket Sistemi'nin hazır fontları (yüklenenler seçicide FontFace ile)
+  (function () { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('fonts/fonts.css', new URL(ARAC, location.href)).href; document.head.appendChild(l); })();
   var modul = null;
   function modulYukle() {
     if (window.kyOnizDuzelt) return Promise.resolve();
@@ -86,7 +88,7 @@
     document.body.appendChild(dlg);
     dlg.querySelector('[data-eb-kapat]').addEventListener('click', function () { kapat(); });
     dlg.addEventListener('cancel', function (e) { e.preventDefault(); kapat(); });
-    dlg.addEventListener('close', function () { if (durum.bitti && durum.basilan) durum.bitti(durum.basilan); });
+    dlg.addEventListener('close', function () { document.documentElement.classList.remove('eb-kilit'); if (durum.bitti && durum.basilan) durum.bitti(durum.basilan); });
     dlg.addEventListener('input', function (e) { if (e.target.matches('[data-adet]')) ozet(); });
     dlg.addEventListener('change', function (e) {
       if (e.target.id === 'eb-yerlesim') ozet();
@@ -205,6 +207,8 @@
         liste: function () { return durum.hazir || []; },
         kaydet: function (l) { return post({ bicim: 'hazir_metin', liste: l }).then(json).then(function (j) { durum.hazir = j.liste || []; }); }
       },
+      fontlar: function () { return sor({ ky: 'etiket-fontlar' }).then(function (d) { return d.fontlar || []; }); },
+      fontYukle: function (dosyalar) { return sor({ ky: 'etiket-font-ekle', dosyalar: dosyalar }).then(function (d) { return { fontlar: d.fontlar || [], yeni: d.yeni || [] }; }); },
       renkler: [{ ad: 'Konsept rengi (siparişin rengi)', r: 'auto' }, { ad: 'Gold', r: '#b0892c' }, { ad: 'Gümüş', r: '#8a8d92' }, { ad: 'Siyah', r: '#1d1d1d' }, { ad: 'Beyaz', r: '#ffffff' }],
       metinKaydet: function (s, alan, deger) {
         return post({ bicim: 'metin', ids: [s.id], alan: alan, deger: deger }).then(json).then(function (j) {
@@ -234,6 +238,7 @@
     $('eb-yedek').hidden = true; $('eb-izgara').innerHTML = '<p class="eb-bos">Etiketler hazırlanıyor…</p>'; $('eb-ozet').textContent = ''; $('eb-kontrol').hidden = true; bildir('');
     mesgul(true);
     if (!dlg.open) dlg.showModal();
+    document.documentElement.classList.add('eb-kilit'); // arka sayfa kaymaz; pencere kendi içinde kayar
     Promise.all([post({ ids: ids, bicim: 'bilgi' }).then(json), modulYukle()])
       .then(function (r) {
         var j = r[0]; durum.per = j.per; durum.hazir = j.hazir_metin || [];

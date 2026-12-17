@@ -52,7 +52,8 @@
 .od-menu-alt { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
 
 /* sahne + cetvel: tuval ortada; büyükse yatay kaydırılır */
-.od-gorunum { overflow: auto; padding: 10px 8px 4px; overscroll-behavior: contain; }
+/* dikey kaydırma pencereye geçer (tekerlek tuvalin üstündeyken de pencere kayar; zoom yalnız Ctrl+tekerlek) */
+.od-gorunum { overflow-x: auto; overflow-y: hidden; padding: 10px 8px 4px; }
 .od-sahne-k { position: relative; display: grid; grid-template-columns: 18px var(--od-boy); grid-template-rows: 18px var(--od-boy); width: max-content; margin: 0 auto; padding-right: 18px; }
 .od-cetvel { position: relative; background: var(--zemin); color: var(--soluk); font-size: 9px; overflow: hidden; user-select: none; }
 .od-cetvel--x { grid-column: 2; grid-row: 1; border-bottom: 1px solid var(--cizgi); }
@@ -69,7 +70,9 @@
 .od-cetvel--x .od-cb { top: 0; bottom: 0; }
 .od-cetvel--y .od-cb { left: 0; right: 0; }
 .od-cb[hidden] { display: none; }
-.od-sahne { grid-column: 2; grid-row: 2; position: relative; width: var(--od-boy); height: var(--od-boy); background: #fff; box-shadow: 0 0 0 1px var(--cizgi); touch-action: none; user-select: none; -webkit-user-select: none; }
+/* telefonda: seçim yokken parmak sayfayı kaydırır; yazıya dokununca seçilir, sonra sürüklenir */
+.od-sahne { grid-column: 2; grid-row: 2; position: relative; width: var(--od-boy); height: var(--od-boy); background: #fff; box-shadow: 0 0 0 1px var(--cizgi); touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; }
+.od-sahne--secili { touch-action: none; }
 .od-sahne img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .od-sahne img[hidden] { display: none; }
 .od-kart--hata .od-sahne { box-shadow: 0 0 0 2px var(--gec); }
@@ -128,6 +131,25 @@
 .od-alt .od-ayar { grid-column: 1 / -1; }
 .od-coklu { margin: 0 0 6px; font-size: 13px; color: var(--yazi); }
 .od-hap--grup:not(.on) { box-shadow: inset 0 -2px 0 var(--marka-200); }
+/* font seçici */
+.od-font-b { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; max-width: 220px; padding: 0 10px; border: 1px solid var(--cizgi-2, var(--cizgi)); border-radius: 10px; background: var(--yuzey); color: var(--yazi); font-size: 15px; cursor: pointer; }
+.od-font-b span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.od-font-b i { font-style: normal; font-family: system-ui, sans-serif; font-size: 10px; color: var(--soluk); }
+.od-font-b:hover { border-color: var(--marka); }
+.od-fontsec { position: absolute; z-index: 45; width: min(320px, calc(100% - 12px)); padding: 8px; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 12px; box-shadow: 0 10px 30px rgba(15, 23, 42, .18); display: flex; flex-direction: column; gap: 6px; }
+.od-fontsec[hidden] { display: none; }
+.od-font-ara { min-height: 36px; padding: 4px 10px; border: 1px solid var(--cizgi-2, var(--cizgi)); border-radius: 10px; font: inherit; font-size: 14px; }
+.od-font-l { max-height: min(320px, 46vh); overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 1px; }
+.od-font-o { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 2px 10px; border: 0; border-radius: 8px; background: none; color: var(--yazi); text-align: left; cursor: pointer; }
+.od-font-o span { font-size: 20px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.od-font-o small { flex: none; font-size: 10px; color: var(--soluk); }
+.od-font-o:hover, .od-font-o:focus-visible { background: var(--marka-50); outline: none; }
+.od-font-o.on { box-shadow: inset 0 0 0 1.5px var(--marka); }
+.od-font-bos { margin: 8px; font-size: 13px; color: var(--yazi-2); }
+.od-font-yukle { display: block; text-align: center; padding: 8px; border: 1px dashed var(--cizgi-2, var(--cizgi)); border-radius: 10px; font-size: 13px; color: var(--marka); font-weight: 600; cursor: pointer; }
+.od-font-yukle:hover, .od-font-yukle:focus-within { border-color: var(--marka); background: var(--marka-50); }
+.od-font-yukle input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.od-font-not { font-size: 11px; color: var(--soluk); }
 .od-sagmenu { position: absolute; z-index: 40; min-width: 220px; padding: 6px; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 12px; box-shadow: 0 10px 30px rgba(15, 23, 42, .18); display: flex; flex-direction: column; }
 .od-sagmenu[hidden] { display: none; }
 .od-sagmenu button { display: flex; justify-content: space-between; gap: 16px; align-items: center; min-height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 13px; color: var(--yazi); text-align: left; cursor: pointer; }

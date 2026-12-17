@@ -197,6 +197,7 @@ function ky_etiket_ayar_temizle($a): ?array {
       if (!isset($v[$f]) || !is_numeric($v[$f])) continue;
       $n = round(max($min, min($max, (float)$v[$f])), 2); if ($n != 0) $t[$f] = $n;
     }
+    if (isset($v['f']) && is_string($v['f']) && preg_match('/^[\p{L}\p{N} ._\-]{1,60}$/u', $v['f'])) $t['f'] = $v['f']; // bu sipariste font (20.12.2026)
     if (isset($v['sx']) && is_numeric($v['sx'])) { $sx = round(max(0.3, min(3, (float)$v['sx'])), 3); if (abs($sx - 1) > 0.0005) $t['sx'] = $sx; }
     if (isset($v['fit']) && ($v['fit'] === 0 || $v['fit'] === 1 || $v['fit'] === false || $v['fit'] === true)) $t['fit'] = (int)$v['fit'];
     if (!empty($v['gizle']) && preg_match('/^(text\d{0,3}|sub)$/', $k)) $t['gizle'] = 1; // yalniz sablonun sabit yazilari gizlenebilir

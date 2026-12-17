@@ -7,7 +7,9 @@
 .eb-ust > div { flex: 1; min-width: 0; }
 .eb-ust h2 { margin: 0; font-size: 18px; font-weight: 650; }
 .eb-ozet { margin: 2px 0 0; color: var(--yazi-2); font-size: var(--fs-sm, 13px); font-variant-numeric: tabular-nums; }
-.eb-govde { padding: 12px 18px; overflow: auto; flex: 1; }
+.eb-govde { padding: 12px 18px; overflow: auto; flex: 1; min-height: 0; overscroll-behavior: contain; }
+html.eb-kilit, html.eb-kilit body { overflow: hidden !important; } /* pencere açıkken arka sayfa kaymaz (20.12.2026) */
+.eb { overscroll-behavior: contain; }
 .eb-tablo { width: 100%; border-collapse: collapse; font-size: 14px; }
 .eb-tablo th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--soluk); font-weight: 650; padding: 0 6px 6px; }
 .eb-tablo td { padding: 8px 6px; border-top: 1px solid var(--cizgi); vertical-align: middle; }

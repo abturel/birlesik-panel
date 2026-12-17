@@ -13,7 +13,7 @@
   'use strict';
   var bu = document.currentScript, API = bu && bu.dataset.api, ARAC = bu && bu.dataset.arac;
   if (!API || !ARAC) return;
-  var KOK = bu.src.replace(/etiket-baski\.js.*$/, ''), SURUM = '?v=3';
+  var KOK = bu.src.replace(/etiket-baski\.js.*$/, ''), SURUM = '?v=3' + (bu.src.indexOf('?') > 0 ? '-' + bu.src.split('?')[1].replace(/[^0-9a-z]/gi, '') : '');
   ['etiket-baski.css', 'onizleme-duzelt.css'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = KOK + f + SURUM; document.head.appendChild(l); });
   var modul = null;
   function modulYukle() {

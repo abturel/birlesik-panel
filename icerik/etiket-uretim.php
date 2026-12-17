@@ -137,7 +137,7 @@ ky_ui_baslat('Etiket & Üretim', 'etiket');
   liste.addEventListener('input', function () { say(); if (liste.value.trim()) KYDepo.setItem('ana_etiket_liste', liste.value); else KYDepo.removeItem('ana_etiket_liste'); });
   form.addEventListener('submit', function () { KYDepo.removeItem('ana_etiket_liste'); if (KYDepo.simdiKaydet) KYDepo.simdiKaydet(); });
   say();
-  // Etiket -> kaliba dizilmis baski PDF'i + yazdir + kesim dosyasi (etiket-baski.js); pencere yoksa eski yol (etiket araci)
+  // Etiket -> onizleme + duzeltme + kaliba dizilmis baski PDF'i / yazdir (etiket-baski.js); pencere yoksa eski yol (etiket araci)
   function baski(idler, yedek) {
     if (!window.kyEtiketBaski) return yedek();
     window.kyEtiketBaski.ac(idler, { yedek: function (atla) { // sablonu olmayanlar: eski yol (metin satiri -> etiket araci)

@@ -22,6 +22,27 @@
       .then(function (j) { if (!j.ok) throw new Error(j.hata || 'Yüklenemedi.'); return j; });
   }
 
+  /* Hazırlık denetimi (app/hazirlik.php): sebepler + onay kilidi. Sebep tıklanınca ilgili düzeltmeye gider. */
+  var GIT = { kisisel: 'Düzelt', esleme: 'Eşlemeye git', not: 'Notu oku', etiket: 'Etiketi önizle' };
+  function hazirlikHtml(o) {
+    var z = o.hz; if (!z) return '';
+    var ust = z.durum === 'onayli' ? '<p class="dp-hz-d dp-hz-d--onayli">✓ Kontrol edildi' + (z.onay ? ' · ' + e(z.onay.kim) + ' · ' + e(zaman(z.onay.zaman)) : '') + '</p>' :
+      (z.durum === 'hazir' ? '<p class="dp-hz-d dp-hz-d--hazir">Denetimde sorun yok — onay bekliyor</p>' : '');
+    var l = z.sebep.length && z.durum !== 'onayli' ? '<ul class="dp-hz">' + z.sebep.map(function (x) {
+      return '<li class="dp-hz-s dp-hz-s--' + (x.d === 'hata' ? 'hata' : 'uyari') + '"><span>' + e(x.m) + '</span>' + (GIT[x.git] ? '<button type="button" class="dg dg--kucuk dg--yumusak" data-hz-git="' + e(x.git) + '">' + GIT[x.git] + '</button>' : '') + '</li>';
+    }).join('') + '</ul>' : '';
+    var btn = z.durum === 'onayli' ? '<button type="button" class="dg dg--kucuk dg--sade" data-hz-onay="0">Onayı kaldır</button>' :
+      '<button type="button" class="dg dg--kucuk dg--ana" data-hz-onay="1">✓ Kontrol edildi</button>';
+    return bolum(z.durum === 'kontrol' ? 'Kontrol bekliyor' : 'Hazırlık', ust + l + '<div class="dp-hz-alt">' + btn + '<p class="dp-hz-msj" aria-live="polite"></p></div>',
+      z.durum === 'kontrol' ? z.sebep.length + ' madde' : '');
+  }
+  function hzGit(git) {
+    if (git === 'etiket') { var id = acikId; dlg.close(); if (window.kyEtiketBaski) window.kyEtiketBaski.ac([id], { bitti: function () { location.reload(); } }); return; }
+    if (git === 'esleme') { var a = document.querySelector('.sp[data-id="' + acikId + '"] .ci--eksik'); location.href = a ? a.href : V.esleme; return; }
+    var hedef = document.getElementById(git === 'not' ? 'dp-notlar' : 'dp-ks');
+    if (hedef) { hedef.scrollIntoView({ behavior: 'smooth', block: 'start' }); var i = hedef.querySelector('[data-ks-in]'); if (i && git === 'kisisel') setTimeout(function () { i.focus({ preventScroll: true }); }, 350); }
+  }
+
   function bolum(baslik, govde, ek) { return '<section class="dp-b"><h3>' + baslik + (ek ? '<small>' + ek + '</small>' : '') + '</h3>' + govde + '</section>'; }
 
   function ciz(id, d) {
@@ -33,6 +54,7 @@
       '<button type="button" class="dg dg--sade dg--ikon dp-kapat" aria-label="Kapat">×</button></header>';
     h += '<div class="dp-ozet"><span class="rz ' + e(o.rozet[0]) + '">' + e(o.rozet[1]) + '</span>' + (o.tarih ? '<span>' + e(o.tarih) + '</span>' : '') +
       '<span class="cip">' + e(o.asama) + '</span>' + (o.oncelik !== 'normal' ? '<span class="sr-onc sr-onc--' + e(o.oncelik) + '">' + e(o.oncelik.replace('_', ' ')) + '</span>' : '') + '</div>';
+    h += hazirlikHtml(o);
     h += '<dl class="dp-dl"><dt>Ürün</dt><dd>' + e(o.urun) + (o.kategori ? '<small>' + e(o.kategori) + '</small>' : '') + '</dd>' +
       '<dt>Atanan</dt><dd>' + (o.atanan ? e(o.atanan) : '<span class="soluk">Atanmadı</span>') + '</dd>' +
       '<dt>Konsept</dt><dd>' + e(o.renk || '—') + '</dd>' +
@@ -53,7 +75,7 @@
     if (d.uyari) not += '<p class="dp-uyari">' + ikon('uyari') + '<span>' + e(d.uyari).replace(/\n/g, '<br>') + '</span></p>';
     if (d.musteri_notu) not += '<blockquote class="dp-musteri"><small>Müşteri notu</small>' + e(d.musteri_notu) + '</blockquote>';
     if (d.notlar.length) not += '<ul class="dp-not">' + d.notlar.map(function (n) { return '<li>' + e(n) + '</li>'; }).join('') + '</ul>';
-    h += bolum('Notlar', not || '<p class="dp-bos">Not yok.</p>');
+    h += '<div id="dp-notlar">' + bolum('Notlar', not || '<p class="dp-bos">Not yok.</p>') + '</div>';
 
     // folyolar + cikti
     var satirCikti = document.querySelector('.sp-cikti[data-sid="' + id + '"]');
@@ -168,6 +190,14 @@
     var ob = ev.target.closest('[data-ks-oneri]');
     if (ob) { var li = ob.closest('[data-ks]'), inp = li.querySelector('[data-ks-in]'); inp.value = ob.dataset.ksOneri; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.focus(); return; }
     var kb = ev.target.closest('[data-ks-kaydet]'); if (kb) { ksKaydet(kb.closest('[data-ks]')); return; }
+    var hg = ev.target.closest('[data-hz-git]'); if (hg) { hzGit(hg.dataset.hzGit); return; }
+    var ho = ev.target.closest('[data-hz-onay]');
+    if (ho) {
+      ho.disabled = true; var msj = ic.querySelector('.dp-hz-msj');
+      post({ eylem: 'hazirlik', ids: String(acikId), onay: ho.dataset.hzOnay }).then(function () { msj.textContent = ho.dataset.hzOnay === '1' ? 'Kaydedildi; liste kapanınca yenilenir.' : 'Onay kaldırıldı.'; yenile = true; })
+        .catch(function (x) { msj.textContent = x.message; ho.disabled = false; });
+      return;
+    }
     if (ev.target.closest('[data-folyo-panel]')) { // mevcut Folyo & etiket penceresi (siparis-folyo.js) satirdaki dugmeyle acilir
       var b = document.querySelector('.sp[data-id="' + acikId + '"] [data-folyo]'); dlg.close(); if (b) b.click();
     }

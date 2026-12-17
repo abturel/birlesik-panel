@@ -21,7 +21,8 @@
   function hata(e) { mesaj(e && e.message ? e.message : 'Kaydedilemedi.'); }
 
   /* ---- sekmeler ---- */
-  var araEl = document.getElementById('sp-ara'), araQ = '';
+  var araEl = document.getElementById('sp-ara'), araQ = '', hzk = '';
+  var hzArac = document.getElementById('sp-hz-arac'), hzOnay = document.getElementById('sp-hz-onayla');
   function goster(k) {
     sekme = k;
     Array.prototype.forEach.call(sekmeler.querySelectorAll('button'), function (b) {
@@ -31,17 +32,30 @@
     aktif.hidden = bk; bekle.hidden = !bk;
     var liste = bk ? bekle : aktif, say = 0;
     Array.prototype.forEach.call(liste.children, function (li) {
-      var sev = +li.dataset.sev, sabit = li.dataset.sabit === '1', g = bk || k === 'tumu' || (k === 'acil' && (sev === 0 || sabit)) || (k === 'hafta' && (sev <= 1 || sabit));
+      var sev = +li.dataset.sev, sabit = li.dataset.sabit === '1', g = bk || k === 'tumu' || (k === 'acil' && (sev === 0 || sabit)) || (k === 'hafta' && (sev <= 1 || sabit)) ||
+        (k === 'kontrol' && li.dataset.hz === 'kontrol' && (!hzk || (' ' + li.dataset.hzk + ' ').indexOf(' ' + hzk + ' ') >= 0)) || (k === 'hazirk' && li.dataset.hz === 'hazir');
       if (araQ) g = (li.dataset.ara || '').indexOf(araQ) >= 0 && (bk || true); // aramada sekme yerine tum grup
       li.hidden = !g; if (g) say++;
     });
     var sirala = (k === 'tumu' || bk) && !araQ;
     aktif.classList.toggle('sp-sirala', sirala && !bk); bekle.classList.toggle('sp-sirala', sirala && bk);
     bos.hidden = say > 0;
+    if (hzArac) { hzArac.hidden = k !== 'kontrol' && k !== 'hazirk'; hzArac.querySelector('#sp-hz-tur').hidden = k !== 'kontrol'; hzOnay.hidden = k !== 'hazirk' || !say; }
     mesaj('');
   }
   if (araEl) araEl.addEventListener('input', function () { araQ = araEl.value.trim().toLowerCase(); goster(sekme); });
   if (araEl && araEl.value.trim()) { araQ = araEl.value.trim().toLowerCase(); goster(sekme); } // ?ara= ile gelindi
+  if (hzArac) {
+    hzArac.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-hzk-sec]');
+      if (b) { hzk = b.dataset.hzkSec; hzArac.querySelectorAll('[data-hzk-sec]').forEach(function (x) { x.classList.toggle('on', x === b); }); goster(sekme); return; }
+      if (e.target.closest('#sp-hz-onayla')) { // Hazir sekmesinde gorunenlerin hepsi: denetimde sorun yok -> onay kilidi
+        var ids = Array.prototype.filter.call(aktif.children, function (li) { return !li.hidden && li.dataset.hz === 'hazir'; }).map(function (li) { return li.dataset.id; });
+        if (!ids.length || !window.confirm(ids.length + ' sipariş “Kontrol edildi” olarak işaretlensin mi?')) return;
+        mesaj('Kaydediliyor…'); gonder({ eylem: 'hazirlik', ids: ids.join(','), onay: 1 }).then(yenile).catch(hata);
+      }
+    });
+  }
   sekmeler.addEventListener('click', function (e) {
     var b = e.target.closest('button[data-sekme]'); if (b) goster(b.dataset.sekme);
   });

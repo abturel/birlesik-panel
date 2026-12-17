@@ -77,6 +77,12 @@
     if (k === 'temizle') { document.querySelectorAll('input[data-sec]:checked').forEach(function (i) { i.checked = false; }); tazele(); return; }
     if (!ids.length) return;
     if (k === 'folyo') { folyo(b); return; }
+    if (k === 'onayla') { // onay kilidi (app/hazirlik.php): kim + saat + veri ozeti
+      b.disabled = true;
+      post({ eylem: 'hazirlik', ids: ids.join(','), onay: 1 }).then(function (j) { bildir(j.adet + ' sipariş “Kontrol edildi” olarak işaretlendi.'); setTimeout(function () { location.reload(); }, 600); })
+        .catch(function (err) { bildir(err.message); b.disabled = false; });
+      return;
+    }
     if (k === 'etiket') { // kaliba dizilmis baski PDF'i: indir / yazdir (etiket-baski.js)
       if (window.kyEtiketBaski) window.kyEtiketBaski.ac(ids, { bitti: function (idler) { bildir(idler.length + ' siparişin etiketi basıldı olarak işaretlendi. Sayfayı yenileyince şerit güncellenir.'); } });
       else etiket('tabaka', b);

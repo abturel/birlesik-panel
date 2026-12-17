@@ -9,6 +9,7 @@ require __DIR__ . '/app/parca.php';
 require __DIR__ . '/app/folyo.php';
 require_once __DIR__ . '/app/ikas.php';
 require_once __DIR__ . '/app/etiket_sablon.php';
+require_once __DIR__ . '/app/hazirlik.php';
 
 /** Folyo + etiket sayfasi penceresi icin siparis durumu. */
 function sp_folyo_yanit(PDO $pdo, int $sid, array $uyari = []): array {
@@ -85,6 +86,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       foreach ($no->fetchAll() as $r) if (empty($var[(int)$r['id']])) $eksik[] = $r['siparis_no'] . (isset($uyari[(int)$r['id']]) ? ' (' . implode(' ', $uyari[(int)$r['id']]) . ')' : ' (folyo kalemi yok)');
       $ayarlar = folyo_ayarlar($pdo); // her is kendi studyosunun (tepsi / cicek-cikolata) ruloya yerlesim ayariyla
       $cik(['ok' => true, 'isler' => $isler, 'eksik' => $eksik, 'ayar' => $ayarlar['cicek_cikolata'], 'ayarlar' => $ayarlar]);
+    }
+    if ($eylem === 'hazirlik') { // "Kontrol edildi" onayi (onay kilidi, app/hazirlik.php) ya da onayi kaldir; toplu
+      $ids = array_values(array_unique(array_filter(array_map('intval', explode(',', (string)($_POST['ids'] ?? ''))), static fn($x) => $x > 0)));
+      if (!$ids || count($ids) > 500) $cik(['ok' => false, 'hata' => 'Seçili sipariş yok.'], 400);
+      $n = ky_hazirlik_onayla($pdo, $ids, ($_POST['onay'] ?? '1') === '1', (string)($_SESSION['kadi'] ?? ''), (int)($_SESSION['uid'] ?? 0));
+      $cik(['ok' => true, 'adet' => $n]);
     }
     if ($id <= 0) $cik(['ok' => false, 'hata' => 'Sipariş yok.'], 400);
     if ($eylem === 'detay') { // sag panel (yalniz okuma): notlar, folyo kalemleri, gecmis, kaynak
@@ -251,7 +258,12 @@ $sevEkle = static fn(array $g): array => array_map(static function (array $o): a
 $aktif = $sevEkle($aktif); $bekle = $sevEkle($bekle);
 $acil = count(array_filter($aktif, static fn($o) => $o['sev'] === 0 || $o['manuel_sira'] !== null)); // sabitlenenler de acil sekmesinde
 $hafta = count(array_filter($aktif, static fn($o) => $o['sev'] <= 1 || $o['manuel_sira'] !== null));
-$sekmeler = ['acil' => ['Acil', $acil], 'hafta' => ['Bu hafta', $hafta], 'tumu' => ['Tümü', count($aktif)], 'beklemede' => ['Beklemede', count($bekle)]];
+/* Hazirlik denetimi (madde 2 + 7): uretimdeki siparisler icin anlik; kargoya hazir olanlar denetlenmez */
+$hz = ky_hazirlik_toplu(db(), array_values(array_filter($aktif, static fn($o) => !$o['hazir'])));
+$hzSay = ['kontrol' => 0, 'hazir' => 0, 'onayli' => 0]; $hzTur = [];
+foreach ($hz as $h) { $hzSay[$h['durum']]++; if ($h['durum'] === 'kontrol') foreach (array_unique(array_column($h['sebep'], 'k')) as $k) $hzTur[$k] = ($hzTur[$k] ?? 0) + 1; }
+$sekmeler = ['acil' => ['Acil', $acil], 'hafta' => ['Bu hafta', $hafta], 'kontrol' => ['Kontrol bekliyor', $hzSay['kontrol']], 'hazirk' => ['Hazır', $hzSay['hazir']],
+             'tumu' => ['Tümü', count($aktif)], 'beklemede' => ['Beklemede', count($bekle)]];
 $ilk = (string)($_GET['sekme'] ?? '');
 if (!isset($sekmeler[$ilk])) $ilk = $acil > 0 ? 'acil' : 'tumu';
 /* Satirdaki cikti butonlari: siparisin folyo kalemleri (is durumuyla) ve "Folyo eslenmemis" icin urunun esleme aramasi */
@@ -313,7 +325,8 @@ $asama = static function (array $o): array {
   return [$adim, $yazi !== '' ? $yazi : 'Sırada'];
 };
 
-$satir = static function (array $o) use ($app, $rozet, $kalemler, $eslemeAra, $asama, $duzeltme, &$panel): void {
+$satir = static function (array $o) use ($app, $rozet, $kalemler, $eslemeAra, $asama, $duzeltme, $hz, &$panel): void {
+  $h = $hz[(int)$o['id']] ?? null;
   [$rs, $ry] = $rozet($o);
   [$adim, $asamaYazi] = $asama($o);
   $sabit = $o['manuel_sira'] !== null;
@@ -323,10 +336,11 @@ $satir = static function (array $o) use ($app, $rozet, $kalemler, $eslemeAra, $a
   $notVar = $o['uyari'] !== '' || $o['not'];
   $panel[(int)$o['id']] = ['ad' => $ad, 'urun' => $o['urun'], 'kategori' => $o['kategori'], 'tarih' => $o['tarih'] ? ky_tarih_tr($o['tarih']) : '', 'rozet' => [$rs, $ry],
     'asama' => $asamaYazi, 'etiket_gerek' => (bool)array_filter($o['serit'], static fn($a) => $a['k'] === 'etiket' && $a['durum'] !== 'yok'), 'atanan' => $o['atanan'], 'gorsel' => $o['gorsel'], 'renk' => $o['renk'], 'oncelik' => $o['oncelik'], 'ikas' => $o['ikas'],
-    'parcalar' => array_map(static fn($p) => ['ad' => $p['ad'], 'durum' => $p['durum'], 'kim' => $p['kim'], 'zaman' => $p['zaman']], $o['parcalar'])];
+    'parcalar' => array_map(static fn($p) => ['ad' => $p['ad'], 'durum' => $p['durum'], 'kim' => $p['kim'], 'zaman' => $p['zaman']], $o['parcalar']),
+    'hz' => $h ? ['durum' => $h['durum'], 'sebep' => $h['sebep'], 'onay' => $h['onay']] : null];
   $ara = mb_strtolower($ad . ' ' . $o['musteri'] . ' ' . $o['no'] . ' ' . $urun . ' ' . $o['urun'] . ' ' . $o['atanan'], 'UTF-8');
   ?>
-        <li class="sp sp--<?= (int)$o['sev'] ?><?= $sabit ? ' sp--sabit' : '' ?><?= ($o['fark'] !== null && $o['fark'] < 0 && !$o['hazir']) ? ' sp--gec' : '' ?>" data-id="<?= (int)$o['id'] ?>" data-sabit="<?= $sabit ? 1 : 0 ?>" data-sev="<?= (int)$o['sev'] ?>" data-ara="<?= ky_e($ara) ?>" tabindex="0" aria-label="<?= ky_e($ad) ?>: ayrıntıları aç">
+        <li class="sp sp--<?= (int)$o['sev'] ?><?= $sabit ? ' sp--sabit' : '' ?><?= ($o['fark'] !== null && $o['fark'] < 0 && !$o['hazir']) ? ' sp--gec' : '' ?>" data-id="<?= (int)$o['id'] ?>" data-sabit="<?= $sabit ? 1 : 0 ?>" data-sev="<?= (int)$o['sev'] ?>" data-hz="<?= ky_e($h['durum'] ?? '') ?>" data-hzk="<?= ky_e($h ? implode(' ', array_unique(array_column($h['sebep'], 'k'))) : '') ?>" data-ara="<?= ky_e($ara) ?>" tabindex="0" aria-label="<?= ky_e($ad) ?>: ayrıntıları aç">
           <button type="button" class="sp-tut" data-tut aria-label="Sürükleyerek sırala: <?= ky_e($ad) ?>" title="Sürükleyerek sırala"><span></span><span></span><span></span></button>
           <label class="sp-sec" title="Seç (toplu işlem)"><input type="checkbox" data-sec value="<?= (int)$o['id'] ?>" aria-label="Seç: <?= ky_e($ad) ?>"></label>
           <div class="sr-ad">
@@ -335,6 +349,10 @@ $satir = static function (array $o) use ($app, $rozet, $kalemler, $eslemeAra, $a
             <?php if ($notVar): ?><span class="sr-not" title="<?= ky_e(mb_strimwidth(trim($o['uyari'] . ' ' . implode(' · ', $o['not'])), 0, 160, '…', 'UTF-8')) ?>" aria-label="Not var">💬</span><?php endif; ?>
             <?php if ($o['oncelik'] !== 'normal'): ?><span class="sr-onc sr-onc--<?= ky_e($o['oncelik']) ?>"><?= ky_e(KY_ONCELIK_AD[$o['oncelik']] ?? $o['oncelik']) ?></span><?php endif; ?>
             <?php if ($sabit): ?><span class="sr-sabit" title="En üste sabitlendi">Sabit</span><?php endif; ?>
+            <?php if ($h && $h['durum'] === 'kontrol'): $hh = count(array_filter($h['sebep'], static fn($x) => $x['d'] === 'hata')); ?><span class="sr-hz sr-hz--kontrol" title="Kontrol bekliyor: <?= ky_e(implode(' · ', array_column($h['sebep'], 'm'))) ?>">Kontrol · <?= count($h['sebep']) ?></span>
+            <?php elseif ($h && $h['durum'] === 'onayli'): ?><span class="sr-hz sr-hz--onayli" title="Kontrol edildi: <?= ky_e($h['onay']['kim'] . ' ' . date('d.m H:i', strtotime($h['onay']['zaman']))) ?>">✓ Kontrol edildi</span>
+            <?php elseif ($h && $h['durum'] === 'hazir'): ?><span class="sr-hz sr-hz--hazir" title="Denetimde sorun yok; onay bekliyor">Hazır</span>
+            <?php endif; ?>
             <?php if (!empty($duzeltme[(int)$o['id']])): ?><span class="sr-duz" title="Düzeltildi: <?= ky_e(implode(', ', $duzeltme[(int)$o['id']])) ?>">✎ düzeltildi</span><?php endif; ?>
             <small><?= ky_e($o['no']) ?></small>
           </div>
@@ -397,6 +415,15 @@ ky_ui_baslat('Siparişler', 'siparisler');
     </div>
     <label class="sp-ara"><?= ky_ui_ikon('ara') ?><input type="search" id="sp-ara" value="<?= ky_e(mb_substr(trim((string)($_GET['ara'] ?? '')), 0, 60)) ?>" placeholder="Çift, sipariş no, ürün, kişi…" aria-label="Siparişlerde ara" autocomplete="off"></label>
   </div>
+  <div class="sp-hz-arac" id="sp-hz-arac" hidden>
+    <div class="sp-hz-tur" id="sp-hz-tur" role="group" aria-label="Kontrol sebebi">
+      <button type="button" class="on" data-hzk-sec="">Hepsi <b><?= (int)$hzSay['kontrol'] ?></b></button>
+<?php foreach (KY_HZ_TUR as $k => $ad): if (empty($hzTur[$k])) continue; ?>
+      <button type="button" data-hzk-sec="<?= ky_e($k) ?>"><?= ky_e($ad) ?> <b><?= (int)$hzTur[$k] ?></b></button>
+<?php endforeach; ?>
+    </div>
+    <button type="button" class="dg dg--kucuk dg--ana" id="sp-hz-onayla" hidden>Görünenlerin hepsini “Kontrol edildi” yap</button>
+  </div>
   <p class="sp-durum" id="sp-durum" role="status" aria-live="polite" hidden></p>
 
   <div class="sp-baslik" aria-hidden="true"><span></span><span></span><span>Çift / sipariş</span><span>Ürün</span><span>Teslim</span><span>Aşama</span><span>Atanan</span><span>Çıktı</span><span></span></div>
@@ -418,6 +445,7 @@ ky_ui_baslat('Siparişler', 'siparisler');
       <button type="button" class="dg dg--kucuk" data-secim="etiket-tek">PDF (tek tek)</button>
       <button type="button" class="dg dg--kucuk" data-secim="etiket-png">PNG (tabaka)</button>
       <button type="button" class="dg dg--kucuk" data-secim="etiket-png-tek">PNG (tek tek)</button></div></details>
+    <button type="button" class="dg dg--kucuk" data-secim="onayla" title="Seçili siparişler denetlendi: kim ve saat kaydedilir; isim, tarih, not ya da etiket ayarı sonra değişirse onay düşer">✓ Kontrol edildi</button>
     <button type="button" class="dg dg--kucuk dg--sade" data-secim="temizle">Seçimi temizle</button>
   </div>
 

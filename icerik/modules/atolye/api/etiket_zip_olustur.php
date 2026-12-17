@@ -52,16 +52,25 @@ $tarihVar = isset($data['tarih']) ? intval($data['tarih']) : 1;
 $fallbackKod = preg_replace('/[^A-Za-z0-9_-]/', '', $data['sablon'] ?? 'KY-01');
 require_once __DIR__ . '/etiket_pdf.inc.php';
 // ---- Etiket baski penceresi (assets/ui/etiket-baski.js): bilgi | isaretle | ayar | metin. PDF'i Etiket Sistemi'nin kendi kodu uretir (modules/etiket kopru). ----
-if (in_array($data['bicim'] ?? '', ['bilgi', 'isaretle', 'ayar', 'metin'], true) && empty($data['test_mode'])) {
+if (in_array($data['bicim'] ?? '', ['bilgi', 'isaretle', 'ayar', 'metin', 'kontrol'], true) && empty($data['test_mode'])) {
     $jc = static function (array $d, int $kod = 200): never { http_response_code($kod); header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store'); echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; };
     if (!$ids) $jc(['hata' => 'Etiket için seçili sipariş yok.'], 400);
     $ids = array_slice(array_values(array_unique($ids)), 0, 200);
     require_once __DIR__ . '/../../../app/ana_veri.php';
-    if (in_array($data['bicim'], ['ayar', 'metin'], true)) { // duzeltme: yalniz yonetici (icerik paneli girisi), POST
+    if (in_array($data['bicim'], ['ayar', 'metin', 'kontrol'], true)) { // duzeltme: yalniz yonetici (icerik paneli girisi), POST
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') $jc(['hata' => 'POST gerekli.'], 405);
         if (!function_exists('is_logged_in') || !is_logged_in()) $jc(['hata' => 'Yetkisiz.'], 403);
         $sid = $ids[0]; $kadi = (string)($_SESSION['kadi'] ?? '');
         $var = $pdo->prepare('SELECT id FROM siparisler WHERE id = ?'); $var->execute([$sid]); if (!$var->fetchColumn()) $jc(['hata' => 'Sipariş bulunamadı.'], 404);
+        if ($data['bicim'] === 'kontrol') { // onizlemenin buldugu sorunlar -> Siparisler hazirlik denetimi (app/hazirlik.php); imza: satir + ayar
+            require_once __DIR__ . '/../../../app/hazirlik.php';
+            $m = array_slice(array_values(array_filter(array_map(static fn($x) => mb_substr(trim((string)$x), 0, 120), (array)($data['m'] ?? [])))), 0, 5);
+            $v = ['imza' => ky_etiket_kontrol_imza(mb_substr((string)($data['satir'] ?? ''), 0, 300), ky_etiket_ayar_temizle($data['ayar'] ?? null)),
+                  'hata' => max(0, min(99, (int)($data['hata'] ?? 0))), 'uyari' => max(0, min(99, (int)($data['uyari'] ?? 0))), 'm' => $m];
+            $pdo->prepare("INSERT INTO siparis_isaretleri (siparis_id, anahtar, deger, olusturan) VALUES (?, 'etiket_kontrol', ?, ?)
+                ON DUPLICATE KEY UPDATE deger = VALUES(deger), olusturan = VALUES(olusturan), guncelleme = CURRENT_TIMESTAMP")->execute([$sid, json_encode($v, JSON_UNESCAPED_UNICODE), mb_substr($kadi, 0, 100)]);
+            $jc(['ok' => true]);
+        }
         if ($data['bicim'] === 'ayar') { // siparise ozel etiket ayari (sablon bozulmaz): siparis_isaretleri 'etiket_ayar'
             $temiz = ky_etiket_ayar_temizle($data['ayar'] ?? null);
             if ($temiz === null) $pdo->prepare("DELETE FROM siparis_isaretleri WHERE siparis_id = ? AND anahtar = 'etiket_ayar'")->execute([$sid]);

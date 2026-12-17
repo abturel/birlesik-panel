@@ -172,6 +172,17 @@
       .then(function () { ozet(); });
   }
 
+  /* Önizlemenin bulduğu sorunlar siparişe özetlenir (Siparişler "Kontrol bekliyor" denetimi; imza = satır + ayar). Değişmediyse gönderilmez. */
+  function kontrolGonder(s, sorunlar) {
+    clearTimeout(s._kg);
+    s._kg = setTimeout(function () {
+      var h = sorunlar.filter(function (x) { return x.d === 'hata'; }), u = sorunlar.filter(function (x) { return x.d !== 'hata'; });
+      var v = { bicim: 'kontrol', ids: [s.id], satir: s.satir, ayar: s.ayar, hata: h.length, uyari: u.length, m: h.concat(u).map(function (x) { return x.m; }).slice(0, 5) };
+      var anah = JSON.stringify(v); if (anah === s._kgSon) return; s._kgSon = anah;
+      post(v).catch(function () { s._kgSon = null; });
+    }, 1500);
+  }
+
   /* ---- önizleme ızgarası bağdaştırıcısı ---- */
   function izgaraKur() {
     iz = window.kyOnizDuzelt($('eb-izgara'), {
@@ -181,6 +192,7 @@
           var x = d.satirlar[0] || {};
           if (x.hata) { s.hata = x.hata; ozet(); throw new Error(x.hata + ' — baskıya girmez'); }
           s.kod = x.sablon; s.not = x.not || ''; s.isim = x.isim;
+          kontrolGonder(s, x.sorunlar || []);
           return x;
         });
       },

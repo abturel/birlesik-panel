@@ -1,0 +1,49 @@
+/* Ortak tuval düzenleyiciyi (onizleme-duzelt.js) eski sayfalarda (Etiket Stüdyosu) açmak için: ortak.css değişkenleri ve
+   düğmeleri YALNIZ pencerenin içinde (.kyod); sayfanın kendi görünümü değişmez. */
+.kyod {
+  --marka: #1e3a8a; --marka-koyu: #172e6e; --marka-50: #eef2ff; --marka-100: #dfe6fb; --marka-200: #c7d2fe;
+  --zemin: #f6f7f9; --zemin-2: #eef0f3; --zemin-3: #e2e5ea; --yuzey: #ffffff; --cizgi: #e5e7eb; --cizgi-2: #d1d5db;
+  --yazi: #111827; --yazi-2: #374151; --soluk: #5b6472;
+  --gec: #b42318; --gec-50: #fef3f2; --gec-200: #f6c9c4; --bugun: #8a4b08; --bugun-50: #fdf5e6; --bugun-200: #f0d6a8;
+  --tamam: #1e6b45; --tamam-50: #ebf5ef; --tamam-200: #bfdccb;
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Roboto", "Helvetica Neue", Arial, sans-serif;
+  --fs-xs: 12px; --fs-sm: 13px; --fs: 14.5px; --fs-md: 16px; --hap: 999px;
+  --golge: 0 1px 2px rgba(17, 24, 39, .05), 0 4px 12px rgba(17, 24, 39, .04); --golge-marka: 0 1px 2px rgba(17, 24, 39, .16);
+  --perde: rgba(17, 24, 39, .5); --odak-renk: #1e3a8a; --gecis: 160ms cubic-bezier(.2, .7, .3, 1);
+  font: 400 var(--fs)/1.5 var(--font); color: var(--yazi);
+}
+/* :where -> özgüllük düşük: düzenleyicinin kendi sınıfları (od-ab--ana vb.) her zaman kazanır */
+:where(.kyod) *, :where(.kyod) *::before, :where(.kyod) *::after { box-sizing: border-box; }
+:where(.kyod) h2, :where(.kyod) h3 { font-family: var(--font); letter-spacing: -.01em; }
+:where(.kyod) p { margin: 0; }
+:where(.kyod) button { font: inherit; color: inherit; }
+:where(.kyod) input[type=checkbox] { accent-color: var(--marka); }
+.kyod :focus-visible { outline: 2px solid var(--odak-renk); outline-offset: 2px; }
+.kyod .dg { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: var(--hap);
+  border: 1px solid var(--cizgi-2); background: var(--yuzey); color: var(--yazi); font-weight: 600; font-size: var(--fs); white-space: nowrap; cursor: pointer;
+  box-shadow: 0 1px 1px rgba(17, 24, 39, .04); transition: background var(--gecis), border-color var(--gecis); }
+.kyod .dg:hover { border-color: #b6bcc6; background: var(--zemin); }
+.kyod .dg--ana { background: var(--marka); border-color: var(--marka); color: #fff; box-shadow: var(--golge-marka); }
+.kyod .dg--ana:hover { background: var(--marka-koyu); border-color: var(--marka-koyu); color: #fff; }
+.kyod .dg--sade { border-color: transparent; background: transparent; box-shadow: none; color: var(--yazi-2); }
+.kyod .dg--sade:hover { background: var(--zemin-2); }
+.kyod .dg:disabled { background: var(--zemin-3); border-color: var(--zemin-3); color: var(--soluk); box-shadow: none; cursor: not-allowed; }
+.kyod .dg--ikon { width: 44px; padding: 0; }
+.kyod .dg--kucuk { min-height: 36px; padding: 0 16px; font-size: var(--fs-sm); }
+.kyod .od-kart[hidden] { display: none !important; }
+/* gezinme: Önceki / 3 / 12 / Sonraki */
+.kyod .eb-ust > .kyod-gez { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; flex-wrap: wrap; }
+.kyod .eb-ust > .kyod-gez[hidden] { display: none; }
+.kyod .eb-kontrol ul { max-height: 96px; }
+.kyod-sira { min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 14px; }
+.kyod-gez .eb-onay { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--yazi); }
+.kyod .od-adet input { width: 64px; }
+@media (max-width: 560px) {
+  .kyod .eb-ust { flex-wrap: wrap; position: relative; }
+  .kyod .eb-ust > div:first-child { padding-right: 44px; }
+  .kyod #odKapat { position: absolute; top: 6px; right: 6px; }
+  .kyod .eb-ust > .kyod-gez { flex: 1 1 100%; order: 3; justify-content: space-between; flex-wrap: nowrap; gap: 6px; }
+  .kyod .eb-ust h2 { font-size: 16px; }
+  .kyod-gez .dg--kucuk { padding: 0 12px; }
+  .kyod .eb-alt .dg { flex: 1 1 auto; }
+}

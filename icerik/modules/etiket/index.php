@@ -148,6 +148,11 @@ textarea:focus{border-color:var(--gold)}
 .hint code{background:#f1ead9;border-radius:5px;padding:1px 6px;color:var(--ink)}
 .bulkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:13px;margin-top:16px}
 .cell{border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#fff}
+.cell--tik{cursor:pointer;transition:box-shadow .15s}.cell--tik:hover,.cell--tik:focus-visible{box-shadow:0 0 0 2px #1e3a8a;outline:none}
+.cell--suphe,.cell--hata{border-color:#b42318;box-shadow:0 0 0 2px #b42318}.cell--suphe .cap,.cell--hata .cap{color:#b42318;font-weight:600}
+.cell-hata{aspect-ratio:1;display:flex;flex-direction:column;gap:6px;justify-content:center;padding:12px;background:#fef3f2;color:#b42318;font-size:12px;line-height:1.4}.cell-hata code{font-size:11px;color:#374151;word-break:break-word}
+.cell-duz{position:absolute;left:6px;top:6px;background:#1e3a8a;color:#fff;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:8px}
+#cv{cursor:pointer}
 .cell canvas{width:100%;display:block}.cell .cap{font-size:11px;color:var(--muted);padding:6px 8px;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tplgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
 .tpl{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;cursor:pointer;transition:.15s;position:relative}
@@ -230,7 +235,7 @@ textarea:focus{border-color:var(--gold)}
       </div>
       <div class="card stage">
         <div class="preview"><canvas id="cv" width="1080" height="1080"></canvas></div>
-        <div class="btnrow"><button class="act" id="dl">JPG İndir</button><button class="act ghost" id="cp">Kopyala</button></div>
+        <div class="btnrow"><button class="act ghost" id="tekDuz" type="button" title="Büyük tuvalde düzenle (etikete tıklamak da açar)">Düzenle</button><button class="act" id="dl">JPG İndir</button><button class="act ghost" id="cp">Kopyala</button></div>
       </div>
     </div>
     <div id="toplu" class="grid2" style="display:none">
@@ -242,7 +247,7 @@ ET-22 / Aslı & Onur / 12.06.2026 / Gümüş / 2 sayfa
 Tuğba & Tayfun 01.12.2024
 et06/Fikriye & Rahmi/16-11-2024/siyah</textarea>
         <div class="hint">Kod: <code>ET-01</code> … <code>ET-27</code> · <b>kod yazılmazsa Düz Model</b> çıkar.<br>İki isim arası: <code>&</code> · <code>-</code> · <code>ve</code>. <b>Çift isimlerde</b> ayraç şart (yoksa uyarır).<br>Renk: <code>gold</code> · <code>siyah</code>… · <b>renk yazılmazsa gold</b>. Adet: <code>2 sayfa</code>.<br>Alanları <code>/</code> veya <code>|</code> ile ayır, ya da sadece boşluk bırak — sıra önemli değil.</div>
-        <div class="btnrow"><button class="act" id="gen">Hepsini Çiz</button><button class="act ghost" id="zip">ZIP İndir</button><button class="act ghost" id="pdfBtn">Baskı PDF</button><button class="act ghost" id="customBtn">Özel Model PDF</button></div>
+        <div class="btnrow"><button class="act" id="gen">Hepsini Çiz</button><button class="act" id="duzBtn" type="button" disabled title="Her etiketi büyük tuvalde aç, kontrol et ve düzelt">Düzenle / Kontrol et</button><button class="act ghost" id="zip">ZIP İndir</button><button class="act ghost" id="pdfBtn">Baskı PDF</button><button class="act ghost" id="customBtn">Özel Model PDF</button></div>
         <details id="sheetBox" style="margin-top:10px">
           <summary style="cursor:pointer;color:var(--muted);font-size:13px">Dizgi (baskı) ayarları — kağıt 329×483 mm, kare 37 mm, 8×11 = 88</summary>
           <div style="display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:10px;align-items:flex-end;font-size:12px;color:var(--muted)">
@@ -611,7 +616,7 @@ document.querySelectorAll('.sub2').forEach(t=>t.onclick=()=>{
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 function fillSel(){const s=document.getElementById('selTpl');s.innerHTML='';LIB.forEach((t,i)=>{const o=document.createElement('option');o.value=i;o.textContent=`${codeLabel(t.code)}${t.code==='et00'?' · Düz':''} ${t.bg?'●':'○'}`;s.appendChild(o);});}
 function curData(){return{n1:document.getElementById('n1').value,n2:document.getElementById('n2').value,dt:document.getElementById('dt').value,color:document.getElementById('colOv').value};}
-function drawSingle(){const i=+document.getElementById('selTpl').value||0;drawTpl(ctx,LIB[i],curData(),{transparent:document.getElementById('png').checked});}
+function drawSingle(){const i=+document.getElementById('selTpl').value||0;const t=(typeof TEK!=='undefined'&&TEK.i===i&&TEK.ayar)?ayarliTpl(LIB[i],TEK.ayar):LIB[i];drawTpl(ctx,t,curData(),{transparent:document.getElementById('png').checked});}
 ['selTpl','n1','n2','dt','colOv'].forEach(id=>document.getElementById(id).addEventListener('input',drawSingle));
 document.getElementById('png').addEventListener('change',e=>{document.getElementById('dl').textContent=e.target.checked?'PNG İndir':'JPG İndir';drawSingle();});
 function san(s){return(s||'').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')||'etiket';}
@@ -624,22 +629,26 @@ function findTpl(code){code=(code||'').toLowerCase().replace(/\s/g,'');const m=c
 function codeLabel(c){return (c||'').toUpperCase().replace(/(\d+)/,'-$1');}
 function colorName(v){const m={'auto':'Otomatik','#b0892c':'Gold','#1d1d1d':'Siyah','#8a8d92':'Gümüş','#b76e79':'Rose Gold','#6e1a28':'Bordo','#1c2a4a':'Lacivert'};return m[String(v||'').toLowerCase()]||v||'Otomatik';}
 function plainTpl(){return findTpl('et00')||LIB[LIB.length-1];}
-function splitFields(line){
-  if(line.indexOf('|')>=0)return line.split('|').map(s=>s.trim()).filter(Boolean);
-  let _t=line.replace(/(\d)\/(\d)/g,'$1\u0001$2').replace(/(\d)\/(\d)/g,'$1\u0001$2');
-  if(_t.indexOf('/')>=0)return _t.split(/\s*\/\s*/).map(s=>s.replace(/\u0001/g,'/').trim()).filter(Boolean);
-  const toks=line.split(/\s+/).filter(Boolean);const fields=[];const nameToks=[];
-  for(let i=0;i<toks.length;i++){const t=toks[i],lt=t.toLowerCase();
+/* Alanlar "/" ya da "|" ile ayrilir; her alanin icinde de kod, tarih, renk ve adet ayri okunur
+   ("Et-23/Fatma & Selçuk 25.12.2026" -> et23 | Fatma & Selçuk | 25.12.2026; 18.12.2026 oncesi tarih 2. isme karisiyordu). */
+function tokAyir(str){
+  const toks=str.split(/\s+/).filter(Boolean);const fields=[];const nameToks=[];
+  for(let i=0;i<toks.length;i++){const t=toks[i],lt=t.toLocaleLowerCase('tr');
     if(/^(et|ky)$/i.test(t)&&i+1<toks.length&&/^\d{1,3}$/.test(toks[i+1])){fields.push('et'+toks[i+1]);i++;continue;}
     if(/^(?:et|ky)[\-_]?\d{1,3}$/i.test(t)){fields.push(t);continue;}
     if(/^\d{1,4}[.\-\/]\d{1,2}[.\-\/]\d{1,4}$/.test(t)){fields.push(t);continue;}
     if(/^\d{1,2}$/.test(t)&&i+2<toks.length&&/^\d{1,2}$/.test(toks[i+1])&&/^\d{2,4}$/.test(toks[i+2])){fields.push(t+'.'+toks[i+1]+'.'+toks[i+2]);i+=2;continue;}
-    if(COL[lt]){fields.push(t);continue;}
+    if(COL[lt]||COL[t.toLowerCase()]){fields.push(t);continue;}
     if(/^\d{1,3}$/.test(t)&&i+1<toks.length&&/^(sayfa|adet|tane|kopya|copy|sayf)/i.test(toks[i+1])){fields.push(t+' '+toks[i+1]);i++;continue;}
     if(/^\d{1,3}(sayfa|adet|tane|kopya|copy)$/i.test(t)){fields.push(t);continue;}
     nameToks.push(t);}
   if(nameToks.length)fields.push(nameToks.join(' '));
   return fields;}
+function splitFields(line){
+  if(line.indexOf('|')>=0)return line.split('|').map(s=>s.trim()).filter(Boolean).flatMap(tokAyir);
+  let _t=line.replace(/(\d)\/(\d)/g,'$1\u0001$2').replace(/(\d)\/(\d)/g,'$1\u0001$2');
+  if(_t.indexOf('/')>=0)return _t.split(/\s*\/\s*/).map(s=>s.replace(/\u0001/g,'/').trim()).filter(Boolean).flatMap(tokAyir);
+  return tokAyir(line);}
 function classifyBulk(parts){let tpl=null,names='',date='',color='#b0892c',qty=1;let r=parts.slice();
   r=r.filter(f=>{if(tpl===null&&/(?:et|ky)[\s\-_]*\d+/i.test(f)){tpl=f;return false;}return true;});
   r=r.filter(f=>{if(!names&&/(&|\sve\s)/i.test(f)){names=f;return false;}return true;});
@@ -652,29 +661,44 @@ function splitNames(s){s=(s||'').trim();const seps=[/\s*&\s*/,/\s*\+\s*/,/\s+ve\
   for(const re of seps){if(re.test(s)){const a=s.split(re).map(x=>x.trim()).filter(Boolean);if(a.length>=2)return{n1:a[0],n2:a.slice(1).join(' '),warn:false};}}
   const w=s.split(/\s+/).filter(Boolean);if(w.length<=1)return{n1:s,n2:'',warn:false};if(w.length===2)return{n1:w[0],n2:w[1],warn:false};
   const h=Math.round(w.length/2);return{n1:w.slice(0,h).join(' '),n2:w.slice(h).join(' '),warn:true};}
+function tarihSorun(dt){if(!dt)return '';const m=normDate(dt).match(/^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/);if(!m)return 'Tarih okunamadı: “'+dt+'”';
+  const g=+m[1],a=+m[2];if(g<1||g>31||a<1||a>12)return 'Tarih bozuk: “'+dt+'”';return '';}
+/* supheli satir (kirmizi isaret): isim ayraci yok, bozuk tarih, eksik 2. isim */
+function supheler(o){const l=[];if(o.warn)l.push('İsim ayracı yok, ortadan bölündü: '+o.n1+' & '+o.n2+' (yanlışsa araya & koy)');
+  const t=tarihSorun(o.dt);if(t)l.push(t);if(!String(o.n2||'').trim())l.push('2. isim yok');return l;}
 function parseBulk(){
-  const lines=document.getElementById('bulkText').value.split('\n').map(l=>l.trim()).filter(Boolean);const orders=[],errors=[],notes=[];
+  const lines=document.getElementById('bulkText').value.split('\n').map(l=>l.trim()).filter(Boolean);const orders=[],errors=[],notes=[],hatali=[];
   lines.forEach((line,i)=>{const p=splitFields(line);if(!p.length)return;
     const c=classifyBulk(p);
-    let tpl;
+    let tpl;const hata=m=>{errors.push(`Satır ${i+1}: ${m}`);hatali.push({sat:i+1,satir:line,_hata:m});};
     if(!c.tpl){tpl=plainTpl();}
-    else{tpl=findTpl(c.tpl);if(!tpl){errors.push(`Satır ${i+1}: şablon yok → "${c.tpl}"`);return;}}
-    if(!c.names){errors.push(`Satır ${i+1}: isim bulunamadı`);return;}
+    else{tpl=findTpl(c.tpl);if(!tpl){hata(`bilinmeyen şablon kodu → "${c.tpl}"`);return;}}
+    if(!c.names){hata('isim bulunamadı');return;}
     const sp=splitNames(c.names);
-    if(sp.warn)notes.push(`Satır ${i+1}: isim ayracı yok, ortadan böldüm → "${sp.n1} & ${sp.n2}" (yanlışsa araya & koy)`);
-    orders.push({tpl,n1:sp.n1,n2:sp.n2,dt:c.date||'',color:c.color,qty:c.qty,warn:sp.warn});});
-  return{orders,errors,notes};
+    const o={tpl,n1:sp.n1,n2:sp.n2,dt:c.date||'',color:c.color,qty:c.qty,warn:sp.warn,sat:i+1,satir:line,kodYok:!c.tpl};
+    o.ayar=ayarBul(o);o.suphe=supheler(o);o.suphe.forEach(m=>notes.push(`Satır ${i+1}: ${m}`));
+    orders.push(o);});
+  return{orders,errors,notes,hatali};
 }
-let bulkOrders=[];
-function genBulk(){const grid=document.getElementById('bulkGrid');grid.innerHTML='';const{orders,errors,notes}=parseBulk();
-  let wh='';if(errors.length)wh+=`<div style="background:#fbe9e7;border:1px solid #e0a59c;color:#a3322a;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;line-height:1.6"><b>Hata:</b><br>${errors.map(e=>'• '+esc(e)).join('<br>')}</div>`;
-  if(notes.length)wh+=`<div style="background:#fff4d6;border:1px solid #e6c766;color:#7a5a12;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;line-height:1.6"><b>\u26a0 Çizimden önce kontrol et:</b><br>${notes.map(n=>'• '+esc(n)).join('<br>')}</div>`;
-  document.getElementById('bulkErr').innerHTML=wh;const totalPages=orders.reduce((s,o)=>s+(o.qty||1),0);document.getElementById('bulkCount').textContent=orders.length?`(${orders.length} sipariş · ${totalPages} adet)`:'';bulkOrders=orders;
-  orders.forEach((o,idx)=>{const c=document.createElement('canvas');c.width=c.height=SIZE;drawTpl(c.getContext('2d'),o.tpl,o);o._full=c;
-    const cell=document.createElement('div');cell.className='cell';cell.style.position='relative';if(o.warn)cell.style.boxShadow='0 0 0 3px #d2a23a inset';const sm=document.createElement('canvas');sm.width=sm.height=280;sm.getContext('2d').drawImage(c,0,0,280,280);cell.appendChild(sm);
+let bulkOrders=[],bulkHatali=[];
+/* kart: kucuk onizleme; tiklayinca ortak duzenleyici (Canva tarzi) o satirda acilir. Supheli / okunamayan satir kirmizi cerceve. */
+function hucreCiz(o){const c=o._full||document.createElement('canvas');c.width=c.height=SIZE;drawTpl(c.getContext('2d'),ayarliTpl(o.tpl,o.ayar),o);o._full=c;
+  if(o._cell){const sm=o._cell.querySelector('canvas');sm.getContext('2d').clearRect(0,0,280,280);sm.getContext('2d').drawImage(c,0,0,280,280);
+    o._cell.querySelector('.cap').textContent=`${String(o.sat).padStart(2,'0')} · ${o.n1} & ${o.n2}`;o._cell.classList.toggle('cell--suphe',!!(o.suphe&&o.suphe.length));
+    o._cell.title=(o.suphe&&o.suphe.length?o.suphe.join(' · ')+' — ':'')+'Düzenlemek için tıkla';
+    let d=o._cell.querySelector('.cell-duz');if(o.ayar&&!d){d=document.createElement('div');d.className='cell-duz';d.textContent='düzeltildi';o._cell.appendChild(d);}else if(!o.ayar&&d)d.remove();}}
+function genBulk(){const grid=document.getElementById('bulkGrid');grid.innerHTML='';const{orders,errors,notes,hatali}=parseBulk();
+  let wh='';if(errors.length)wh+=`<div style="background:#fef3f2;border:1px solid #f6c9c4;color:#b42318;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;line-height:1.6"><b>Okunamayan satır (baskıya girmez):</b><br>${errors.map(e=>'• '+esc(e)).join('<br>')}</div>`;
+  if(notes.length)wh+=`<div style="background:#fef3f2;border:1px solid #f6c9c4;color:#b42318;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;line-height:1.6"><b>Şüpheli satır — kontrol et:</b><br>${notes.map(n=>'• '+esc(n)).join('<br>')}</div>`;
+  document.getElementById('bulkErr').innerHTML=wh;const totalPages=orders.reduce((s,o)=>s+(o.qty||1),0);document.getElementById('bulkCount').textContent=orders.length?`(${orders.length} sipariş · ${totalPages} adet)`:'';bulkOrders=orders;bulkHatali=hatali;
+  const duzB=document.getElementById('duzBtn');if(duzB)duzB.disabled=!(orders.length||hatali.length);
+  const hepsi=orders.concat(hatali).sort((a,b)=>a.sat-b.sat);
+  hepsi.forEach(o=>{const cell=document.createElement('div');cell.className='cell cell--tik';cell.style.position='relative';cell.tabIndex=0;cell.setAttribute('role','button');
+    cell.onclick=()=>duzenleAc(o);cell.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();duzenleAc(o);}};
+    if(o._hata){cell.classList.add('cell--hata');cell.title=o._hata;cell.innerHTML=`<div class="cell-hata"><b>Okunamadı</b><span>${esc(o._hata)}</span><code>${esc(o.satir)}</code></div><div class="cap">${String(o.sat).padStart(2,'0')} · baskıya girmez</div>`;grid.appendChild(cell);return;}
+    const sm=document.createElement('canvas');sm.width=sm.height=280;cell.appendChild(sm);
     if((o.qty||1)>1){const b=document.createElement('div');b.textContent='×'+o.qty;b.style.cssText='position:absolute;top:6px;right:6px;background:#2A2420;color:#fff;font-size:11px;font-weight:600;padding:2px 7px;border-radius:8px';cell.appendChild(b);}
-    if(o.warn){const wb=document.createElement('div');wb.textContent='\u26a0';wb.title='İsim ayracı yok — kontrol et';wb.style.cssText='position:absolute;top:6px;left:6px;background:#d2a23a;color:#fff;font-size:12px;font-weight:700;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center';cell.appendChild(wb);}
-    const cap=document.createElement('div');cap.className='cap';cap.textContent=`${String(idx+1).padStart(2,'0')} · ${o.n1} & ${o.n2}`;cell.appendChild(cap);grid.appendChild(cell);});
+    const cap=document.createElement('div');cap.className='cap';cell.appendChild(cap);o._cell=cell;hucreCiz(o);grid.appendChild(cell);});
 }
 document.getElementById('gen').onclick=genBulk;
 let _bulkLive;document.getElementById('bulkText').addEventListener('input',()=>{clearTimeout(_bulkLive);_bulkLive=setTimeout(genBulk,400);});
@@ -757,7 +781,7 @@ async function sheetsToPDFBytes(sheets,S,label){const mm=v=>v*72/25.4;
     await new Promise(r=>setTimeout(r,0));}
   return {bytes:await out.save(),sheets:sheets.length};}
 async function downloadPDF(orders,fname,label){if(!window.PDFLib){toast('PDF motoru yüklenemedi (internet?)');return 0;}toast('PDF hazırlanıyor…');let res;try{res=await ordersToPDFBytes(orders,label);}catch(e){toast(String(e&&e.message||e));return 0;}if(!res){toast('Çizilecek etiket yok');return 0;}const blob=new Blob([res.bytes],{type:'application/pdf'});const a=document.createElement('a');a.download=fname||'ky-home-baski.pdf';a.href=URL.createObjectURL(blob);a.click();return res.sheets;}
-function renderSnap(s){const tpl=findTpl(s.code)||plainTpl();const c=document.createElement('canvas');c.width=c.height=SIZE;drawTpl(c.getContext('2d'),tpl,{n1:s.n1,n2:s.n2,dt:s.dt,color:s.color});return c;}
+function renderSnap(s){const tpl=findTpl(s.code)||plainTpl();const c=document.createElement('canvas');c.width=c.height=SIZE;drawTpl(c.getContext('2d'),ayarliTpl(tpl,s.ayar),{n1:s.n1,n2:s.n2,dt:s.dt,color:s.color});return c;}
 function imgToCanvas(url){return new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=SIZE;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,SIZE,SIZE);x.drawImage(im,0,0,SIZE,SIZE);res(c);};im.onerror=()=>{const c=document.createElement('canvas');c.width=c.height=SIZE;res(c);};im.src=url;});}
 function fileToDataURL(f){return new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(f);});}
 async function snapToCanvas(s){if(s.custom&&s.img)return await imgToCanvas(s.img);return renderSnap(s);}
@@ -817,6 +841,9 @@ function openCari(id){const c=CARILER.find(x=>x.id===id);if(!c)return;document.g
     const ed=document.createElement('button');ed.className='act ghost sm';ed.textContent='Düzenle';ed.onclick=()=>{const note=prompt('Açıklama',e.note||'');if(note===null)return;const ad=prompt(manual?'Adet':'Sayfa',e.adet);if(ad===null)return;const tl=prompt('Tutar (TL)',e.tutar);if(tl===null)return;e.note=note.trim();e.adet=Math.max(0,Math.round(parseFloat(ad)||0));e.tutar=parseFloat(tl)||0;saveCariler();openCari(c.id);};bar.appendChild(ed);
     if(!manual){
       const rb=document.createElement('button');rb.className='act ghost sm';rb.textContent='Tekrar PDF';rb.onclick=async()=>{const ords=await Promise.all((e.orders||[]).map(async s=>({_full:await snapToCanvas(s),qty:s.qty||1,_snap:s})));const sh=await downloadPDF(ords,'ky-home-'+esc(c.name).replace(/\s+/g,'_')+'.pdf',c.name);if(sh>0&&confirm('Bu tekrar baskıyı "'+c.name+'" carisine YENİ kayıt olarak ekleyelim mi?')){c.entries.push({id:uid(),ts:Date.now(),kind:'print',adet:sh,tutar:+(sh*(c.price||0)).toFixed(2),paid:false,note:'Tekrar baskı',orders:ords.map(o=>o._snap)});saveCariler();openCari(c.id);}};bar.appendChild(rb);
+      if((e.orders||[]).some(x=>!x.custom)){const lb=document.createElement('button');lb.className='act ghost sm';lb.textContent='Listede aç';lb.title='Bu baskının etiketlerini Toplu Liste’de düzeltmeleriyle açar';
+        lb.onclick=()=>{const sn=(e.orders||[]).filter(x=>!x.custom);const ls=sn.map(x=>{const o={tpl:findTpl(x.code)||plainTpl(),n1:x.n1||'',n2:x.n2||'',dt:x.dt||'',color:x.color,qty:x.qty||1,kodYok:!x.code||x.code==='et00'};if(x.ayar)listeAyarYaz(satirAnahtar(o),x.ayar);return satirMetni(o);});
+          document.getElementById('bulkText').value=ls.join('\n');document.querySelector('.tab[data-tab="uret"]').click();document.querySelector('.sub2[data-sub="toplu"]').click();genBulk();duzenleAc(null);};bar.appendChild(lb);}
       const db=document.createElement('button');db.className='act ghost sm';db.textContent='Etiketler';const ob=row.querySelector('.ord');db.onclick=()=>{ob.style.display=ob.style.display==='none'?'':'none';if(ob.dataset.f!=='1'){ob.dataset.f='1';(e.orders||[]).forEach(async (s,i)=>{const r=document.createElement('div');r.className='label-card';
         const fn=s.custom?(san(s.name||('ozel-model-'+(i+1)))):(san(s.n1)+'-'+san(s.n2));
         const title=s.custom?(s.name?esc(s.name):('Özel model '+(i+1))):(codeLabel(s.code)+' · '+esc(s.n1)+' & '+esc(s.n2));
@@ -860,7 +887,7 @@ document.getElementById('mSave').onclick=async()=>{
   const tutar=parseFloat(document.getElementById('mTutar').value)||0;
   const note=document.getElementById('mNote').value.trim();
   const ords=modalOrders.slice();
-  const snap=ords.map(o=>o._custom?{custom:true,img:o._img,qty:o.qty||1,name:o.name||''}:{code:o.tpl.code,n1:o.n1,n2:o.n2,dt:o.dt,color:o.color,qty:o.qty||1});
+  const snap=ords.map(o=>o._custom?{custom:true,img:o._img,qty:o.qty||1,name:o.name||''}:Object.assign({code:o.tpl.code,n1:o.n1,n2:o.n2,dt:o.dt,color:o.color,qty:o.qty||1},o.ayar?{ayar:o.ayar}:{}));
   cari.entries=cari.entries||[];cari.entries.push({id:uid(),ts:Date.now(),kind:'print',adet,tutar,paid:false,note,orders:snap});
   saveCariler();closePdfModal();
   const sh=await downloadPDF(ords,'ky-home-'+cari.name.replace(/\s+/g,'_')+'.pdf',cari.name);
@@ -1001,7 +1028,7 @@ loadLib();kySnapAl();loadFonts();CUSTOM_FONTS.forEach(registerFont);
 document.getElementById('kyAktar').onclick=()=>kySenkron(true);refreshFontList();fillSel();loadSheet();loadKalip();loadCariler();
 document.fonts.ready.then(()=>{drawSingle();openEditor();genBulk();renderFontMgr();
   const pf=window.__ETIKET_BOOT&&window.__ETIKET_BOOT.prefill;
-  if(pf){document.querySelector('.sub2[data-sub="toplu"]').click();document.getElementById('bulkText').value=pf;genBulk();}
+  if(pf){document.querySelector('.sub2[data-sub="toplu"]').click();document.getElementById('bulkText').value=pf;genBulk();if(bulkOrders.length||bulkHatali.length)duzenleAc(null);}
 });
 setTimeout(()=>{drawSingle();},700);
 /* ---------- ana sayfa köprüsü (yalnız aynı kökenli üst pencere; kendi ekran akışını etkilemez) ----------
@@ -1061,6 +1088,148 @@ setTimeout(()=>{drawSingle();},700);
   });
   say({tip:'hazir'});
 })();
+/* ---------- Toplu Liste / Tek Sipariş: ortak Canva tarzı düzenleyici (assets/ui/onizleme-duzelt.js; sipariş etiket baskısıyla AYNI modül) ----------
+   Karta tıkla ya da "Düzenle / Kontrol et": büyük tuval, sürükle/grupla/hizala/font/+ Metin, Önceki/Sonraki, sorun listesi.
+   Düzeltme (ayar) yalnız o satıra yazılır: sunucuda kyhome_liste_ayar_v1 (anahtar: şablon|isimler|tarih), şablon bozulmaz ("Şablona da uygula" hariç).
+   ZIP / Baskı PDF aynı ayarla çizilir; cari kaydına (geçmiş) ayar da yazılır, "Listede aç" ile geri gelir. (18.12.2026, Ahmet) */
+const LAKEY='kyhome_liste_ayar_v1';let LISTE_AYAR=null;
+function satirAnahtar(o){return [(o.tpl&&o.tpl.code)||'',titleName(o.n1),titleName(o.n2),normDate(o.dt)].join('|').toLocaleLowerCase('tr');}
+function listeAyar(){if(!LISTE_AYAR){try{LISTE_AYAR=JSON.parse(KV.getItem(LAKEY)||'{}')||{};}catch(e){LISTE_AYAR={};}}return LISTE_AYAR;}
+function ayarBos(a){return !a||(!Object.keys(a.z||{}).length&&!(a.ek||[]).length&&!Array.isArray(a.g)&&!(a.kilit||[]).length);}
+function listeAyarYaz(k,ayar){const m=listeAyar();if(ayarBos(ayar))delete m[k];else m[k]={a:ayar,t:Date.now()};
+  const ks=Object.keys(m);if(ks.length>500)ks.sort((x,y)=>m[x].t-m[y].t).slice(0,ks.length-500).forEach(x=>delete m[x]);
+  try{KV.setItem(LAKEY,JSON.stringify(m));}catch(e){toast('Düzeltme kaydedilemedi');}}
+function ayarBul(o){const r=listeAyar()[satirAnahtar(o)];return r&&!ayarBos(r.a)?JSON.parse(JSON.stringify(r.a)):null;}
+const RENK_KELIME={'#b0892c':'gold','#1d1d1d':'siyah','#8a8d92':'gümüş','#b76e79':'rose','#6e1a28':'bordo','#1c2a4a':'lacivert'};
+function satirMetni(o){const p=[];if(!o.kodYok&&o.tpl&&o.tpl.code!=='et00')p.push(codeLabel(o.tpl.code));p.push(o.n1+(o.n2?' & '+o.n2:''));if(o.dt)p.push(o.dt);
+  const r=RENK_KELIME[String(o.color||'').toLowerCase()];if(r&&r!=='gold')p.push(r);if((o.qty||1)>1)p.push(o.qty+' sayfa');return p.join(' / ');}
+/* satiri metin kutusunda yeniden yaz (isim/tarih/adet duzeltmesi listeye de gecer) */
+function satirYaz(o){const ta=document.getElementById('bulkText');const ls=ta.value.split('\n');let n=0;
+  for(let i=0;i<ls.length;i++){if(!ls[i].trim())continue;n++;if(n===o.sat){ls[i]=o.satir=satirMetni(o);break;}}ta.value=ls.join('\n');}
+const OD_KOK='../../assets/ui/',OD_V='<?= (int)@filemtime(__DIR__ . '/../../assets/ui/onizleme-duzelt.js') ?>';
+let odModul=null;
+function odYukle(){if(window.kyOnizDuzelt)return Promise.resolve();
+  return odModul||(odModul=new Promise((ok,red)=>{['etiket-baski.css','onizleme-duzelt.css','onizleme-kabuk.css'].forEach(f=>{const l=document.createElement('link');l.rel='stylesheet';l.href=OD_KOK+f+'?v='+OD_V;document.head.appendChild(l);});
+    const sc=document.createElement('script');sc.src=OD_KOK+'onizleme-duzelt.js?v='+OD_V;sc.onload=ok;sc.onerror=()=>{odModul=null;red(new Error('Düzenleyici yüklenemedi'));};document.head.appendChild(sc);}));}
+const OD={dlg:null,iz:null,mod:'toplu',ogeler:[],i:0,hepsi:false};
+function odKur(){if(OD.dlg)return;const d=document.createElement('dialog');d.className='kyod eb eb--genis';d.id='odDlg';d.setAttribute('aria-labelledby','odBaslik');
+  d.innerHTML='<div class="eb-ust"><div><h2 id="odBaslik">Etiketleri kontrol et ve düzelt</h2><p class="eb-ozet" id="odOzet" aria-live="polite"></p></div>'+
+    '<div class="kyod-gez" id="odGez"><button type="button" class="dg dg--kucuk" id="odOnce">‹ Önceki</button><span class="kyod-sira" id="odSira"></span><button type="button" class="dg dg--kucuk" id="odSonra">Sonraki ›</button>'+
+    '<label class="eb-onay"><input type="checkbox" id="odHepsi"> Hepsi alt alta</label></div>'+
+    '<button type="button" class="dg dg--ikon dg--sade" id="odKapat" aria-label="Kapat">✕</button></div>'+
+    '<div class="eb-govde" id="odGovde"><section class="eb-kontrol" id="odKontrol" hidden><h3>Şunları kontrol et</h3><ul id="odKontrolListe"></ul></section><div id="odIzgara" class="eb-izgara"></div></div>'+
+    '<div class="eb-alt"><p class="eb-durum" id="odDurum" hidden></p><span class="bosluk"></span><div class="eb-dugmeler" id="odDugme"></div></div>';
+  document.body.appendChild(d);OD.dlg=d;
+  d.addEventListener('cancel',e=>{e.preventDefault();odKapat();});d.querySelector('#odKapat').onclick=()=>odKapat();
+  d.addEventListener('close',()=>document.documentElement.classList.remove('eb-kilit'));
+  d.querySelector('#odOnce').onclick=()=>odGit(OD.i-1);d.querySelector('#odSonra').onclick=()=>odGit(OD.i+1);
+  d.querySelector('#odHepsi').onchange=e=>{OD.hepsi=e.target.checked;odGoster();};
+  d.querySelector('#odKontrolListe').onclick=e=>{const b=e.target.closest('[data-git]');if(!b)return;odGit(+b.dataset.git);if(OD.hepsi){const k=OD.dlg.querySelector('#od-'+OD.ogeler[+b.dataset.git].id);if(k)k.scrollIntoView({behavior:'smooth',block:'start'});}};
+  d.addEventListener('input',e=>{const t=e.target;if(!t.matches('[data-ladet]'))return;const s=OD.ogeler.find(x=>x.id===t.dataset.ladet);if(!s||!s._o)return;
+    s._o.qty=Math.max(1,Math.min(50,parseInt(t.value,10)||1));satirYaz(s._o);odOzet();});
+  d.addEventListener('keydown',e=>{if(OD.hepsi||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.target.closest('.od-sahne'))return;
+    if(e.key==='PageDown'){e.preventDefault();odGit(OD.i+1);}if(e.key==='PageUp'){e.preventDefault();odGit(OD.i-1);}});}
+function odGit(i){if(!OD.ogeler.length)return;OD.i=Math.max(0,Math.min(OD.ogeler.length-1,i));odGoster();}
+function odGoster(){const kk=[...OD.dlg.querySelectorAll('#odIzgara > .od-kart')];kk.forEach((k,j)=>{k.hidden=!OD.hepsi&&j!==OD.i;});
+  const n=OD.ogeler.length,gz=OD.mod==='toplu'&&n>1;OD.dlg.querySelector('#odGez').hidden=!gz;
+  OD.dlg.querySelector('#odSira').textContent=(OD.i+1)+' / '+n;OD.dlg.querySelector('#odOnce').disabled=OD.hepsi||OD.i<=0;OD.dlg.querySelector('#odSonra').disabled=OD.hepsi||OD.i>=n-1;
+  if(!OD.hepsi)OD.dlg.querySelector('#odGovde').scrollTop=0;window.dispatchEvent(new Event('resize'));odOzet();}
+function odDurum(t,h){const p=OD.dlg.querySelector('#odDurum');p.textContent=t||'';p.hidden=!t;p.classList.toggle('eb-durum--hata',!!h);}
+function odOzet(){if(!OD.dlg)return;const l=OD.ogeler,iyi=l.filter(s=>!s.hata);const sor=l.filter(s=>s.hata||(s.sorunlar||[]).some(x=>x.d==='hata'));
+  OD.dlg.querySelector('#odOzet').textContent=OD.mod==='tek'?'Tek sipariş · düzeltme bu etikette kalır':(iyi.length+' etiket · '+iyi.reduce((t,s)=>t+((s._o&&s._o.qty)||1),0)+' sayfa'+(l.length-iyi.length?' · '+(l.length-iyi.length)+' satır okunamadı':'')+(sor.length?' · '+sor.length+' etikette sorun':''));
+  const k=[];l.forEach((s,i)=>{if(s.hata){k.push({i,s,d:'hata',m:s.hata+' — baskıya girmez'});return;}(s.sorunlar||[]).forEach(x=>k.push({i,s,d:x.d,m:x.m}));});
+  k.sort((a,b)=>(a.d==='hata'?0:1)-(b.d==='hata'?0:1)||a.i-b.i);OD.dlg.querySelector('#odKontrol').hidden=!k.length;
+  OD.dlg.querySelector('#odKontrolListe').innerHTML=k.map(x=>'<li class="eb-k eb-k--'+(x.d==='hata'?'hata':'uyari')+'"><button type="button" data-git="'+x.i+'"><b>'+esc((x.s._o&&x.s._o.sat?x.s._o.sat+'. ':'')+x.s.baslik)+'</b> — '+esc(x.m)+'</button></li>').join('');}
+function metinlerOf(o){return[{alan:'gelin',ad:'1. isim',deger:o.n1||''},{alan:'damat',ad:'2. isim',deger:o.n2||''},{alan:'tarih',ad:'Tarih',deger:o.dt||''}];}
+function odOge(o,i){if(o._hata)return{id:'s'+i,baslik:o.satir,alt:'Satır '+o.sat,hata:o._hata,_o:o};
+  return{id:OD.mod==='tek'?'tek':'s'+i,baslik:o.n1+(o.n2?' & '+o.n2:''),alt:OD.mod==='tek'?'Tek sipariş':'Satır '+o.sat,ayar:o.ayar?JSON.parse(JSON.stringify(o.ayar)):{z:{}},_o:o,metinler:metinlerOf(o)};}
+function odKaydet(s){const o=s._o;o.ayar=ayarBos(s.ayar)?null:JSON.parse(JSON.stringify(s.ayar));
+  if(OD.mod==='tek'){TEK.ayar=o.ayar;TEK.i=+document.getElementById('selTpl').value||0;drawSingle();return;}
+  listeAyarYaz(satirAnahtar(o),o.ayar);hucreCiz(o);}
+function odIzKur(){const kok=OD.dlg.querySelector('#odIzgara');kok.innerHTML='';
+  OD.iz=window.kyOnizDuzelt(kok,{mmEn:37,mmBoy:37,kayitMetni:OD.mod==='tek'?'Bu etikete uygulandı':'Bu satıra kaydedildi (ZIP / PDF bu hâliyle çıkar)',hataSon:'bu satır baskıya girmez; listede düzeltin.',
+    ciz:async s=>{const o=s._o;const t=ayarliTpl(o.tpl,s.ayar);await fontlarHazir([t]);
+      const r=incele({id:s.id,tpl:o.tpl,n1:o.n1,n2:o.n2,dt:o.dt,color:o.color,ayar:s.ayar},s.boyut);s.kod=r.sablon;
+      r.sorunlar=(o.suphe||[]).map(m=>({d:'hata',m})).concat(r.sorunlar||[]);return r;},
+    ayarKaydet:s=>{odKaydet(s);return Promise.resolve();},
+    metinKaydet:(s,alan,deger)=>{const o=s._o,eski=OD.mod==='toplu'?satirAnahtar(o):null,v=String(deger||'').replace(/\s+/g,' ').trim();
+      if(alan==='gelin')o.n1=v;else if(alan==='damat')o.n2=v;else if(alan==='tarih')o.dt=v;else return Promise.resolve();
+      o.warn=false;o.suphe=OD.mod==='toplu'?supheler(o):[];s.metinler=metinlerOf(o);s.baslik=o.n1+(o.n2?' & '+o.n2:'');
+      const b=OD.iz.kart(s)&&OD.iz.kart(s).querySelector('.od-ad b');if(b)b.textContent=s.baslik;
+      if(OD.mod==='tek'){document.getElementById('n1').value=o.n1;document.getElementById('n2').value=o.n2;document.getElementById('dt').value=o.dt;drawSingle();}
+      else{listeAyarYaz(eski,null);listeAyarYaz(satirAnahtar(o),o.ayar);satirYaz(o);hucreCiz(o);}
+      return Promise.resolve();},
+    sablonaUygula:async s=>{const o=s._o;if(!window.confirm(codeLabel(o.tpl.code)+' şablonu bu düzeltmeyle değişecek; bu şablonu kullanan TÜM etiketler (siparişler dahil) etkilenir. Devam edilsin mi?'))return false;
+      await OD.iz.bekleyen();await sablonaYaz({tpl:o.tpl,ayar:s.ayar});s.ayar={z:{}};OD.iz.boya(s);odKaydet(s);
+      bulkOrders.filter(x=>x.tpl===o.tpl).forEach(hucreCiz);drawSingle();await OD.iz.yenidenCiz(x=>x._o&&x._o.tpl===o.tpl);},
+    fontlar:()=>fontKaynak(),
+    fontYukle:async d=>{const yeni=await fontEkle(d);return{fontlar:fontKaynak(),yeni};},
+    renkler:[{ad:'Konsept rengi (satırın rengi)',r:'auto'},{ad:'Gold',r:'#b0892c'},{ad:'Gümüş',r:'#8a8d92'},{ad:'Siyah',r:'#1d1d1d'},{ad:'Beyaz',r:'#ffffff'}],
+    ekHtml:s=>{if(s.hata)return '<small>çıkmaz</small>';if(OD.mod==='tek')return '';
+      return '<label class="od-adet"><span>Sayfa</span><input type="number" min="1" max="50" value="'+((s._o.qty)||1)+'" data-ladet="'+esc(s.id)+'" aria-label="'+esc(s.baslik)+' sayfa adedi (88’lik)"></label><small>88’lik sayfa</small>';},
+    degisti:()=>odOzet()});}
+function odDugmeler(){const b=OD.dlg.querySelector('#odDugme');
+  if(OD.mod==='tek'){b.innerHTML='<button type="button" class="dg" id="odJpg">JPG İndir</button><button type="button" class="dg dg--ana" id="odBitti">Bitti</button>';
+    b.querySelector('#odJpg').onclick=async()=>{await OD.iz.bekleyen();document.getElementById('dl').click();};b.querySelector('#odBitti').onclick=()=>odKapat();return;}
+  b.innerHTML='<button type="button" class="dg" id="odZip">ZIP İndir</button><button type="button" class="dg dg--ana" id="odPdf">Baskı PDF · cari seç</button>';
+  b.querySelector('#odZip').onclick=async()=>{await OD.iz.bekleyen();document.getElementById('zip').click();};
+  b.querySelector('#odPdf').onclick=async()=>{const sor=OD.ogeler.filter(s=>!s.hata&&(s.sorunlar||[]).some(x=>x.d==='hata')).length;
+    if(sor&&!confirm(sor+' etikette sorun işaretli (kırmızı). Yine de PDF’e geçilsin mi?'))return;await odKapat(true);openPdfModal(bulkOrders);};}
+async function odKapat(pdfIcin){if(!OD.dlg||!OD.dlg.open)return;if(OD.iz){odDurum('Düzeltmeler kaydediliyor…');await OD.iz.bekleyen();odDurum('');}
+  OD.dlg.close();document.documentElement.classList.remove('eb-kilit');
+  if(OD.mod==='toplu'&&!pdfIcin){const a=document.getElementById('bulkText').value;if(a!==OD.metin)genBulk();}}
+/* o: acilacak satir (kart) ya da null (ilk sorunlu / ilk satir) */
+async function duzenleAc(o,mod){mod=mod||'toplu';try{await odYukle();}catch(e){toast(e.message);return;}
+  odKur();OD.mod=mod;OD.hepsi=false;OD.dlg.querySelector('#odHepsi').checked=false;odDurum('');
+  OD.dlg.querySelector('#odBaslik').textContent=mod==='tek'?'Etiketi düzenle':'Etiketleri kontrol et ve düzelt';
+  let l;if(mod==='tek'){const i=+document.getElementById('selTpl').value||0;const d=curData();l=[Object.assign({tpl:LIB[i],ayar:TEK.i===i?TEK.ayar:null,kodYok:false},d)];}
+  else{if(!bulkOrders.length&&!bulkHatali.length)genBulk();l=bulkOrders.concat(bulkHatali).sort((a,b)=>a.sat-b.sat);if(!l.length){toast('Önce listeyi yaz');return;}}
+  OD.metin=document.getElementById('bulkText').value;
+  OD.ogeler=l.map(odOge);OD.i=Math.max(0,o?l.indexOf(o):(l.findIndex(x=>x._hata||(x.suphe&&x.suphe.length))));if(OD.i<0)OD.i=0;
+  odDugmeler();if(!OD.dlg.open)OD.dlg.showModal();document.documentElement.classList.add('eb-kilit');
+  odIzKur();odGoster();
+  for(const s of OD.ogeler){OD.iz.ekle(s).catch(()=>{});} // kartlar sirayla dolar
+  odGoster();}
+const TEK={i:-1,ayar:null};
+document.getElementById('duzBtn').onclick=()=>duzenleAc(null);
+document.getElementById('tekDuz').onclick=()=>duzenleAc(null,'tek');
+document.getElementById('cv').addEventListener('click',()=>duzenleAc(null,'tek'));
+/* ---------- ortak: onizleme + duzeltme (kopru ve sayfadaki duzenleyici AYNI islevleri kullanir) ---------- */
+async function fontlarHazir(tpls){const ad=new Set();tpls.forEach(t=>Object.values(t.zones||{}).forEach(z=>{if(z&&z.font)ad.add(z.font);}));
+  try{await Promise.all([...ad].map(f=>document.fonts.load('40px "'+f+'"')));await document.fonts.ready;}catch(e){}
+  // arka plan resimleri: yuklenmeden cizilirse etiket zeminsiz cikar
+  await Promise.all([...new Set(tpls.flatMap(t=>[t.bg,t.bgS]).filter(Boolean))].map(u=>{const i=getBg(u);if(!i||(i.complete&&i.naturalWidth))return null;
+    return new Promise(r=>{i.addEventListener('load',r,{once:true});i.addEventListener('error',r,{once:true});setTimeout(r,10000);});}));}
+function etiketCiz(o){const c=document.createElement('canvas');c.width=c.height=SIZE;drawTpl(c.getContext('2d'),ayarliTpl(o.tpl,o.ayar),o);return c;}
+function kucult(c,n,q){const k=document.createElement('canvas');k.width=k.height=n;k.getContext('2d').drawImage(c,0,0,n,n);return k.toDataURL('image/jpeg',q||0.9);}
+/* tek etiket: onizleme resmi + sorunlar + duzeltilebilir bolgeler */
+/* kutular: her yazi satirinin murekkep kutusu (0-1; tuvalde secim/surukleme/kilavuz); olcek: sigdirma kucultmesi (bolge basina en kucuk) */
+function incele(o,boyut){if(o.hata)return{id:o.id,hata:o.hata};const t=ayarliTpl(o.tpl,o.ayar);const olc=etiketOlc(t,o);const S=SIZE,olcek={};
+  olc.oran.forEach(x=>{if(x.zon&&(olcek[x.zon]==null||x.oran<olcek[x.zon]))olcek[x.zon]=x.oran;});
+  return{id:o.id,sablon:codeLabel(o.tpl.code),isim:o.n1+(o.n2?' & '+o.n2:''),tarih:o.dt,renk:colorName(o.color),not:o.not,
+    resim:kucult(olc.canvas,Math.max(120,Math.min(1080,boyut||720)),0.9),sorunlar:etiketSorunlar(t,o,olc),bolgeler:bolgeler(o.tpl,o,o.ayar),sablonVar:!!(o.tpl.code&&o.tpl.code!=='et00'),gruplar:Array.isArray(o.tpl.gruplar)?o.tpl.gruplar:[],
+    kutular:olc.kay.map(r=>({zon:r.zon,t:r.t,k:[r.l/S,r.u/S,r.r/S,r.a/S]})),olcek,fontlar:allFonts()};}
+/* fontlar: hazir fontlar fonts/fonts.css'te; yuklenenler (CUSTOM_FONTS) adresiyle -> ust pencere secicide kendi gorunumuyle listeler */
+function fontKaynak(){return allFonts().map(n=>{const c=CUSTOM_FONTS.find(f=>f.name===n);return{ad:n,url:c&&c.url?new URL(c.url,location.href).href:null};});}
+async function fontEkle(dosyalar){ // font kutuphanesine ekler (Fontlar sekmesiyle ayni kayit)
+  const dos=(dosyalar||[]).filter(f=>f&&/\.(ttf|otf|woff2?)$/i.test(f.name||'')&&f.size>0&&f.size<=8*1024*1024).slice(0,10);
+  if(!dos.length)throw new Error('TTF, OTF, WOFF ya da WOFF2 dosyası seçin (en çok 8 MB).');
+  const once=new Set(allFonts());await addFontFiles(dos);const yeni=allFonts().filter(n=>!once.has(n));
+  await Promise.all(yeni.map(n=>document.fonts.load('40px "'+n+'"').catch(()=>{})));await KV.hemen();return yeni;}
+async function sablonaYaz(o){ // satirdaki farki sablonun kendisine yazar (kutuphane + atolye senkronu)
+  if(o.tpl.code==='et00')throw new Error('Şablonsuz etikete uygulanamaz');
+  const t=LIB.find(x=>x===o.tpl);if(!t)throw new Error('Şablon bulunamadı');ayarUygula(t,o.ayar);
+  // ek yazilar sablonun sabit yazisi olur (textN); "konsept rengi" -> sablonun isim rengi
+  const yeniAd={};
+  Object.keys(t.zones).filter(k=>k.indexOf('ek_')===0).forEach(k=>{const zn=t.zones[k];let n=1;while(t.zones['text'+n])n++;
+    const v={text:zn.text,font:zn.font,weight:zn.weight,size:zn.size,y:zn.y,dx:zn.dx,color:zn.color||((t.zones.names||t.zones.date||{}).color)||'#1d1d1d',maxW:5};if(zn.ls)v.ls=zn.ls;if(zn.it)v.it=1;if(zn.rot)v.rot=zn.rot;if(zn.sx&&zn.sx!==1)v.sx=zn.sx;
+    delete t.zones[k];t.zones['text'+n]=v;yeniAd[k]='text'+n;});
+  // tuvaldeki gruplar sablona tasinir (ek yazilarin yeni adlariyla); siparis grup belirtmediyse sablonunki kalir
+  if(Array.isArray(o.ayar&&o.ayar.g)){t.gruplar=o.ayar.g.map(g=>g.map(k=>yeniAd[k]||k).filter(k=>t.zones[k]||k==='initials'&&t.zones.initials)).filter(g=>g.length>=2);if(!t.gruplar.length)delete t.gruplar;}
+  saveLib();
+  // gecikmeli kayit ve atolye senkronu beklenir: pencere hemen kapansa da sablon yarim kalmaz
+  await KV.hemen();clearTimeout(kyST);for(let i=0;kyBusy&&i<200;i++)await new Promise(r=>setTimeout(r,150));await kySenkron(false);
+  return t;}
 /* ---------- siparis etiket baskisi koprusu (assets/ui/etiket-baski.js; yalniz ayni kokenli ust pencere) ----------
    {ky:'etiket-kontrol', satirlar:[{id,satir}]} -> her satir Toplu Liste ile ayni okunur (sablon, isimler, tarih, renk) + kucuk onizleme.
    {ky:'etiket-ciz', satirlar:[{id,satir,ayar}], boyut} -> tek etiketin ayarli onizlemesi + otomatik sorunlar + duzeltilebilir bolgeler.
@@ -1075,49 +1244,18 @@ setTimeout(()=>{drawSingle();},700);
   function oku(satir){const p=splitFields(satir||'');if(!p.length)return{hata:'Satır boş'};const c=classifyBulk(p);
     const tpl=c.tpl?findTpl(c.tpl):plainTpl();if(!tpl)return{hata:'Şablon yok → "'+c.tpl+'"'};if(!c.names)return{hata:'İsim bulunamadı'};
     const sp=splitNames(c.names);return{tpl,n1:sp.n1,n2:sp.n2,dt:c.date||'',color:c.color,not:sp.warn?'İsim ayracı yok, ortadan bölündü: '+sp.n1+' & '+sp.n2:''};}
-  async function fontlar(tpls){const ad=new Set();tpls.forEach(t=>Object.values(t.zones||{}).forEach(z=>{if(z&&z.font)ad.add(z.font);}));
-    try{await Promise.all([...ad].map(f=>document.fonts.load('40px "'+f+'"')));await document.fonts.ready;}catch(e){}
-    // arka plan resimleri: yuklenmeden cizilirse etiket zeminsiz cikar
-    await Promise.all([...new Set(tpls.flatMap(t=>[t.bg,t.bgS]).filter(Boolean))].map(u=>{const i=getBg(u);if(!i||(i.complete&&i.naturalWidth))return null;
-      return new Promise(r=>{i.addEventListener('load',r,{once:true});i.addEventListener('error',r,{once:true});setTimeout(r,10000);});}));}
-  function ciz(o){const c=document.createElement('canvas');c.width=c.height=SIZE;drawTpl(c.getContext('2d'),ayarliTpl(o.tpl,o.ayar),o);return c;}
-  function kucult(c,n,q){const k=document.createElement('canvas');k.width=k.height=n;k.getContext('2d').drawImage(c,0,0,n,n);return k.toDataURL('image/jpeg',q||0.9);}
-  /* tek etiket: onizleme resmi + sorunlar + duzeltilebilir bolgeler */
-  /* kutular: her yazi satirinin murekkep kutusu (0-1; tuvalde secim/surukleme/kilavuz); olcek: sigdirma kucultmesi (bolge basina en kucuk) */
-  function incele(o,boyut){if(o.hata)return{id:o.id,hata:o.hata};const t=ayarliTpl(o.tpl,o.ayar);const olc=etiketOlc(t,o);const S=SIZE,olcek={};
-    olc.oran.forEach(x=>{if(x.zon&&(olcek[x.zon]==null||x.oran<olcek[x.zon]))olcek[x.zon]=x.oran;});
-    return{id:o.id,sablon:codeLabel(o.tpl.code),isim:o.n1+(o.n2?' & '+o.n2:''),tarih:o.dt,renk:colorName(o.color),not:o.not,
-      resim:kucult(olc.canvas,Math.max(120,Math.min(1080,boyut||720)),0.9),sorunlar:etiketSorunlar(t,o,olc),bolgeler:bolgeler(o.tpl,o,o.ayar),sablonVar:!!(o.tpl.code&&o.tpl.code!=='et00'),gruplar:Array.isArray(o.tpl.gruplar)?o.tpl.gruplar:[],
-      kutular:olc.kay.map(r=>({zon:r.zon,t:r.t,k:[r.l/S,r.u/S,r.r/S,r.a/S]})),olcek,fontlar:allFonts()};}
-  /* fontlar: hazir fontlar fonts/fonts.css'te; yuklenenler (CUSTOM_FONTS) adresiyle -> ust pencere secicide kendi gorunumuyle listeler */
-  function fontKaynak(){return allFonts().map(n=>{const c=CUSTOM_FONTS.find(f=>f.name===n);return{ad:n,url:c&&c.url?new URL(c.url,location.href).href:null};});}
   async function isle(d){
     if(d.ky==='etiket-fontlar'){say({no:d.no,tip:'fontlar',fontlar:fontKaynak()});return;}
     if(d.ky==='etiket-font-ekle'){ // Etiket baskisi font seciciden yukleme: font kutuphanesine eklenir (Fontlar sekmesiyle ayni kayit)
-      const dos=(d.dosyalar||[]).filter(f=>f&&/\.(ttf|otf|woff2?)$/i.test(f.name||'')&&f.size>0&&f.size<=8*1024*1024).slice(0,10);
-      if(!dos.length)throw new Error('TTF, OTF, WOFF ya da WOFF2 dosyası seçin (en çok 8 MB).');
-      const once=new Set(allFonts());await addFontFiles(dos);const yeni=allFonts().filter(n=>!once.has(n));
-      await Promise.all(yeni.map(n=>document.fonts.load('40px "'+n+'"').catch(()=>{})));await KV.hemen();
-      say({no:d.no,tip:'font',fontlar:fontKaynak(),yeni});return;}
+      const yeni=await fontEkle(d.dosyalar);say({no:d.no,tip:'font',fontlar:fontKaynak(),yeni});return;}
     const ok=(d.satirlar||[]).map(x=>Object.assign({id:x.id,adet:Math.max(0,Math.min(1760,parseInt(x.adet)||0)),ayar:x.ayar||null},oku(x.satir)));
-    await fontlar(ok.filter(o=>o.tpl).map(o=>ayarliTpl(o.tpl,o.ayar)));
+    await fontlarHazir(ok.filter(o=>o.tpl).map(o=>ayarliTpl(o.tpl,o.ayar)));
     if(d.ky==='etiket-kontrol'||d.ky==='etiket-ciz'){say({no:d.no,tip:d.ky==='etiket-ciz'?'ciz':'kontrol',satirlar:ok.map(o=>incele(o,d.boyut)),sayfa:readSheet()});return;}
     if(d.ky==='etiket-sablona'){ // siparisteki farki sablonun kendisine yaz (Etiket Sistemi kutuphanesi + atolye senkronu)
-      const o=ok[0];if(!o||o.hata)throw new Error(o?o.hata:'Satır yok');if(o.tpl.code==='et00')throw new Error('Şablonsuz etikete uygulanamaz');
-      const t=LIB.find(x=>x===o.tpl);if(!t)throw new Error('Şablon bulunamadı');ayarUygula(t,o.ayar);
-      // ek yazilar sablonun sabit yazisi olur (textN); "konsept rengi" -> sablonun isim rengi
-      const yeniAd={};
-      Object.keys(t.zones).filter(k=>k.indexOf('ek_')===0).forEach(k=>{const zn=t.zones[k];let n=1;while(t.zones['text'+n])n++;
-        const v={text:zn.text,font:zn.font,weight:zn.weight,size:zn.size,y:zn.y,dx:zn.dx,color:zn.color||((t.zones.names||t.zones.date||{}).color)||'#1d1d1d',maxW:5};if(zn.ls)v.ls=zn.ls;if(zn.it)v.it=1;if(zn.rot)v.rot=zn.rot;if(zn.sx&&zn.sx!==1)v.sx=zn.sx;
-        delete t.zones[k];t.zones['text'+n]=v;yeniAd[k]='text'+n;});
-      // tuvaldeki gruplar sablona tasinir (ek yazilarin yeni adlariyla); siparis grup belirtmediyse sablonunki kalir
-      if(Array.isArray(o.ayar&&o.ayar.g)){t.gruplar=o.ayar.g.map(g=>g.map(k=>yeniAd[k]||k).filter(k=>t.zones[k]||k==='initials'&&t.zones.initials)).filter(g=>g.length>=2);if(!t.gruplar.length)delete t.gruplar;}
-      saveLib();
-      // gecikmeli kayit ve atolye senkronu beklenir: pencere hemen kapansa da sablon yarim kalmaz
-      await KV.hemen();clearTimeout(kyST);for(let i=0;kyBusy&&i<200;i++)await new Promise(r=>setTimeout(r,150));await kySenkron(false);
+      const o=ok[0];if(!o||o.hata)throw new Error(o?o.hata:'Satır yok');const t=await sablonaYaz(o);
       say({no:d.no,tip:'sablona',sablon:codeLabel(t.code)});return;}
     const S=Object.assign({},readSheet()),per=S.cols*S.rows,ys=d.yerlesim;const gec=ok.filter(o=>!o.hata&&o.adet>0);if(!gec.length)throw new Error('Basılacak etiket yok');
-    say({no:d.no,tip:'durum',m:'Etiketler çiziliyor'});const url=gec.map(o=>ciz(o).toDataURL('image/jpeg',0.92));let sheets;
+    say({no:d.no,tip:'durum',m:'Etiketler çiziliyor'});const url=gec.map(o=>etiketCiz(o).toDataURL('image/jpeg',0.92));let sheets;
     if(ys==='fill'||ys==='seq'){S.mode=ys;sheets=ordersToSheets(gec.map((o,i)=>({_full:{toDataURL:()=>url[i]},qty:ys==='fill'?Math.ceil(o.adet/per):o.adet})),S);}
     else{sheets=[];gec.forEach((o,i)=>{for(let k=0;k<o.adet;k+=per)sheets.push(Array.from({length:Math.min(per,o.adet-k)},()=>url[i]));});}
     say({no:d.no,tip:'durum',m:'PDF hazırlanıyor ('+sheets.length+' sayfa)'});

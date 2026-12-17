@@ -9,7 +9,8 @@
                           olcek:{zon: oran}, fontlar:[ad], gruplar:[[bolge]]}>,      // oge.boyut: istenen resim genişliği (px)
      ayarKaydet(oge) -> Promise,   // oge.ayar = {z:{bolge:{pt,ls,dx,dy,lh,fit,gizle,rot,sx}}, ek:[{id,t,f,pt,r,b,i,ls,x,y,rot,sx}], g:[[bolge]], kilit:[bolge]}
      metinKaydet(oge, alan, deger) -> Promise, sablonaUygula(oge) -> Promise,
-     hazir: { liste(), kaydet([metin]) }, renkler: [{ad, r}], ekHtml(oge), degisti()
+     hazir: { liste(), kaydet([metin]) }, renkler: [{ad, r}], ekHtml(oge), degisti(),
+     kayitMetni, hataSon   // isteğe bağlı: 'Bu satıra kaydedildi', 'bu satır baskıya girmez.' (Etiket Stüdyosu Toplu Liste)
    });
    Gruplar: ayar.g yoksa şablonun grupları (gruplar) geçerli; ayar.g = [] "bu siparişte grup yok" demektir.
    Kısayollar yardım kutusunda (?) ve aşağıdaki keydown'da. */
@@ -165,7 +166,7 @@
       return '<article class="od-kart" data-od="' + esc(o.id) + '" id="od-' + esc(o.id) + '">' +
         '<header class="od-bas"><div class="od-ad"><b>' + esc(o.baslik) + '</b><small>' + esc(o.alt || '') + (o.kod ? ' · <span class="od-kod">' + esc(o.kod) + '</span>' : '') + '</small></div>' +
         '<div class="od-ek">' + (cfg.ekHtml ? cfg.ekHtml(o) : '') + '</div></header>' +
-        (o.hata ? '<p class="od-hata-yok">' + esc(o.hata) + ' — bu sipariş baskıya girmez.</p>' :
+        (o.hata ? '<p class="od-hata-yok">' + esc(o.hata) + ' — ' + esc(cfg.hataSon || 'bu sipariş baskıya girmez.') + '</p>' :
         '<div class="od-ust" role="toolbar" aria-label="Tuval araçları">' +
           '<span class="od-ekle-k"><button type="button" class="od-ab od-ab--ana" data-od-ekle aria-haspopup="true" aria-expanded="false">+ Metin</button><div class="od-menu" hidden></div></span>' +
           '<button type="button" class="od-ab" data-od-geri title="Geri al (Ctrl+Z)" aria-label="Geri al" disabled>↶</button>' +
@@ -337,7 +338,7 @@
 
     /* ---------- yakınlaştırma: tuval alana sığar (Sığdır = %100 alan); + / − / Ctrl+tekerlek ---------- */
     function sigBoy() {
-      var g = kok.querySelector('.od-gorunum'), w = (g ? g.clientWidth : kok.clientWidth) - 56;
+      var g = Array.prototype.filter.call(kok.querySelectorAll('.od-gorunum'), function (x) { return x.clientWidth > 0; })[0], w = (g ? g.clientWidth : kok.clientWidth) - 56; // gizli kartlar (tek tek gezinme) sayılmaz
       var sc = kaydirici(kok), h = sc && sc !== document.scrollingElement ? sc.clientHeight : window.innerHeight; // pencere gövdesi
       return Math.max(160, Math.min(w, Math.round(h - 150), 1000));
     }
@@ -380,7 +381,7 @@
       if (!o._kp) { o._kp = new Promise(function (ok) { o._kok = ok; }); bekleyen = Promise.all([bekleyen, o._kp]); }
       o._kt = setTimeout(function () {
         var bitir = o._kok; o._kp = o._kok = null; temizle(o);
-        Promise.resolve(cfg.ayarKaydet(o)).then(function () { durumYaz(o, 'Bu siparişe kaydedildi'); }, function (e) { durumYaz(o, 'Kaydedilemedi: ' + e.message, true); }).then(bitir);
+        Promise.resolve(cfg.ayarKaydet(o)).then(function () { durumYaz(o, cfg.kayitMetni || 'Bu siparişe kaydedildi'); }, function (e) { durumYaz(o, 'Kaydedilemedi: ' + e.message, true); }).then(bitir);
       }, hemen ? 0 : 600);
     }
     function hemenKaydet() { liste.forEach(function (o) { if (o._kp) kaydet(o, true); }); return bekleyen; }

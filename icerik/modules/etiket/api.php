@@ -18,6 +18,7 @@ const ETIKET_KEYS = [
   'kyhome_kalip_v1'    => 'pdfurl', // yüklenen baskı kalıbı (PDF data URL)
   'kyhome_cariler_v1'  => 'list',   // cariler
   'kyhome_fonts_v1'    => 'list',   // yüklenen özel fontlar
+  'kyhome_liste_ayar_v1' => 'object', // Toplu Liste satır düzeltmeleri (şablon|isimler|tarih -> ayar)
 ];
 
 function etiket_out(array $d, int $code = 200): never {

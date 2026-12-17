@@ -323,9 +323,10 @@
     /* ---------- yakınlaştırma: tuval alana sığar (Sığdır = %100 alan); + / − / Ctrl+tekerlek ---------- */
     function sigBoy() {
       var g = kok.querySelector('.od-gorunum'), w = (g ? g.clientWidth : kok.clientWidth) - 56;
-      return Math.max(160, Math.min(w, Math.round(window.innerHeight * 0.64), 1000));
+      var sc = kaydirici(kok), h = sc && sc !== document.scrollingElement ? sc.clientHeight : window.innerHeight; // pencere gövdesi
+      return Math.max(160, Math.min(w, Math.round(h - 150), 1000));
     }
-    function kaydirici(el) { for (var p = el && el.parentElement; p; p = p.parentElement) { var s = getComputedStyle(p).overflowY; if ((s === 'auto' || s === 'scroll') && p.scrollHeight > p.clientHeight) return p; } return document.scrollingElement; }
+    function kaydirici(el) { for (var p = el && el.parentElement; p; p = p.parentElement) { var s = getComputedStyle(p).overflowY; if (s === 'auto' || s === 'scroll') return p; } return document.scrollingElement; }
     function zoomUygula(yeni, ev) {
       var sahne = ev && ev.target.closest && ev.target.closest('.od-kart') && ev.target.closest('.od-kart').querySelector('.od-sahne'), ank = null;
       if (sahne && ev.clientX != null) { var r = sahne.getBoundingClientRect(); ank = { fx: (ev.clientX - r.left) / r.width, fy: (ev.clientY - r.top) / r.height, cx: ev.clientX, cy: ev.clientY }; }
@@ -699,7 +700,7 @@
       } else if (s.tur === 'olcek') { // köşe: oranlı (Shift: serbest) büyüt / küçült; Alt: merkez sabit
         var t = s.tut, merkez = ev.altKey, C = { x: t.indexOf('w') >= 0 ? q[0] : q[2], y: t.indexOf('n') >= 0 ? q[1] : q[3] };
         var A2 = merkez ? { x: (q[0] + q[2]) / 2, y: (q[1] + q[3]) / 2 } : { x: t.indexOf('w') >= 0 ? q[2] : q[0], y: t.indexOf('n') >= 0 ? q[3] : q[1] };
-        var vx = C.x - A2.x, vy = C.y - A2.y, kx, ky;
+        var vx = s.p0.x - A2.x, vy = s.p0.y - A2.y, kx, ky; // tutulan noktaya göre (tutamaç payı sıçratmasın)
         var donuk = s.keys.some(function (k) { return Math.abs(s.tb[k].rotG) > 0.01; }), oranli = !ev.shiftKey || donuk;
         if (oranli) { var l2 = vx * vx + vy * vy || 1e-6; kx = ky = ((p.x - A2.x) * vx + (p.y - A2.y) * vy) / l2; }
         else { kx = Math.abs(vx) > 1e-4 ? (p.x - A2.x) / vx : 1; ky = Math.abs(vy) > 1e-4 ? (p.y - A2.y) / vy : 1; }

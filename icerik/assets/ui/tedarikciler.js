@@ -531,48 +531,13 @@
   /* ---------- telefon bildirimi (Telegram) ---------- */
   function bildirimPanel() {
     return api('GET', 'bildirim').then(function (d) {
-      var s = d.durum, adim1, adim2;
-      adim1 = s.token_var
-        ? '<p class="td-bl-ok">✓ Bot anahtarı kayıtlı <small>(…' + E(s.token_son) + (s.bot ? ' · @' + E(s.bot) : '') + ')</small> <button type="button" class="dg dg--kucuk dg--sade" data-b="degis">Değiştir</button></p><form class="lp-form td-bl-token" hidden>'
-        : '<form class="lp-form td-bl-token">';
-      adim1 += '<label>BotFather\'ın verdiği bot anahtarı (token)<input type="password" name="token" autocomplete="off" spellcheck="false" placeholder="123456789:AA…"></label>' +
-        '<div><button type="submit" class="dg dg--ana">Anahtarı kaydet ve dene</button></div><small>Anahtar sunucuda saklanır, ekranda gösterilmez, kayıtlara yazılmaz.</small></form>';
-      adim2 = !s.token_var ? '<p class="td-bl-pasif">Önce 1. adım.</p>' : s.bagli
-        ? '<p class="td-bl-ok">✓ Bağlı: ' + E(s.ad || 'Telegram sohbeti') + ' <button type="button" class="dg dg--kucuk dg--sade" data-b="sohbet">Yeniden bul</button></p>'
-        : '<p>Telegram\'da <b>' + (s.bot ? '@' + E(s.bot) : 'botunuzu') + '</b> açın, <b>Başlat</b> (/start) düğmesine basın. Sonra:</p><div><button type="button" class="dg dg--ana" data-b="sohbet">Sohbeti bul ve bağla</button></div>';
-      var k = panelAc(L.panel.ust('Telefon bildirimleri', 'Telegram · her sabah özet + günü gelen/geçen ödeme için ayrı mesaj') +
-        (s.gelistirme ? '<p class="td-uyari">Bu geliştirme kopyası: Telegram gönderimi kapalı. Kurulumu canlı panelde (kypanel) yapın.</p>' : '') +
-        '<div class="lp-b"><h3>1. Bot anahtarı</h3>' + adim1 + '</div>' +
-        '<div class="lp-b"><h3>2. Sohbeti bağla</h3>' + adim2 + '</div>' +
-        '<div class="lp-b"><h3>3. Ayarlar</h3><form class="lp-form td-bl-ayar"><label class="td-onay"><input type="checkbox" name="acik"' + (s.acik ? ' checked' : '') + '> Bildirimler açık</label>' +
-          '<label>Sabah özeti saati<input type="time" name="saat" value="' + E(s.saat) + '" step="300" style="max-width:160px"></label>' +
-          '<div><button type="submit" class="dg">Ayarları kaydet</button></div>' +
-          '<small>Özet bir kez gider; günü gelen her ödeme için ayrı mesaj, vadesi geçenler için ilk gün ve sonra haftada bir hatırlatma. Son özet: ' + (s.son_ozet ? E(L.tarih(s.son_ozet, true)) : 'henüz yok') + '</small></form></div>' +
+      panelAc(L.panel.ust('Telefon bildirimleri', 'Telegram · masaüstü panelin mevcut botu') +
+        '<div class="lp-b"><p class="lp-metin">Her sabah 09:00\'da ödeme özeti; bugün ödenecek her kalem için ayrı mesaj, vadesi geçenler için ilk gün ve sonra haftada bir hatırlatma. ' +
+          'Mesajlar <b>💳 Ödemeler</b> başlığıyla, masaüstü panelin Telegram botundan gelir; ayrıca kurulum gerekmez.</p>' +
+          '<small>Kapatmak için: masaüstü panel › Telegram › “Ödeme yaklaşıyor” bildirim türü.</small></div>' +
         '<div class="lp-b"><h3>Bugünkü özet (önizleme)</h3><pre class="td-bl-onizle">' + E(d.onizleme) + '</pre></div>' +
-        '<p class="lp-hata" hidden></p>' +
-        '<div class="lp-alt">' + (s.bagli ? '<button type="button" class="dg" data-b="test">Deneme mesajı</button><button type="button" class="dg" data-b="ozet">Özeti şimdi gönder</button>' : '') +
-          (s.token_var ? '<button type="button" class="dg" data-b="kaldir">Bağlantıyı kaldır</button>' : '') + '<button type="button" class="dg" data-lp-kapat>Kapat</button></div>');
-      genis(k, false);
-      function islem(yol, veri, mesaj, btn) {
-        hata(k, ''); if (btn) btn.disabled = true;
-        return api('POST', yol, veri || {}).then(function () { L.bildir(mesaj); return bildirimPanel(); })
-          .catch(function (x) { hata(k, x.message); if (btn) btn.disabled = false; });
-      }
-      k.querySelector('.td-bl-token').addEventListener('submit', function (e) {
-        e.preventDefault(); var t = e.target.token.value.trim(); if (!t) return hata(k, 'Anahtarı yapıştırın.');
-        islem('bildirim_token', { token: t }, 'Bot anahtarı kaydedildi.', e.submitter); e.target.token.value = '';
-      });
-      k.querySelector('.td-bl-ayar').addEventListener('submit', function (e) {
-        e.preventDefault(); islem('bildirim_ayar', { acik: e.target.acik.checked, saat: e.target.saat.value }, 'Ayarlar kaydedildi.', e.submitter);
-      });
-      k.addEventListener('click', function (e) {
-        var b = e.target.closest('[data-b]'); if (!b) return; var i = b.getAttribute('data-b');
-        if (i === 'degis') { k.querySelector('.td-bl-token').hidden = false; k.querySelector('[name=token]').focus(); }
-        else if (i === 'sohbet') islem('bildirim_sohbet', {}, 'Telegram sohbeti bağlandı; telefonunuza onay mesajı gitti.', b);
-        else if (i === 'test') islem('bildirim_test', {}, 'Deneme mesajı gönderildi.', b);
-        else if (i === 'ozet') islem('bildirim_ozet', {}, 'Özet gönderildi.', b);
-        else if (i === 'kaldir') { if (L.onayla('Telegram bağlantısı kaldırılsın mı? Bildirim gelmez.')) islem('bildirim_kaldir', {}, 'Bağlantı kaldırıldı.', b); }
-      });
+        (d.ayri && d.ayri.length ? '<div class="lp-b"><h3>Bugün ayrı gidecek (' + d.ayri.length + ')</h3>' + d.ayri.map(function (m) { return '<pre class="td-bl-onizle">' + E(m) + '</pre>'; }).join('') + '</div>' : '') +
+        '<div class="lp-alt"><button type="button" class="dg" data-lp-kapat>Kapat</button></div>');
     }).catch(function (e) { L.bildir(e.message, true); });
   }
 

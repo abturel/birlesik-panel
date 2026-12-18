@@ -586,6 +586,14 @@
     if (fAc) faturaPanel(+fAc[1]); else if (oAc) odemePanel(+oAc[1]);
     if (!yeni || !TED.length) return;
     if (yeni[1] === 'odeme') odemeForm({});
-    else { var ad = malz ? decodeURIComponent(malz[1].replace(/\+/g, ' ')) : ''; faturaForm(ad ? { kalemler: [{ ad: ad }] } : {}, 'fatura'); }
+    else { // malzeme eksiklerinden "Alim gir": kalem adi + hafizadaki son fiyat/birim/KDV
+      var ad = malz ? decodeURIComponent(malz[1].replace(/\+/g, ' ')) : '';
+      if (!ad) return faturaForm({}, 'fatura');
+      return api('GET', 'malzeme&q=' + encodeURIComponent(ad)).catch(function () { return {}; }).then(function (d) {
+        (d.malzemeler || []).forEach(function (m) { MALZ[norm(m.ad)] = m; });
+        faturaForm({ kalemler: [{ ad: ad }] }, 'fatura');
+        var r = document.querySelector('.td-kalem'); if (r && MALZ[norm(ad)]) r.querySelector('[name=k_ad]').dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    }
   });
 })();

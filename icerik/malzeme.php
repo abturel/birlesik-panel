@@ -6,10 +6,20 @@ require __DIR__ . '/app/ui.php';
 $v = static fn(string $f): string => '?v=' . (int)@filemtime(__DIR__ . '/assets/ui/' . $f);
 $app = static fn(string $p): string => ky_e(ky_app_url($p));
 
+// Yonetici: notta gecen malzemenin son alis bilgisi + "Alim gir" (Tedarikciler). Personelde fiyat gosterilmez -> veri hic gonderilmez.
+$hafiza = [];
+if (ky_is_admin()) {
+  try {
+    $hafiza = db()->query("SELECT m.ad, m.birim, m.son_fiyat_kurus AS fiyat, m.son_alis_tarihi AS tarih, t.id AS tid, t.ad AS tedarikci
+      FROM malzemeler m LEFT JOIN tedarikciler t ON t.id = m.son_tedarikci_id WHERE m.aktif = 1 AND CHAR_LENGTH(m.ad) >= 3 ORDER BY CHAR_LENGTH(m.ad) DESC LIMIT 2000")->fetchAll(PDO::FETCH_ASSOC);
+  } catch (Throwable $e) { $hafiza = []; } // 019 yoksa sayfa yine calisir
+}
+
 ky_ui_baslat('Malzeme eksikleri', 'personel', ['alt_aktif' => 'malzeme']);
 ?>
   <link rel="stylesheet" href="<?= $app('assets/ui/liste.css') . $v('liste.css') ?>">
-  <style>.ml-liste, .ml-baslik { --sut: minmax(0, 1fr) 160px 150px 90px; }</style>
+  <style>.ml-liste, .ml-baslik { --sut: minmax(0, 1fr) 160px 150px 90px; }
+  .ml-son { display: block; margin-top: 2px; font-size: var(--fs-xs, 12px); color: var(--soluk); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }</style>
   <header class="ust">
     <div><h1>Malzeme eksikleri</h1><p id="ml-alt">Atölyede biten / alınacak malzemeler</p></div>
   </header>
@@ -41,6 +51,12 @@ ky_ui_baslat('Malzeme eksikleri', 'personel', ['alt_aktif' => 'malzeme']);
     'use strict';
     var L = window.KyListe, API = <?= json_encode(ky_app_url('modules/atolye/api/malzeme_notlari.php')) ?>, veri = [];
     var liste = document.getElementById('ml-liste');
+    var ADMIN = <?= ky_is_admin() ? 'true' : 'false' ?>, HAFIZA = <?= json_encode($hafiza, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>, TD = <?= json_encode(ky_app_url('tedarikciler.php')) ?>;
+    function kucuk(t) { return String(t || '').replace(/I/g, 'ı').replace(/İ/g, 'i').toLocaleLowerCase('tr'); }
+    HAFIZA.forEach(function (m) { m.k = kucuk(m.ad); });
+    function eslesen(not) { var n = kucuk(not); return HAFIZA.find(function (m) { return n.indexOf(m.k) >= 0; }) || null; } // en uzun ad once (SQL sirasi)
+    function tl(k) { return (k / 100).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺'; }
+    function alimUrl(m, not) { return TD + '?yeni=fatura' + (m && m.tid ? '&t=' + m.tid : '') + '&malzeme=' + encodeURIComponent(m ? m.ad : not); }
     var f = L.filtre({ liste: liste, ara: document.getElementById('ml-ara'), sekmeler: document.getElementById('ml-sekme'), bos: document.getElementById('ml-bos') });
 
     function ciz() {
@@ -50,7 +66,9 @@ ky_ui_baslat('Malzeme eksikleri', 'personel', ['alt_aktif' => 'malzeme']);
         if (g === 0) { sk.push('bugun'); bugun++; }
         if (g !== null && g >= -6) { sk.push('hafta'); hafta++; }
         return '<li class="ls-satir" tabindex="0" data-ac="' + n.id + '" data-sekme="' + sk.join(' ') + '" data-ara="' + L.esc(n.not_metni + ' ' + (n.ekleyen_kullanici || '')) + '">' +
-          '<span class="ls-a"><b title="' + L.esc(n.not_metni) + '">' + L.esc(n.not_metni) + '</b></span>' +
+          '<span class="ls-a"><b title="' + L.esc(n.not_metni) + '">' + L.esc(n.not_metni) + '</b>' + (function (m) {
+            return m && m.fiyat != null ? '<small class="ml-son">Son alış ' + tl(+m.fiyat) + (m.birim ? '/' + L.esc(m.birim) : '') + (m.tedarikci ? ' · ' + L.esc(m.tedarikci) : '') + '</small>' : '';
+          })(eslesen(n.not_metni)) + '</span>' +
           '<span class="ls-k">' + L.esc(n.ekleyen_kullanici || '—') + '</span>' +
           '<span class="ls-k">' + L.esc(L.tarih(n.olusturma_tarihi, true)) + '</span>' +
           '<span class="ls-eylem"><button type="button" class="dg dg--kucuk dg--sade" data-sil="' + n.id + '">Sil</button></span></li>';
@@ -84,8 +102,14 @@ ky_ui_baslat('Malzeme eksikleri', 'personel', ['alt_aktif' => 'malzeme']);
       var n = veri.find(function (x) { return String(x.id) === String(id); }); if (!n) return;
       L.panel.ac(L.panel.ust('Eksik malzeme', L.esc(L.tarih(n.olusturma_tarihi, true))) +
         '<p class="lp-metin">' + L.esc(n.not_metni) + '</p>' +
-        '<dl class="lp-dl"><dt>Ekleyen</dt><dd>' + L.esc(n.ekleyen_kullanici || '—') + '</dd><dt>Tarih</dt><dd>' + L.esc(L.tarih(n.olusturma_tarihi, true)) + '</dd></dl>' +
-        '<div class="lp-alt"><button type="button" class="dg" data-lp-kapat>Kapat</button><button type="button" class="dg" data-lp-sil>Alındı · sil</button></div>',
+        '<dl class="lp-dl"><dt>Ekleyen</dt><dd>' + L.esc(n.ekleyen_kullanici || '—') + '</dd><dt>Tarih</dt><dd>' + L.esc(L.tarih(n.olusturma_tarihi, true)) + '</dd>' + (function (m) {
+          if (!m || m.fiyat == null) return '';
+          return '<dt>Son alış</dt><dd>' + tl(+m.fiyat) + (m.birim ? ' / ' + L.esc(m.birim) : '') + ' <small>(' + L.esc(m.ad) + (m.tarih ? ', ' + L.esc(L.tarih(m.tarih)) : '') + ')</small></dd>' +
+            (m.tedarikci ? '<dt>Tedarikçi</dt><dd>' + L.esc(m.tedarikci) + '</dd>' : '');
+        })(eslesen(n.not_metni)) + '</dl>' +
+        '<div class="lp-alt"><button type="button" class="dg" data-lp-kapat>Kapat</button>' +
+          (ADMIN ? '<a class="dg" href="' + L.esc(alimUrl(eslesen(n.not_metni), n.not_metni)) + '">Alım gir</a>' : '') +
+          '<button type="button" class="dg" data-lp-sil>Alındı · sil</button></div>',
         function (k) { k.querySelector('[data-lp-sil]').addEventListener('click', function () { sil(n.id); }); });
     });
     yukle();

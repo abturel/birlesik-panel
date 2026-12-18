@@ -77,7 +77,7 @@
   function listeCiz() {
     const T = V.taslaklar;
     let h = '';
-    if (!V.kilavuz_var) h += `<div class="ue-not">Yazım kılavuzu henüz yüklenmedi. GPT sohbetinden aldığın .md dosyasını <a href="#ayar">Ayarlar</a>'dan ekle; içerikler senin üslubunla yazılsın.</div>`;
+    if (!V.kilavuz_var) h += `<div class="ue-not">Yazım kılavuzu henüz yüklenmedi. GPT sohbetinden aldığın .md dosyasını <a href="ayarlar.php#urun-icerik/urun-ekle">Ayarlar › Ürün & İçerik</a>'ten ekle; içerikler senin üslubunla yazılsın.</div>`;
     if (V.set_hata) h += `<div class="ue-not">Kişiselleştirme setleri okunamadı: ${e(V.set_hata)}</div>`;
     if (!T.length) h += `<div class="ue-bos"><p>Henüz ürün yok.</p><button class="dg dg--ana" data-git="yeni">+ İlk ürünü ekle</button></div>`;
     else {
@@ -339,7 +339,7 @@
     const ik = (T.icerik || {}).ikas;
     if (gon || T.ikas_urun_id) return `<p class="ue-ipucu ue-ikas-ok">✓ ikas'ta <b>gizli</b> ürün olarak açıldı${ik ? ` (${e(ik.zaman)}, ${e(ik.kim)}; resim ${e(ik.gorsel || '?')}${ik.stok != null ? ', stok ' + e(ik.stok) : ''})` : ''}. ikas panelinde Ürünler'de <b>${e(T.sku || '')}</b> koduyla bulup kontrol et, sonra yayınla.</p>`
       + (T.hata ? `<p class="ue-ipucu ue-ikas-eksik">⚠ Eksik kalanlar: ${e(T.hata)} — ikas panelinden tamamla.</p>` : '');
-    if (!V.ikas_yazabilir) return `<button type="button" class="dg" disabled>ikas'a gönder</button><p class="ue-ipucu">${e(V.ikas_neden || 'ikas\'a gönderim kapalı.')} Ayar: <a href="moduller.php#ikas-yaz">Ayarlar › ikas ürün yazma</a>.</p>`;
+    if (!V.ikas_yazabilir) return `<button type="button" class="dg" disabled>ikas'a gönder</button><p class="ue-ipucu">${e(V.ikas_neden || 'ikas\'a gönderim kapalı.')} Ayar: <a href="ayarlar.php#siparis-ikas/ikas-yaz">Ayarlar › Siparişler & ikas › ikas ürün yazma</a>.</p>`;
     if (T.durum !== 'hazir') return `<button type="button" class="dg" disabled>ikas'a gönder (gizli)</button><p class="ue-ipucu">Göndermek için önce içeriği kontrol edip <b>Kontrol ettim ✓</b> de. Ürün ikas'ta <b>gizli</b> açılır; sen bakıp yayınlarsın.</p>`;
     return `<button type="button" class="dg dg--ana" data-gonder>ikas'a gönder (gizli)</button><p class="ue-ipucu">Ürün ikas'ta <b>gizli</b> açılır (satışa çıkmaz): resimler, fiyat, stok, kategori ve etiketlerle. ikas panelinde kontrol edip sen yayınlarsın.</p>`;
   }
@@ -373,7 +373,7 @@
       <div class="ue-sira">
         <div><b class="ue-alt-b">Sıradaki ürün kodları</b><p class="ue-ipucu">Her seri kendi sırasıyla gider: o seride ikas'ta açılmış son üründen devam eder (Soft TR'den gelen eski numaralar sayılmaz), kullanılmış numara verilmez. Taslakta kodu elle de değiştirebilirsin.</p>
           <div class="ue-kodlar">${Object.entries(A.siradaki || {}).map(([k, v]) => `<span class="cip">${e(v)}</span>`).join('') || '<span class="ue-soluk">ikas kataloğu okunamadı</span>'}</div></div>
-        <label>Yapay zekâ modeli<input data-model value="${e(A.model)}"><small>OpenAI; anahtar Merkezi AI motorundan alınır.</small></label>
+        <div><b class="ue-alt-b">Yapay zekâ modeli: ${e(A.model)}</b><p class="ue-ipucu">Bu ayar <a href="ayarlar.php#urun-icerik/ai-model" target="_top">Ayarlar › Ürün & İçerik › Yapay zekâ modeli</a>'ne taşındı (tüm modüller için tek ayar).</p></div>
       </div>
       <p class="ue-hata" role="alert" data-ah></p>
       <div class="ue-dugmeler"><span class="bosluk"></span><button class="dg dg--ana" type="button" data-ayar-kaydet>Kaydet</button></div>
@@ -390,7 +390,7 @@
     P.querySelector('[data-md]').onchange = async ev => { const d = ev.target.files[0]; if (!d) return; if (d.size > 300000) return msj('Dosya çok büyük', 'hata'); P.querySelector('[data-kilavuz]').value = await d.text(); msj('Dosya okundu — Kaydet\'e bas.'); };
     P.querySelector('[data-ayar-kaydet]').onclick = async () => {
       const h = P.querySelector('[data-ah]'); h.textContent = '';
-      try { await iste('ayar_kaydet', { govde: { kilavuz: P.querySelector('[data-kilavuz]').value, model: P.querySelector('[data-model]').value.trim()} }); await yukle(); msj('Ayarlar kaydedildi', 'tamam'); }
+      try { await iste('ayar_kaydet', { govde: { kilavuz: P.querySelector('[data-kilavuz]').value } }); await yukle(); msj('Ayarlar kaydedildi', 'tamam'); }
       catch (er) { h.textContent = er.message; }
     };
     const tbody = P.querySelector('tbody');

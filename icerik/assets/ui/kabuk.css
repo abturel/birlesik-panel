@@ -333,3 +333,8 @@ div.kpi-k:hover { box-shadow: none; border-color: var(--cizgi); }
 .gs span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gs small { color: var(--soluk); }
 @media (max-width: 860px) { .yeni-cari .iki { grid-template-columns: 1fr; } .dosya i { max-width: 60vw; } }
+
+/* Ayarlar sayfasinin icinde acilan sayfa (?gomulu=1): yalniz icerik */
+.kb-gomulu .yan, .kb-gomulu .alt-cubuk, .kb-gomulu .menu-sayfa { display: none !important; }
+.kb-gomulu .kabuk { display: block; }
+.kb-gomulu .ana { margin: 0; padding: 14px 16px 24px; max-width: none; }

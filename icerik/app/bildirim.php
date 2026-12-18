@@ -30,7 +30,7 @@ function bl_satir(array $x, bool $gunlu = false): string {
   $ek = array_filter([$x['tur'] !== 'Tedarikçi' ? $x['tur'] : '', $x['aciklama'] !== $x['ad'] ? $x['aciklama'] : '']);
   if ($ek) $s .= ' (' . implode(', ', $ek) . ')';
   if ($gunlu) $s .= ' · ' . bl_tarih($x['vade']) . ($x['gun'] < 0 ? ', ' . (-$x['gun']) . ' gün geçti' : '');
-  if (!empty($x['erteleme'])) $s .= ' · ' . $x['erteleme'] . ' kez ertelendi' . ($x['erteleme'] > OU_ERTELE_UYARI ? ' ⚠️' : '');
+  if (!empty($x['erteleme'])) $s .= ' · ' . $x['erteleme'] . ' kez ertelendi' . ($x['erteleme'] > ou_ertele_uyari() ? ' ⚠️' : '');
   return $s;
 }
 function bl_toplam(array $l): string {
@@ -73,8 +73,21 @@ function bl_ayri_mesajlar(array $k, string $bugun): array {
 /** VPS'e verilen paket (salt okunur). */
 function bl_veri(PDO $pdo, ?string $panel = null): array {
   $bugun = td_bugun(); $k = bl_kalemler($pdo, $bugun);
-  return ['tarih' => $bugun, 'ozet' => ['anahtar' => 'ozet:' . $bugun, 'metin' => bl_ozet_metni($pdo, $bugun, $panel, $k)], 'ayri' => bl_ayri_mesajlar($k, $bugun), 'kalem' => count($k)];
+  return ['saat' => bl_ozet_saat(), 'tarih' => $bugun, 'ozet' => ['anahtar' => 'ozet:' . $bugun, 'metin' => bl_ozet_metni($pdo, $bugun, $panel, $k)], 'ayri' => bl_ayri_mesajlar($k, $bugun), 'kalem' => count($k)];
 }
+
+/** Gunluk ozetin gonderilecegi saat (Istanbul). Ayarlar > Bildirimler'den; VPS gorevi bu ucun yanitindan okur. */
+function bl_ozet_saat(): string {
+  $s = function_exists('ikas_ayar') ? (string)ikas_ayar('bl_ozet_saat', '') : '';
+  return preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $s) ? $s : '09:00';
+}
+/** VPS'in son veri cekimi (yalniz zaman; storage/bildirim/son-cekim.txt). */
+function bl_son_cekim(?string $yaz = null): ?string {
+  $f = dirname(__DIR__) . '/storage/bildirim/son-cekim.txt';
+  if ($yaz !== null) { @file_put_contents($f, $yaz, LOCK_EX); return $yaz; }
+  return is_file($f) ? trim((string)file_get_contents($f)) : null;
+}
+function bl_tetik_kurulu(): bool { return is_file(dirname(__DIR__) . '/storage/bildirim/tetik.sha256'); }
 
 /* ---------------- uc anahtari (VPS) ---------------- */
 /** storage/bildirim/tetik.sha256 icindeki ozetle karsilastirir (anahtarin kendisi sunucuda tutulmaz). */

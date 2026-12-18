@@ -232,7 +232,7 @@
         <p class="ue-ipucu">Yapay zekâ her metinde bu kurallara uyar. Ayrıca sistem her metni kendisi denetler: <b>ürün bilgisinde olmayan renk</b>, <b>ikas'takinden farklı fiyat</b>, aşağıdaki yasak ifadeler ve platform uzunluk sınırları. Hatalı gönderi otomatik paylaşılmaz.</p>
         <label>Kurallar (her satıra bir kural)<textarea data-a="kurallar" rows="8">${e(A.kurallar)}</textarea></label>
         <label>Yasak ifadeler (her satıra bir tane)<textarea data-a="yasak" rows="4">${e(A.yasak)}</textarea></label>
-        <div class="ue-sira"><label>Site adresi<input data-a="site" value="${e(A.site)}"></label><label>Yapay zekâ modeli<input data-a="model" value="${e(A.model)}"></label></div>
+        <div class="ue-sira"><label>Site adresi<input data-a="site" value="${e(A.site)}"></label><p class="ue-ipucu">Yapay zekâ modeli (<b>${e(A.model)}</b>) <a href="ayarlar.php#urun-icerik/ai-model" target="_top">Ayarlar › Ürün & İçerik</a>'e taşındı.</p></div>
       </section>
       <section class="ue-panel"><h2>Tasarım</h2>
         <p class="ue-ipucu">Görsellerin vurgu renkleri ve üstte yazan kullanım satırı. Değiştirince yeni paketlerde geçerli olur; mevcut bir paket için pakette “Kaydet ve tasarımları yenile”.</p>

@@ -97,7 +97,7 @@ ky_ui_baslat('Yeni ürün', 'urun', ['alt_aktif' => 'urun-ekle']);
     <header class="ust">
       <div><h1>Yeni ürün</h1><p>Resimleri ekle, ürünü kendi cümlelerinle anlat, fiyatı gir — ürün adını ve açıklamayı sistem yazar.</p></div>
       <span class="bosluk"></span>
-      <button class="dg" type="button" data-git="ayar">Ayarlar</button>
+      <?php if (ky_ui_gomulu()): ?><button class="dg" type="button" data-git="ayar">Ayarlar</button><?php else: ?><a class="dg" href="<?= ky_e(ky_app_url('ayarlar.php#urun-icerik/urun-ekle')) ?>" title="Ayarlar sayfasında açılır">⚙️ Ayarlar</a><?php endif; ?>
       <button class="dg dg--ana" type="button" data-git="yeni">+ Yeni ürün</button>
     </header>
     <div class="ue-msj" role="status" aria-live="polite" hidden></div>

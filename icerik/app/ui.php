@@ -90,9 +90,12 @@ function ky_ui_menu(): array {
       ['k' => 'monitor', 'ad' => 'Atölye ekranı', 'href' => ky_app_url('monitor_ayar.php')],
       ['k' => 'ses', 'ad' => 'Ses & motivasyon'],
     ]],
-    ['id' => 'ayar', 'ad' => 'Ayarlar', 'ikon' => 'ayar', 'href' => ky_app_url('moduller.php')],
+    ['id' => 'ayar', 'ad' => 'Ayarlar', 'ikon' => 'ayar', 'href' => ky_app_url('ayarlar.php')],
   ];
 }
+
+/** Ayarlar sayfasinin icinde (iframe) acilan sayfa: ?gomulu=1 -> menu/alt cubuk gizli, odeme bari yok. */
+function ky_ui_gomulu(): bool { return ($_GET['gomulu'] ?? '') === '1'; }
 
 function ky_ui_ikon(string $ad, string $sinif = ''): string {
   return '<svg class="i' . ($sinif !== '' ? ' ' . ky_e($sinif) : '') . '" aria-hidden="true"><use href="#i-' . ky_e($ad) . '"/></svg>';
@@ -108,6 +111,7 @@ function ky_ui_baslat(string $baslik, string $aktif, array $opt = []): void {
   $oturum = (string)($_SESSION['ad'] ?? $_SESSION['kadi'] ?? 'Yönetici');
   $say = ky_ui_sayaclar();
   $cerceve = !empty($opt['cerceve']);
+  $gomulu = ky_ui_gomulu();
   $altAktif = (string)($opt['alt_aktif'] ?? '');
   $v = '?v=' . (int)@filemtime(__DIR__ . '/../assets/ui/kabuk.css');
   header('Content-Type: text/html; charset=utf-8');
@@ -125,9 +129,9 @@ function ky_ui_baslat(string $baslik, string $aktif, array $opt = []): void {
 <link rel="stylesheet" href="<?= ky_e(ky_app_url('assets/ui/ortak.css')) . '?v=' . (int)@filemtime(__DIR__ . '/../assets/ui/ortak.css') ?>">
 <link rel="stylesheet" href="<?= ky_e(ky_app_url('assets/ui/kabuk.css')) . $v ?>">
 </head>
-<body class="<?= $cerceve ? 'kb-cerceve' : '' ?>">
-<?php // Odeme uyarisi (yalniz yonetici): ust bar + zorunlu islem penceresi. Hata sayfayi bozmaz.
-  if (ky_is_admin()) { try { require_once __DIR__ . '/odeme_uyari.php'; echo ou_kabuk_html(); } catch (Throwable $e) { error_log('odeme uyari: ' . $e->getMessage()); } } ?>
+<body class="<?= trim(($cerceve ? 'kb-cerceve' : '') . ($gomulu ? ' kb-gomulu' : '')) ?>">
+<?php // Odeme uyarisi (yalniz yonetici): ust bar + zorunlu islem penceresi. Hata sayfayi bozmaz. Gomulu (Ayarlar icindeki cerceve) sayfada tekrar gosterilmez.
+  if (ky_is_admin() && !$gomulu) { try { require_once __DIR__ . '/odeme_uyari.php'; echo ou_kabuk_html(); } catch (Throwable $e) { error_log('odeme uyari: ' . $e->getMessage()); } } ?>
 <script src="<?= ky_e(ky_app_url('assets/ui/ikonlar.js')) ?>"></script>
 <div class="kabuk">
 

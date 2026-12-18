@@ -43,7 +43,7 @@ function td_ondalik($v, string $alan, float $min, float $max, int $hane = 3): fl
   $s = is_string($v) ? str_replace(',', '.', trim($v)) : $v;
   if (!is_numeric($s)) throw new RuntimeException("$alan geçersiz.");
   $f = round((float)$s, $hane);
-  if ($f < $min || $f > $max) throw new RuntimeException("$alan $min–$max arasında olmalı.");
+  if ($f < $min || $f > $max) throw new RuntimeException("{$alan} {$min}–{$max} arasında olmalı.");
   return $f;
 }
 function td_iban(string $v): string {

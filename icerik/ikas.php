@@ -99,7 +99,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     }
   } catch (Throwable $x) { $m = 'Hata: ' . $x->getMessage(); }
   $_SESSION['ikas_mesaj'] = $m;
-  header('Location: ' . ky_app_url('ikas.php')); exit;
+  header('Location: ' . ky_app_url('ikas.php' . (($_GET['gomulu'] ?? '') === '1' ? '?gomulu=1' : ''))); exit;
 }
 
 $son = json_decode((string)ikas_ayar('son_sonuc', ''), true);
@@ -174,12 +174,7 @@ ky_ui_baslat('ikas siparişleri', 'urun', ['alt_aktif' => 'ikas-siparis']);
       </div>
     </form>
     <p class="ik-not" style="margin-top:var(--b3)">Yalnız ikas'ta "gönderilmemiş" (UNFULFILLED) satırlar sipariş olur; gönderilmiş, iptal/iade edilmiş ve başlangıç tarihinden eski satırlar atlanır. "Önizle" ikas'tan okur ama hiçbir şey kaydetmez; kaç satırın açılacağını/atlanacağını gösterir.</p>
-    <form method="post" class="ik-izgara" style="align-items:end">
-      <?= csrf_field() ?><input type="hidden" name="eylem" value="baslangic">
-      <div><label for="bt">Başlangıç tarihi (boş = sınır yok)</label><input id="bt" type="date" name="baslangic_tarihi" value="<?= ky_e($baslangic) ?>" style="width:100%;min-height:44px;border:1px solid var(--cizgi-2);border-radius:var(--k-sm);padding:0 12px;font:inherit"></div>
-      <div><button class="dg dg--yumusak" type="submit">Kaydet</button></div>
-    </form>
-    <p class="ik-not">Bu tarihten önceki ikas siparişleri sisteme alınmaz. İlk çekimden önce ayarlayın.</p>
+    <p class="ik-not">Başlangıç tarihi<?= $baslangic !== '' ? ': <b>' . ky_e($baslangic) . '</b>' : ' yok (sınır yok)' ?> — bu ayar <a href="<?= ky_e(ky_app_url('ayarlar.php#siparis-ikas/ikas-baglanti')) ?>" target="_top">Ayarlar › Siparişler &amp; ikas</a>'a taşındı.</p>
     <p class="ik-not" style="margin-top:var(--b3)">Otomatik: sunucuda 5 dakikada bir <code>php bin/ikas-cek.php</code> (cron). Ham ikas verisi 180 gün sonra silinir.</p>
   </section>
 

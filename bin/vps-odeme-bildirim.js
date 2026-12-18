@@ -6,7 +6,7 @@
  *  2) Masaustu panelin MEVCUT Telegram botuyla gonderir: token + chatId masaustu panel kasasindan (lib/kasa.js) YALNIZ OKUNUR,
  *     hicbir yere yazilmaz/loglanmaz. Bot token'i canli hostinge hic gitmez.
  *  3) Tekrar gondermez: gonderilen anahtarlar ~/.local/state/birlesik-dev/odeme-bildirim.json'da (120 gun).
- *  Ozet: Istanbul saatiyle SAAT (09:00) sonrasi, gunde bir. Masaustu panelde "odeme" bildirim turu kapaliysa hic gondermez.
+ *  Ozet: Istanbul saatiyle kypanel Ayarlar > Bildirimler'deki saat (varsayilan 09:00; ODEME_BILDIRIM_SAAT ortam degiskeni onceliklidir) sonrasi, gunde bir. Masaustu panelde "odeme" bildirim turu kapaliysa hic gondermez.
  *  Cikti yalniz sayilar (log'a tedarikci/odeme bilgisi yazilmaz). Secenekler: --kuru (gondermeden metinleri ekrana bas), --saatsiz (saat beklemez).
  */
 const fs = require('fs');
@@ -20,7 +20,7 @@ const A = {
   kasa: process.env.PANEL_KASA_DOSYASI || path.join(EV, '.config/masaustu-panel/kasa.json'),
   kasaAnahtar: process.env.PANEL_KASA_ANAHTARI || path.join(EV, '.config/masaustu-panel/kasa.anahtar'),
   tg: process.env.PANEL_TELEGRAM_API || 'https://api.telegram.org',
-  saat: process.env.ODEME_BILDIRIM_SAAT || '09:00',
+  saat: process.env.ODEME_BILDIRIM_SAAT || '', // bos: kypanel Ayarlar > Bildirimler'deki saat (uc yanitinda 'saat'), o da yoksa 09:00
   enCok: 15,
 };
 const kuru = process.argv.includes('--kuru');
@@ -59,7 +59,7 @@ async function gonder(b, metin) {
 }
 
 (async () => {
-  if (!saatsiz && istanbulSaat() < A.saat) cik({ durum: 'saat_gelmedi' });
+  if (!saatsiz && A.saat && istanbulSaat() < A.saat) cik({ durum: 'saat_gelmedi' });
   let anahtar;
   try { anahtar = fs.readFileSync(A.anahtar, 'utf8').trim(); } catch { cik({ durum: 'anahtar_yok' }, 1); }
   let v;
@@ -69,6 +69,8 @@ async function gonder(b, metin) {
     v = await r.json();
   } catch { cik({ durum: 'uc_erisilemedi' }, 1); }
   if (!v || !v.ok || !v.ozet) cik({ durum: 'uc_gecersiz' }, 1);
+  const saat = A.saat || (/^\d\d:\d\d$/.test(v.saat || '') ? v.saat : '09:00');
+  if (!saatsiz && istanbulSaat() < saat) cik({ durum: 'saat_gelmedi', saat });
   const liste = [v.ozet, ...(v.ayri || [])];
   const d = durumOku();
   const bekleyen = liste.filter((m) => m && m.anahtar && !d.gonderilen[m.anahtar]).slice(0, A.enCok);

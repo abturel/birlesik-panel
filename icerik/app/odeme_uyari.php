@@ -7,10 +7,20 @@
  *  Ertele: gercek vade degisir (en cok OU_ERTELE_GUN ileri, sebep zorunlu); gecmis odeme_islemleri'nde (migration 021).
  */
 require_once __DIR__ . '/tedarikci.php';
+require_once __DIR__ . '/ikas.php'; // ikas_ayar (kurallar)
 
+// Kurallar Ayarlar > Odemeler & Tedarikciler'den degisir (ikas_ayar ou_*); sabitler varsayilandir.
 const OU_ERTELE_GUN = 7;          // ertelemede en cok kac gun ileri
 const OU_TEKRAR_SAAT = 3;         // zorunlu pencere en gec kac saatte bir yeniden
 const OU_ERTELE_UYARI = 2;        // bundan fazla ertelenen odemede uyari
+const OU_AYAR_SINIR = ['ertele_gun' => [1, 30, OU_ERTELE_GUN], 'tekrar_saat' => [1, 24, OU_TEKRAR_SAAT], 'ertele_uyari' => [1, 10, OU_ERTELE_UYARI]];
+function ou_ayar(string $k): int {
+  [$en, $ek, $v] = OU_AYAR_SINIR[$k]; $x = ikas_ayar('ou_' . $k);
+  return $x === null || $x === '' ? $v : max($en, min($ek, (int)$x));
+}
+function ou_ertele_gun(): int { return ou_ayar('ertele_gun'); }
+function ou_tekrar_saat(): int { return ou_ayar('tekrar_saat'); }
+function ou_ertele_uyari(): int { return ou_ayar('ertele_uyari'); }
 const OU_TUR = ['tv' => 'Tedarikçi', 'tc' => 'Çek', 'kp' => 'Ödeme planı', 'ta' => 'Atölye taksiti'];
 const OU_PLAN_TUR = ['card' => 'Kart', 'loan' => 'Kredi', 'supplier' => 'Firma', 'other' => 'Ödeme'];
 
@@ -92,14 +102,14 @@ function ou_tur_kalemleri(array $k): array {
   $isl = $_SESSION['ou']['islenen'] ?? [];
   return array_values(array_filter($k, static fn($x) => $x['gun'] <= 0 && !in_array($x['anahtar'], $isl, true)));
 }
-/** Zorunlu pencere simdi acilmali mi: giriste (son yok), gunun ilk acilisi, OU_TEKRAR_SAAT gectiyse — ya da yarim kalan tur. */
+/** Zorunlu pencere simdi acilmali mi: giriste (son yok), gunun ilk acilisi, ou_tekrar_saat() gectiyse — ya da yarim kalan tur. */
 function ou_zorunlu_mu(array $k): bool {
   if (!ky_is_admin() || !ou_tur_kalemleri($k)) return false;
   $s = $_SESSION['ou'] ?? [];
   if (!empty($s['islenen'])) return true; // yarim kalan tur
   $son = (int)($s['son'] ?? 0); if (!$son) return true;
   $tz = new DateTimeZone('Europe/Istanbul');
-  return (new DateTimeImmutable('@' . $son))->setTimezone($tz)->format('Y-m-d') !== td_bugun() || time() - $son >= OU_TEKRAR_SAAT * 3600;
+  return (new DateTimeImmutable('@' . $son))->setTimezone($tz)->format('Y-m-d') !== td_bugun() || time() - $son >= ou_tekrar_saat() * 3600;
 }
 function ou_tur_isle(string $anahtar, array $k): void {
   $_SESSION['ou']['islenen'] = array_values(array_unique(array_merge($_SESSION['ou']['islenen'] ?? [], [$anahtar])));
@@ -178,13 +188,13 @@ function ou_odendi(PDO $pdo, array $b, ?array $dosya, string $kim, bool $kismi):
   }
   return ou_kayit($pdo, $x, $kismi ? 'kismi' : 'odendi', ['tutar' => $tutar, 'sebep' => $ac, 'odeme_id' => $odemeId, 'ek_id' => $ekId, 'eski' => $x['vade']], $kim);
 }
-/** Ertele: yeni tarih (yarin .. bugun+OU_ERTELE_GUN), sebep zorunlu. Gercek vade degisir. */
+/** Ertele: yeni tarih (yarin .. bugun+ou_ertele_gun()), sebep zorunlu. Gercek vade degisir. */
 function ou_ertele(PDO $pdo, array $b, string $kim): array {
   $x = ou_bul($pdo, (string)($b['anahtar'] ?? ''));
   $yeni = td_tarih($b['yeni_tarih'] ?? '', 'Yeni tarih'); $bugun = td_bugun();
-  $en = (new DateTimeImmutable($bugun))->modify('+' . OU_ERTELE_GUN . ' days')->format('Y-m-d');
+  $en = (new DateTimeImmutable($bugun))->modify('+' . ou_ertele_gun() . ' days')->format('Y-m-d');
   if ($yeni <= $bugun) throw new RuntimeException('Yeni tarih yarın ya da sonrası olmalı.');
-  if ($yeni > $en) throw new RuntimeException('En çok ' . OU_ERTELE_GUN . ' gün ileri ertelenebilir (' . date('d.m.Y', strtotime($en)) . ').');
+  if ($yeni > $en) throw new RuntimeException('En çok ' . ou_ertele_gun() . ' gün ileri ertelenebilir (' . date('d.m.Y', strtotime($en)) . ').');
   $sebep = trim((string)($b['sebep'] ?? ''));
   if (mb_strlen($sebep) < 5) throw new RuntimeException('Erteleme sebebini yazın (en az 5 harf).');
   $sebep = td_metin($sebep, 500, 'Sebep');
@@ -230,7 +240,7 @@ function ou_kabuk_html(): string {
     $v = static fn(string $f): string => ky_e(ky_app_url('assets/ui/' . $f)) . '?v=' . (int)@filemtime(__DIR__ . '/../assets/ui/' . $f);
     return '<link rel="stylesheet" href="' . $v('odeme-uyari.css') . '">'
       . '<button type="button" class="ou-bar ' . $sinif . '" id="ou-bar" data-api="' . ky_e(ky_app_url('odeme-uyari.php')) . '" data-ek="' . ky_e(ky_app_url('tedarikciler.php?api=ek&id=')) . '" data-csrf="' . ky_e(csrf_token()) . '"'
-      . ' data-zorunlu="' . ($zor ? '1' : '0') . '" data-ertele-gun="' . OU_ERTELE_GUN . '" data-ertele-uyari="' . OU_ERTELE_UYARI . '" data-bugun="' . ky_e(td_bugun()) . '">'
+      . ' data-zorunlu="' . ($zor ? '1' : '0') . '" data-ertele-gun="' . ou_ertele_gun() . '" data-ertele-uyari="' . ou_ertele_uyari() . '" data-bugun="' . ky_e(td_bugun()) . '">'
       . '<span class="ou-bar-i" aria-hidden="true">!</span><span class="ou-bar-m">' . ky_e(ou_bar_metni($o)) . '</span><span class="ou-bar-a">İşlem yap ›</span></button>'
       . '<script src="' . $v('odeme-uyari.js') . '" defer></script>';
   } catch (Throwable $e) { error_log('odeme uyari bar: ' . $e->getMessage()); return ''; }

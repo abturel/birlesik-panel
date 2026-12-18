@@ -1,0 +1,76 @@
+/* Ayarlar sayfasi (ayarlar.php). Tek vurgu lacivert; kirmizi yalniz hata metni. */
+.ay-ara { position: relative; max-width: 560px; margin: 0 0 18px; }
+.ay-ara .i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--soluk); }
+.ay-ara input { width: 100%; font: 15px var(--font); padding: 11px 12px 11px 38px; border: 1px solid var(--cizgi-2); border-radius: 999px; background: var(--yuzey); }
+.ay { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 22px; align-items: start; }
+.ay-gruplar { position: sticky; top: 14px; display: flex; flex-direction: column; gap: 4px; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 16px; padding: 8px; }
+.ay-gruplar button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font: 600 14px var(--font); color: var(--yazi-2); background: none; border: 0; border-radius: 10px; padding: 10px 12px; cursor: pointer; min-height: 42px; }
+.ay-gruplar button .i { width: 18px; height: 18px; flex: none; }
+.ay-gruplar button span { flex: 1; }
+.ay-gruplar button small { font-size: 12px; color: var(--soluk); font-weight: 600; }
+.ay-gruplar button:hover { background: var(--zemin, #f3f4f6); }
+.ay-gruplar button.on { background: #e0e7ff; color: #1e3a8a; }
+.ay-icerik { min-width: 0; }
+.ay-sonuc { margin: 0 0 12px; font-size: 13.5px; color: var(--soluk); font-weight: 600; }
+.ay-grup + .ay-grup { margin-top: 26px; }
+.ay-grup-bas h2 { margin: 0; font-size: 20px; }
+.ay-grup-bas p { margin: 2px 0 14px; color: var(--soluk); font-size: 13.5px; }
+.ay-oge { background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 16px; padding: 14px 18px; margin: 0 0 12px; box-shadow: var(--golge); scroll-margin-top: 12px; }
+.ay-oge[hidden], .ay-grup[hidden] { display: none; }
+.ay-oge-bas { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.ay-oge-bas h3 { margin: 0; font-size: 15.5px; }
+.ay-oge-bas p { margin: 2px 0 0; color: var(--soluk); font-size: 13px; }
+.ay-oge-dg { display: flex; gap: 6px; flex: none; }
+.ay-cerceve { margin-top: 12px; }
+.ay-cerceve iframe { width: 100%; height: 78vh; min-height: 460px; border: 1px solid var(--cizgi); border-radius: 12px; background: var(--yuzey); display: block; }
+.ay-k { margin-top: 10px; }
+.ay-liste { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.7; }
+.ay-not, .ay-yardim { margin: 8px 0 0; font-size: 12.5px; color: var(--soluk); }
+.ay-not a, .ay-liste a { color: var(--marka); font-weight: 600; }
+.ay-satir { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 12px; }
+.ay-satir label, .ay-tam { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--yazi-2); flex: 0 1 220px; }
+.ay-tam { flex: 1 1 100%; max-width: 520px; margin-top: 10px; }
+.ay-satir input, .ay-tam textarea { font: 14px var(--font); padding: 9px 10px; border: 1px solid var(--cizgi-2); border-radius: var(--k-sm); background: var(--yuzey); }
+.ay-tam textarea { resize: vertical; }
+.ay-msj { margin: 8px 0 0; font-size: 13px; font-weight: 600; min-height: 0; }
+.ay-msj:empty { display: none; }
+.ay-iyi { color: #1e3a8a; } .ay-kotu { color: #b91c1c; }
+@media (max-width: 900px) {
+  .ay { grid-template-columns: 1fr; gap: 14px; }
+  .ay-gruplar { position: static; flex-direction: row; overflow-x: auto; padding: 6px; border-radius: 14px; scrollbar-width: none; }
+  .ay-gruplar button { width: auto; flex: none; white-space: nowrap; padding: 8px 12px; min-height: 40px; }
+  .ay-gruplar button small { display: none; }
+  .ay-oge { padding: 12px 14px; }
+  .ay-oge-bas { flex-direction: column; }
+  .ay-cerceve iframe { height: 72vh; }
+  .ay-satir label { flex: 1 1 100%; }
+}
+/* Tasinan kartlarin (yapay zeka modeli, ikas yazma) mevcut stilleri */
+
+.iy-bant { margin: 12px 0 0; padding: 9px 12px; border-radius: 10px; background: #fff7ed; border: 1px solid var(--bugun-cizgi); color: var(--bugun); font-size: 13px; font-weight: 600; }
+.iy-durum { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.iy-durum small { color: var(--soluk); }
+.iy-acik { background: #e0e7ff; color: #1e3a8a; font-weight: 700; }
+.iy-test { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--cizgi); border-radius: 10px; font-size: 13px; }
+.iy-test ul { margin: 6px 0; padding-left: 18px; } .iy-test p { margin: 4px 0 0; color: var(--soluk); }
+.iy-kotu { color: #b91c1c; }
+.iy-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 14px; }
+.iy-form > b { flex-basis: 100%; font-size: 13.5px; }
+.iy-form label, .iy-stok { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--yazi-2); flex: 1 1 220px; max-width: 340px; }
+.iy-form input, .iy-stok input { font: 14px var(--font); padding: 9px 10px; border: 1px solid var(--cizgi-2); border-radius: var(--k-sm); background: var(--yuzey); }
+.iy-stok { flex: 0 1 150px; }
+.iy-satir { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--cizgi); }
+.iy-anahtar { display: flex; gap: 8px; align-items: center; font-weight: 600; font-size: 14px; padding: 8px 0; }
+.iy-anahtar input { width: 18px; height: 18px; accent-color: #1e3a8a; }
+.iy-msj { margin: 10px 0 0; font-size: 13px; font-weight: 600; }
+.ai-ayar { background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 16px; padding: 16px 18px; margin: 0 0 22px; box-shadow: var(--golge); }
+.ai-ayar-bas { display: flex; gap: 12px; align-items: flex-start; }
+.ai-ayar-bas p { margin: 2px 0 0; color: var(--soluk); font-size: 13px; }
+.ai-satir { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 12px; }
+.ai-satir label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--yazi-2); flex: 1 1 260px; max-width: 420px; }
+.ai-satir select { font: 14px var(--font); padding: 9px 10px; border: 1px solid var(--cizgi-2); border-radius: var(--k-sm); background: var(--yuzey); }
+.ai-not { margin: 8px 0 0; font-size: 12.5px; color: var(--soluk); }
+.ai-uyari { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: #fff7ed; border: 1px solid var(--bugun-cizgi); color: var(--bugun); font-size: 13.5px; font-weight: 600; display: flex; gap: 10px; align-items: center; }
+.ai-uyari[hidden] { display: none; }
+.ai-uyari button { margin-left: auto; }
+

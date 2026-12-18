@@ -21,7 +21,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
   } elseif ($e === 'iptal') {
     $pdo->prepare('UPDATE monitor_anahtarlari SET iptal = 1 WHERE id = ?')->execute([(int)($_POST['id'] ?? 0)]);
   }
-  header('Location: ' . ky_app_url('monitor_ayar.php')); exit;
+  header('Location: ' . ky_app_url('monitor_ayar.php' . (($_GET['gomulu'] ?? '') === '1' ? '?gomulu=1' : ''))); exit;
 }
 
 $yeni = (string)($_SESSION['monitor_yeni'] ?? ''); unset($_SESSION['monitor_yeni']);

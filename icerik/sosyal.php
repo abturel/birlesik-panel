@@ -108,7 +108,7 @@ ky_ui_baslat('Sosyal medya', 'urun', ['alt_aktif' => 'sosyal']);
     <header class="ust">
       <div><h1>Sosyal medya</h1><p>ikas ürünlerinden her platform için metin, görsel ve kısa video — ürün fotoğrafı hiç değiştirilmez.</p></div>
       <span class="bosluk"></span>
-      <button class="dg" type="button" data-git="ayar">Ayarlar</button>
+      <?php if (ky_ui_gomulu()): ?><button class="dg" type="button" data-git="ayar">Ayarlar</button><?php else: ?><a class="dg" href="<?= ky_e(ky_app_url('ayarlar.php#urun-icerik/sosyal')) ?>" title="Ayarlar sayfasında açılır">⚙️ Ayarlar</a><?php endif; ?>
       <button class="dg dg--ana" type="button" data-git="sec">+ Ürün seç</button>
     </header>
     <div class="ue-msj" role="status" aria-live="polite" hidden></div>

@@ -53,7 +53,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     }
   } catch (Throwable $x) { $m = $x instanceof PDOException && str_contains($x->getMessage(), 'Duplicate') ? 'Hata: bu adda bir tür var.' : 'Hata: ' . $x->getMessage(); }
   $_SESSION['ft_mesaj'] = $m;
-  header('Location: ' . ky_app_url('folyo-turler.php')); exit;
+  header('Location: ' . ky_app_url('folyo-turler.php' . (($_GET['gomulu'] ?? '') === '1' ? '?gomulu=1' : ''))); exit;
 }
 
 $turler = folyo_turler($pdo, false);
@@ -136,10 +136,6 @@ ky_ui_baslat('Folyo türleri', 'etiket', ['alt_aktif' => 'folyo-turler']);
 
   <section class="iku-kutu">
     <h2>Etiket sayfası</h2>
-    <form method="post" class="iku-tur">
-      <?= csrf_field() ?><input type="hidden" name="eylem" value="kapasite">
-      <div><label for="kp">Bir etiket sayfasındaki çikolata etiketi sayısı</label><input id="kp" type="number" name="kapasite" min="1" max="500" value="<?= $kap ?>"></div>
-      <div><button class="dg dg--yumusak dg--kucuk" type="submit">Kaydet</button></div>
-    </form>
+    <p>Bir etiket sayfasındaki çikolata etiketi sayısı: <b><?= $kap ?></b>. Bu ayar <a href="<?= ky_e(ky_app_url('ayarlar.php#etiket-folyo/etiket-kapasite')) ?>" target="_top">Ayarlar › Etiket &amp; Folyo</a>'ya taşındı.</p>
   </section>
 <?php ky_ui_bitir('urun'); ?>

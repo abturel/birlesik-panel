@@ -30,9 +30,9 @@ function ky_ai_saglayici(): array {
   $slug = (string)ikas_ayar('ue_ai_saglayici', 'openai');
   $st = db()->prepare('SELECT * FROM ai_providers WHERE slug = ? AND is_active = 1'); $st->execute([$slug]);
   $p = $st->fetch(PDO::FETCH_ASSOC);
-  if (!$p || $p['provider_type'] !== 'openai') throw new RuntimeException('AI sağlayıcısı (OpenAI) bulunamadı: Ayarlar → Merkezi AI motoru');
+  if (!$p || $p['provider_type'] !== 'openai') throw new RuntimeException('AI sağlayıcısı (OpenAI) bulunamadı: Ayarlar › Ürün & İçerik › Yapay zekâ anahtarları');
   $key = ai_decrypt($p['api_key_enc'] ?? '');
-  if ($key === '') throw new RuntimeException('OpenAI anahtarı girilmemiş: Ayarlar → Merkezi AI motoru');
+  if ($key === '') throw new RuntimeException('OpenAI anahtarı girilmemiş: Ayarlar › Ürün & İçerik › Yapay zekâ anahtarları');
   return [$p, $key];
 }
 function ky_ai_taban(array $p): string { return rtrim($p['base_url'] ?: 'https://api.openai.com', '/'); }
@@ -62,7 +62,7 @@ function ky_ai_model_hatasi(int $kod, ?array $j): bool {
 function ky_ai_hata_metni(int $kod, ?array $j): string {
   $m = (string)($j['error']['message'] ?? '');
   return match (true) {
-    $kod === 401 => 'OpenAI anahtarı geçersiz ya da iptal edilmiş. Ayarlar → Merkezi AI motoru\'ndan anahtarı yenileyin.',
+    $kod === 401 => 'OpenAI anahtarı geçersiz ya da iptal edilmiş. Ayarlar › Ürün & İçerik › Yapay zekâ anahtarları bölümünden anahtarı yenileyin.',
     $kod === 429 => preg_match('/quota|credit|billing/i', $m . ' ' . (string)($j['error']['code'] ?? '')) ? 'OpenAI hesabında kredi kalmamış. platform.openai.com → Settings → Billing bölümünden bakiye ekleyin; sonra tekrar deneyin.' : 'OpenAI şu an çok yoğun ya da istek sınırı doldu. Bir dakika sonra tekrar deneyin.',
     $kod >= 500 => 'OpenAI şu an yanıt veremiyor (' . $kod . '). Birkaç dakika sonra tekrar deneyin.',
     ky_ai_model_hatasi($kod, $j) => 'Seçili yapay zekâ modeli kullanılamıyor ve yedek modeller de çalışmadı. Ayarlar\'dan başka bir model seçin.',

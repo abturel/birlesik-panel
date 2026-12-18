@@ -226,15 +226,16 @@
       }).catch(function () {});
     }, 180);
   }
-  function kalemSatir(x) {
+  function kalemSatir(x, dahil) {
     x = x || {};
+    var fiyat = dahil && x.fiyat_dahil_kurus != null ? x.fiyat_dahil_kurus : x.birim_fiyat_kurus;
     var oran = x.kdv_orani != null ? +x.kdv_orani : 20;
     var kd = KDVLER.indexOf(oran) < 0 ? KDVLER.concat([oran]) : KDVLER;
     return '<div class="td-kalem">' +
       '<label class="td-k-ad">Ürün / malzeme<input name="k_ad" list="td-malzeme-dl" maxlength="160" value="' + E(x.ad || '') + '" autocomplete="off"></label>' +
       '<label class="td-k-adet">Adet<input name="k_adet" inputmode="decimal" value="' + E(x.adet != null ? String(+x.adet).replace('.', ',') : '1') + '"></label>' +
       '<label class="td-k-birim">Birim<input name="k_birim" maxlength="20" value="' + E(x.birim || 'adet') + '" list="td-birim-dl"></label>' +
-      '<label class="td-k-fiyat">Birim fiyat (KDV hariç)<input name="k_fiyat" inputmode="decimal" value="' + E(x.birim_fiyat_kurus != null ? girdiTl(x.birim_fiyat_kurus) : '') + '"></label>' +
+      '<label class="td-k-fiyat"><span>Birim fiyat (KDV <span class="td-fiyat-tur">' + (dahil ? 'dahil' : 'hariç') + '</span>)</span><input name="k_fiyat" inputmode="decimal" value="' + E(fiyat != null ? girdiTl(fiyat) : '') + '"></label>' +
       '<label class="td-k-kdv">KDV %<select name="k_kdv">' + kd.map(function (o) { return '<option' + (o === oran ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></label>' +
       '<span class="td-k-tutar ls-tutar" aria-live="polite"></span>' +
       '<button type="button" class="dg dg--sade dg--ikon td-k-sil" aria-label="Kalemi sil">×</button>' +
@@ -245,15 +246,16 @@
     var devir = tur === 'devir', duz = !!x.id;
     var ted = +(x.tedarikci_id || ekstreId || (TED[0] && TED[0].id) || 0);
     var vadeler = (x.vadeler || []).map(function (v) { return { vade: v.vade, tutar: v.tutar != null ? v.tutar : v.tutar_kurus }; });
-    var tekVade = vadeler.length <= 1;
+    var tekVade = vadeler.length <= 1, dahil0 = +x.kdv_dahil === 1;
     var k = panelAc(L.panel.ust(duz ? (devir ? 'Devri düzenle' : 'Faturayı düzenle') : (devir ? 'Devir / açılış borcu' : 'Fatura gir'),
-        devir ? 'Bu tedarikçiye bugüne kadarki borcu tek satır olarak girin' : 'Birim fiyatlar KDV hariç; toplam KDV ile hesaplanır') +
+        devir ? 'Bu tedarikçiye bugüne kadarki borcu tek satır olarak girin' : 'Birim fiyatlar KDV hariç girilir; KDV dahil girmek için anahtarı açın') +
       '<form class="lp-form" autocomplete="off">' +
       '<label>Tedarikçi<select name="ted"' + (duz ? ' disabled' : '') + '>' + tedSecenek(ted) + '</select></label>' +
       '<div class="lp-ikili"><label>' + (devir ? 'Tarih' : 'Fatura tarihi') + '<input type="date" name="tarih" required value="' + E(x.tarih || BUGUN) + '"></label>' +
       (devir ? '<label>Tutar (₺)<input name="toplam" inputmode="decimal" required value="' + E(girdiTl(x.toplam_kurus)) + '"></label>' :
         '<label>Fatura no<input name="no" maxlength="60" value="' + E(x.fatura_no || '') + '"></label>') + '</div>' +
-      (devir ? '' : '<div class="lp-b"><h3>Kalemler</h3><div class="td-kalemler">' + ((x.kalemler && x.kalemler.length ? x.kalemler : [{}]).map(kalemSatir).join('')) + '</div>' +
+      (devir ? '' : '<div class="lp-b"><div class="td-kalem-ust"><h3>Kalemler</h3><label class="td-onay td-dahil"><input type="checkbox" name="kdv_dahil"' + (dahil0 ? ' checked' : '') + '> Fiyatlar KDV dahil</label></div>' +
+        '<div class="td-kalemler">' + ((x.kalemler && x.kalemler.length ? x.kalemler : [{}]).map(function (kk) { return kalemSatir(kk, dahil0); }).join('')) + '</div>' +
         '<button type="button" class="dg dg--kucuk" data-i="kalem-ekle">+ Kalem ekle</button>' +
         '<dl class="td-toplam"><dt>Ara toplam</dt><dd data-t="ara">—</dd><dt>KDV</dt><dd data-t="kdv">—</dd><dt>Toplam</dt><dd data-t="top">—</dd></dl></div>') +
       '<div class="lp-b"><h3>Vade</h3>' +
@@ -269,6 +271,13 @@
       '<div class="lp-alt"><button type="submit" class="dg dg--ana">Kaydet</button><button type="button" class="dg" data-lp-kapat>Vazgeç</button></div></form>');
     genis(k, !devir);
     var fm = k.querySelector('form'), toplamK = 0;
+    function dahilMi() { return !!(fm.kdv_dahil && fm.kdv_dahil.checked); }
+    /* satir: {t: KDV haric tutar, kd: KDV, bf: KDV haric birim fiyat} — sunucu (td_fatura_kaydet) ile ayni yuvarlama */
+    function satirHesap(adet, fiyat, o) {
+      if (!(adet > 0) || !(fiyat >= 0)) return { t: 0, kd: 0, bf: NaN, brut: 0 };
+      if (dahilMi()) { var brut = Math.round(adet * fiyat), t = Math.round(brut * 100 / (100 + o)); return { t: t, kd: brut - t, bf: Math.round(fiyat * 100 / (100 + o)), brut: brut }; }
+      var t2 = Math.round(adet * fiyat), kd2 = Math.round(t2 * o / 100); return { t: t2, kd: kd2, bf: fiyat, brut: t2 + kd2 };
+    }
     function vadeSatir(v) {
       return '<div class="td-vade"><input type="date" name="v_tarih" value="' + E(v && v.vade || '') + '" aria-label="Vade tarihi"><input name="v_tutar" inputmode="decimal" placeholder="Tutar" value="' + E(v && v.tutar ? girdiTl(v.tutar) : '') + '" aria-label="Vade tutarı">' +
         '<button type="button" class="dg dg--sade dg--ikon" data-i="vade-sil" aria-label="Vadeyi sil">×</button></div>';
@@ -277,10 +286,10 @@
       if (devir) { toplamK = kurus(fm.toplam.value) || 0; vadeNot(); return; }
       var ara = 0, kdv = 0;
       Array.prototype.forEach.call(k.querySelectorAll('.td-kalem'), function (r) {
-        var adet = sayi(r.querySelector('[name=k_adet]').value), bf = kurus(r.querySelector('[name=k_fiyat]').value), o = +r.querySelector('[name=k_kdv]').value;
-        var t = (adet > 0 && bf >= 0) ? Math.round(adet * bf) : 0, kd = Math.round(t * o / 100);
-        r.querySelector('.td-k-tutar').textContent = t ? tl(t) : '';
-        if (r.querySelector('[name=k_ad]').value.trim()) { ara += t; kdv += kd; }
+        var adet = sayi(r.querySelector('[name=k_adet]').value), o = +r.querySelector('[name=k_kdv]').value;
+        var h = satirHesap(adet, kurus(r.querySelector('[name=k_fiyat]').value), o);
+        r.querySelector('.td-k-tutar').textContent = h.t ? tl(dahilMi() ? h.brut : h.t) : '';
+        if (r.querySelector('[name=k_ad]').value.trim()) { ara += h.t; kdv += h.kd; }
       });
       toplamK = ara + kdv;
       k.querySelector('[data-t=ara]').textContent = tl(ara); k.querySelector('[data-t=kdv]').textContent = tl(kdv); k.querySelector('[data-t=top]').textContent = tl(toplamK);
@@ -296,7 +305,7 @@
       var ad = r.querySelector('[name=k_ad]'), m = MALZ[norm(ad.value.trim())], not = r.querySelector('.td-k-not');
       if (!m) { not.textContent = ''; return; }
       var fi = r.querySelector('[name=k_fiyat]');
-      if (!fi.value && m.son_fiyat_kurus != null) fi.value = girdiTl(m.son_fiyat_kurus);
+      if (!fi.value && m.son_fiyat_kurus != null) fi.value = girdiTl(dahilMi() ? Math.round(m.son_fiyat_kurus * (100 + (+m.kdv_orani || 0)) / 100) : m.son_fiyat_kurus);
       var bi = r.querySelector('[name=k_birim]'); if ((!bi.value || bi.value === 'adet') && m.birim) bi.value = m.birim;
       var kd = r.querySelector('[name=k_kdv]'); if (m.kdv_orani != null && !r.getAttribute('data-kdv-elle')) {
         var o = String(+m.kdv_orani); if (!Array.prototype.some.call(kd.options, function (op) { return op.value === o; })) kd.insertAdjacentHTML('beforeend', '<option>' + o + '</option>'); kd.value = o; }
@@ -304,7 +313,9 @@
     }
     function fiyatNot(r) {
       var m = MALZ[norm(r.querySelector('[name=k_ad]').value.trim())], not = r.querySelector('.td-k-not'); if (!m || m.son_fiyat_kurus == null) { not.textContent = ''; return; }
-      var bf = kurus(r.querySelector('[name=k_fiyat]').value), s = 'Son alış ' + tl(m.son_fiyat_kurus) + ' / ' + m.birim + (m.son_tedarikci ? ' · ' + m.son_tedarikci : '') + (m.son_alis_tarihi ? ' · ' + L.tarih(m.son_alis_tarihi) : '');
+      var bf = kurus(r.querySelector('[name=k_fiyat]').value), o = +r.querySelector('[name=k_kdv]').value;
+      if (dahilMi() && bf > 0) bf = Math.round(bf * 100 / (100 + o));
+      var s = 'Son alış ' + tl(m.son_fiyat_kurus) + ' + KDV / ' + m.birim + (m.son_tedarikci ? ' · ' + m.son_tedarikci : '') + (m.son_alis_tarihi ? ' · ' + L.tarih(m.son_alis_tarihi) : '');
       if (bf > 0 && m.son_fiyat_kurus > 0 && bf !== m.son_fiyat_kurus) { var y = Math.round((bf - m.son_fiyat_kurus) / m.son_fiyat_kurus * 1000) / 10; s += ' · ' + (y > 0 ? '+' : '') + String(y).replace('.', ',') + '%'; }
       not.textContent = s; not.classList.toggle('td-uyari', bf > m.son_fiyat_kurus * 1.1);
     }
@@ -314,14 +325,24 @@
       if (r && e.target.name === 'k_fiyat') fiyatNot(r);
       hesapla();
     });
-    k.addEventListener('change', function (e) { var r = e.target.closest('.td-kalem'); if (r && e.target.name === 'k_kdv') r.setAttribute('data-kdv-elle', '1'); if (r && e.target.name === 'k_ad') malzemeDoldur(r); hesapla(); });
+    k.addEventListener('change', function (e) {
+      if (e.target.name === 'kdv_dahil') { // girilmis fiyatlari yeni ture cevir (toplam degismesin)
+        var d = e.target.checked;
+        Array.prototype.forEach.call(k.querySelectorAll('.td-kalem'), function (r) {
+          var fi = r.querySelector('[name=k_fiyat]'), v = kurus(fi.value), o = +r.querySelector('[name=k_kdv]').value;
+          if (v >= 0) fi.value = girdiTl(d ? Math.round(v * (100 + o) / 100) : Math.round(v * 100 / (100 + o)));
+          r.querySelector('.td-fiyat-tur').textContent = d ? 'dahil' : 'hariç'; fiyatNot(r);
+        });
+        hesapla(); return;
+      }
+      var r = e.target.closest('.td-kalem'); if (r && e.target.name === 'k_kdv') r.setAttribute('data-kdv-elle', '1'); if (r && e.target.name === 'k_ad') malzemeDoldur(r); hesapla(); });
     k.addEventListener('click', function (e) {
       var g = e.target.closest('[data-gun]');
       if (g) { var d = new Date((fm.tarih.value || BUGUN) + 'T12:00:00'); d.setDate(d.getDate() + +g.getAttribute('data-gun')); fm.vade.value = d.toISOString().slice(0, 10); return; }
       var sil = e.target.closest('.td-k-sil');
       if (sil) { if (k.querySelectorAll('.td-kalem').length > 1) sil.closest('.td-kalem').remove(); else sil.closest('.td-kalem').querySelectorAll('input').forEach(function (inp) { inp.value = inp.name === 'k_adet' ? '1' : inp.name === 'k_birim' ? 'adet' : ''; }); hesapla(); return; }
       var b = e.target.closest('[data-i]'); if (!b) return; var i = b.getAttribute('data-i');
-      if (i === 'kalem-ekle') { k.querySelector('.td-kalemler').insertAdjacentHTML('beforeend', kalemSatir({})); var son = k.querySelector('.td-kalem:last-child [name=k_ad]'); son.focus(); }
+      if (i === 'kalem-ekle') { k.querySelector('.td-kalemler').insertAdjacentHTML('beforeend', kalemSatir({}, dahilMi())); var son = k.querySelector('.td-kalem:last-child [name=k_ad]'); son.focus(); }
       else if (i === 'bol') { k.querySelector('.td-vade-tek').hidden = true; k.querySelector('.td-vade-cok').hidden = false; var vl = k.querySelector('.td-vadeler'); if (!vl.children.length) { vl.innerHTML = vadeSatir({ vade: fm.vade.value, tutar: toplamK }); } vadeNot(); }
       else if (i === 'tek') { k.querySelector('.td-vade-tek').hidden = false; k.querySelector('.td-vade-cok').hidden = true; var ilk = k.querySelector('[name=v_tarih]'); if (ilk && ilk.value) fm.vade.value = ilk.value; }
       else if (i === 'vade-ekle') {
@@ -341,7 +362,7 @@
       var veri = { id: x.id || 0, tedarikci_id: +fm.ted.value, tur: tur, tarih: fm.tarih.value, aciklama: fm.aciklama.value };
       if (devir) { if (!(kurus(fm.toplam.value) > 0)) return hata(k, 'Devir tutarını girin.'); veri.toplam = fm.toplam.value; }
       else {
-        veri.fatura_no = fm.no.value; veri.kalemler = [];
+        veri.fatura_no = fm.no.value; veri.kalemler = []; veri.kdv_dahil = dahilMi() ? 1 : 0;
         var bozuk = '';
         Array.prototype.forEach.call(k.querySelectorAll('.td-kalem'), function (r, j) {
           var ad = r.querySelector('[name=k_ad]').value.trim(); if (!ad) return;
@@ -378,7 +399,7 @@
         '<dt>Ödenen</dt><dd>' + E(tl(f.odenen)) + '</dd><dt>Kalan</dt><dd><b class="ls-tutar">' + E(tl(kalan)) + '</b></dd>' +
         (f.aciklama ? '<dt>Açıklama</dt><dd class="lp-metin">' + E(f.aciklama) + '</dd>' : '') + '<dt>Giren</dt><dd>' + E(f.olusturan || '—') + '</dd></dl>' +
         (devir ? '' : '<div class="lp-b"><h3>Kalemler</h3><ul class="lp-liste">' + f.kalemler.map(function (x) {
-          return '<li><span>' + E(x.ad) + '<br><small>' + E(String(+x.adet).replace('.', ',')) + ' ' + E(x.birim) + ' × ' + E(tl(x.birim_fiyat_kurus)) + ' · KDV %' + E(+x.kdv_orani) + '</small></span><span class="ls-tutar">' + E(tl(+x.tutar_kurus + +x.kdv_kurus)) + '</span></li>';
+          return '<li><span>' + E(x.ad) + '<br><small>' + E(String(+x.adet).replace('.', ',')) + ' ' + E(x.birim) + ' × ' + E(tl(+f.kdv_dahil && x.fiyat_dahil_kurus != null ? x.fiyat_dahil_kurus : x.birim_fiyat_kurus)) + (+f.kdv_dahil ? ' (KDV dahil)' : '') + ' · KDV %' + E(+x.kdv_orani) + '</small></span><span class="ls-tutar">' + E(tl(+x.tutar_kurus + +x.kdv_kurus)) + '</span></li>';
         }).join('') + '</ul></div>') +
         '<div class="lp-b"><h3>Vade' + (f.vadeler.length > 1 ? 'ler' : '') + '</h3><ul class="lp-liste">' + f.vadeler.map(function (v) {
           var kal = v.kalan != null ? v.kalan : v.tutar;

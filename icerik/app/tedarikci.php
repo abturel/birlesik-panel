@@ -195,17 +195,20 @@ function td_fatura_kaydet(PDO $pdo, array $b, string $kim): int {
   $tur = ($b['tur'] ?? 'fatura') === 'devir' ? 'devir' : 'fatura';
   $tarih = td_tarih($b['tarih'] ?? '', 'Fatura tarihi');
   $no = td_metin($b['fatura_no'] ?? '', 60, 'Fatura no'); $ac = td_metin($b['aciklama'] ?? '', 2000, 'Açıklama');
-  $kalemler = []; $ara = 0; $kdv = 0;
+  $kalemler = []; $ara = 0; $kdv = 0; $dahil = $tur === 'fatura' && !empty($b['kdv_dahil']);
   if ($tur === 'fatura') {
     foreach (array_values((array)($b['kalemler'] ?? [])) as $i => $k) {
       if (!is_array($k)) continue;
       $ad = td_metin($k['ad'] ?? '', 160, 'Kalem adı'); if ($ad === '') continue;
       $sat = ($i + 1) . '. kalem';
       $adet = td_ondalik($k['adet'] ?? 1, "$sat adet", 0.001, 999999);
-      $bf = td_kurus($k['birim_fiyat'] ?? '', "$sat birim fiyat", true);
+      $fiyat = td_kurus($k['birim_fiyat'] ?? '', "$sat birim fiyat", true);
       $oran = td_ondalik($k['kdv'] ?? 20, "$sat KDV %", 0, 100, 2);
-      $tutar = (int)round($adet * $bf); $kd = (int)round($tutar * $oran / 100);
-      $kalemler[] = ['ad' => $ad, 'adet' => $adet, 'birim' => td_metin($k['birim'] ?? 'adet', 20, "$sat birim") ?: 'adet', 'bf' => $bf, 'oran' => $oran, 'tutar' => $tutar, 'kdv' => $kd];
+      if ($dahil) { // girilen fiyat KDV dahil: satir brutu korunur, KDV icinden ayrilir
+        $brut = (int)round($adet * $fiyat); $tutar = (int)round($brut * 100 / (100 + $oran)); $kd = $brut - $tutar;
+        $bf = (int)round($fiyat * 100 / (100 + $oran));
+      } else { $bf = $fiyat; $tutar = (int)round($adet * $bf); $kd = (int)round($tutar * $oran / 100); }
+      $kalemler[] = ['ad' => $ad, 'adet' => $adet, 'birim' => td_metin($k['birim'] ?? 'adet', 20, "$sat birim") ?: 'adet', 'bf' => $bf, 'fd' => $dahil ? $fiyat : null, 'oran' => $oran, 'tutar' => $tutar, 'kdv' => $kd];
       $ara += $tutar; $kdv += $kd;
     }
     if (!$kalemler) throw new RuntimeException('En az bir kalem girin.');
@@ -238,8 +241,8 @@ function td_fatura_kaydet(PDO $pdo, array $b, string $kim): int {
       if ((int)$eski['tedarikci_id'] !== $tedId) throw new RuntimeException('Faturanın tedarikçisi değiştirilemez.');
       $od = td_fatura_odenen($pdo, $id);
       if ($od > $toplam) throw new RuntimeException('Bu faturaya ' . number_format($od / 100, 2, ',', '.') . ' TL ödeme sayılmış; toplam bunun altına inemez.');
-      $pdo->prepare('UPDATE tedarikci_faturalar SET tur=?, tarih=?, fatura_no=?, ara_toplam_kurus=?, kdv_kurus=?, toplam_kurus=?, aciklama=? WHERE id=?')
-          ->execute([$tur, $tarih, $no, $ara, $kdv, $toplam, $ac, $id]);
+      $pdo->prepare('UPDATE tedarikci_faturalar SET tur=?, tarih=?, fatura_no=?, ara_toplam_kurus=?, kdv_kurus=?, toplam_kurus=?, kdv_dahil=?, aciklama=? WHERE id=?')
+          ->execute([$tur, $tarih, $no, $ara, $kdv, $toplam, $dahil ? 1 : 0, $ac, $id]);
       $pdo->prepare('DELETE FROM tedarikci_fatura_kalemleri WHERE fatura_id = ?')->execute([$id]);
       $pdo->prepare('DELETE FROM tedarikci_fatura_vadeleri WHERE fatura_id = ?')->execute([$id]);
     } else {
@@ -247,16 +250,16 @@ function td_fatura_kaydet(PDO $pdo, array $b, string $kim): int {
         $st = $pdo->prepare("SELECT id FROM tedarikci_faturalar WHERE tedarikci_id = ? AND fatura_no = ? AND iptal = 0 AND tur = 'fatura'"); $st->execute([$tedId, $no]);
         if ($st->fetchColumn() && empty($b['ayni_no_tamam'])) throw new RuntimeException('Bu tedarikçide aynı numaralı bir fatura zaten var.');
       }
-      $pdo->prepare('INSERT INTO tedarikci_faturalar (tedarikci_id, tur, tarih, fatura_no, ara_toplam_kurus, kdv_kurus, toplam_kurus, aciklama, olusturan) VALUES (?,?,?,?,?,?,?,?,?)')
-          ->execute([$tedId, $tur, $tarih, $no, $ara, $kdv, $toplam, $ac, mb_substr($kim, 0, 50)]);
+      $pdo->prepare('INSERT INTO tedarikci_faturalar (tedarikci_id, tur, tarih, fatura_no, ara_toplam_kurus, kdv_kurus, toplam_kurus, kdv_dahil, aciklama, olusturan) VALUES (?,?,?,?,?,?,?,?,?,?)')
+          ->execute([$tedId, $tur, $tarih, $no, $ara, $kdv, $toplam, $dahil ? 1 : 0, $ac, mb_substr($kim, 0, 50)]);
       $id = (int)$pdo->lastInsertId();
     }
     $iv = $pdo->prepare('INSERT INTO tedarikci_fatura_vadeleri (fatura_id, vade, tutar_kurus) VALUES (?,?,?)');
     foreach ($vadeler as $v) $iv->execute([$id, $v['vade'], $v['tutar']]);
-    $ik = $pdo->prepare('INSERT INTO tedarikci_fatura_kalemleri (fatura_id, sira, malzeme_id, ad, adet, birim, birim_fiyat_kurus, kdv_orani, tutar_kurus, kdv_kurus) VALUES (?,?,?,?,?,?,?,?,?,?)');
+    $ik = $pdo->prepare('INSERT INTO tedarikci_fatura_kalemleri (fatura_id, sira, malzeme_id, ad, adet, birim, birim_fiyat_kurus, fiyat_dahil_kurus, kdv_orani, tutar_kurus, kdv_kurus) VALUES (?,?,?,?,?,?,?,?,?,?,?)');
     foreach ($kalemler as $i => $k) {
       $mid = td_malzeme_isle($pdo, $k, $tedId, $tarih);
-      $ik->execute([$id, $i, $mid, $k['ad'], $k['adet'], $k['birim'], $k['bf'], $k['oran'], $k['tutar'], $k['kdv']]);
+      $ik->execute([$id, $i, $mid, $k['ad'], $k['adet'], $k['birim'], $k['bf'], $k['fd'], $k['oran'], $k['tutar'], $k['kdv']]);
     }
     $pdo->commit();
   } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }

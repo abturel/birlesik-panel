@@ -1,7 +1,8 @@
 -- Tedarikci cari hesap (Ahmet, 18.12.2026): dukkanin tedarikcileri, alim faturalari, odemeler, ekstre.
 -- Musteri carisi DEGIL; etiket islerindeki 'Cariler' (etiket_store) ile ilgisi yok. Tutarlar kurus (bigint), Odeme Takvimi gibi.
 --  tur: fatura | devir (acilis bakiyesi; kalemsiz). Silme yok: fatura/odeme 'iptal' ile cikar (ekstrede gorunmez).
---  Kalemlerde birim fiyat KDV HARIC; kdv_kurus satir bazinda yuvarlanir. Vadeler: bir faturanin bir ya da daha cok vadesi.
+--  Kalemlerde birim fiyat KDV HARIC; kdv_kurus satir bazinda yuvarlanir. kdv_dahil=1: fiyat KDV dahil girildi (fiyat_dahil_kurus);
+--  satir brutu = adet x dahil fiyat, haric = brut/(1+oran), KDV = brut - haric (toplam kurusu kurusuna tutar). Vadeler: bir faturanin bir ya da daha cok vadesi.
 --  Odeme dagilimi faturaya; faturanin vadeleri en eskiden doldurulur. Dagitilmayan odeme bakiyeden duser (avans).
 CREATE TABLE IF NOT EXISTS tedarikciler (
   id int NOT NULL AUTO_INCREMENT,
@@ -42,6 +43,7 @@ CREATE TABLE IF NOT EXISTS tedarikci_faturalar (
   ara_toplam_kurus bigint NOT NULL DEFAULT 0,
   kdv_kurus bigint NOT NULL DEFAULT 0,
   toplam_kurus bigint NOT NULL DEFAULT 0,
+  kdv_dahil tinyint NOT NULL DEFAULT 0,
   aciklama text,
   iptal tinyint NOT NULL DEFAULT 0,
   olusturan varchar(50) NOT NULL DEFAULT '',
@@ -72,6 +74,7 @@ CREATE TABLE IF NOT EXISTS tedarikci_fatura_kalemleri (
   adet decimal(12,3) NOT NULL DEFAULT 1.000,
   birim varchar(20) NOT NULL DEFAULT 'adet',
   birim_fiyat_kurus bigint NOT NULL DEFAULT 0,
+  fiyat_dahil_kurus bigint DEFAULT NULL,
   kdv_orani decimal(5,2) NOT NULL DEFAULT 20.00,
   tutar_kurus bigint NOT NULL DEFAULT 0,
   kdv_kurus bigint NOT NULL DEFAULT 0,

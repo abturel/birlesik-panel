@@ -19,7 +19,7 @@
 .td-onay input { width: auto; min-height: 0; }
 
 .td-kalemler { display: flex; flex-direction: column; gap: 10px; }
-.td-kalem { display: grid; grid-template-columns: minmax(0, 1fr) 76px 84px 130px 78px 110px 40px; gap: 8px; align-items: end; padding-bottom: 10px; border-bottom: 1px dashed var(--cizgi); }
+.td-kalem { display: grid; grid-template-columns: minmax(0, 1fr) 76px 84px 158px 78px 110px 40px; gap: 8px; align-items: end; padding-bottom: 10px; border-bottom: 1px dashed var(--cizgi); }
 .td-kalem label { min-width: 0; }
 .td-k-tutar { text-align: right; font-size: var(--fs-sm); padding-bottom: 12px; white-space: nowrap; }
 .td-k-sil { width: 40px; min-height: 40px; }
@@ -72,3 +72,5 @@
   a { color: inherit; text-decoration: none; }
 }
 .td-p { display: flex; flex-direction: column; gap: 14px; flex: 1 1 auto; }
+.td-kalem-ust { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.td-dahil { margin: 0; }

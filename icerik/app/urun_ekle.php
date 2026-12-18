@@ -2,7 +2,7 @@
 /**
  * Yeni urun ekleme (ikas): resim + kaba metin + fiyat -> AI icerik (baslik, aciklama, meta, etiket) -> kontrol -> ikas.
  * Tablolar: urun_tipi, urun_taslak (migration 014). Dosyalar: storage/urun-ekle/ (web'e kapali; yazim kilavuzu, resimler, onbellek).
- * ikas'a YAZMA bu asamada yok: ue_ikas_girdi() gonderilecek veriyi hazirlar (onizleme). Okuma: secenek setleri, kategori, marka, kanal.
+ * ikas'a yazma: ue_ikas_gonder() (app/ikas_yaz.php; ayri anahtar, ac/kapa, gelistirmede kapali). ue_ikas_girdi() onizleme. Okuma: secenek setleri, kategori, marka, kanal.
  */
 require_once __DIR__ . '/ikas.php';
 require_once __DIR__ . '/ai_engine.php';
@@ -481,5 +481,57 @@ function ue_ikas_girdi(PDO $pdo, int $id): array {
   return ['girdi' => $girdi, 'sorunlar' => $sorun, 'bilgi' => $bilgi];
 }
 
-/** Bu kopyada ikas'a yazma kapali (AGENTS.md: VPS'te ikas'a asla yazilmaz). Canlida da ayrica acik onay ister (Asama 2). */
-function ue_ikas_yazabilir(): bool { return false; }
+/** ikas'a yazma: app/ikas_yaz.php (ayri anahtar + ac/kapa; gelistirme kopyasinda her zaman kapali). */
+require_once __DIR__ . '/ikas_yaz.php';
+function ue_ikas_yazabilir(): bool { return iy_yazabilir(); }
+
+/**
+ * Taslagi ikas'ta GIZLI urun olarak acar (tum kanallarda PASSIVE): etiketler -> saveProduct -> stok -> gorseller.
+ * Urun bir kez acilir, sonradan guncellenmez. Urun acildiktan sonraki adimlar (stok/gorsel) hata verirse urun kalir, eksik raporlanir.
+ */
+function ue_ikas_gonder(PDO $pdo, int $id, string $kim): array {
+  if (!iy_yazabilir()) throw new RuntimeException(iy_durum()['neden'] ?: 'ikas\'a gönderim kapalı.');
+  if (!(int)$pdo->query("SELECT GET_LOCK('ue_ikas_gonder', 0)")->fetchColumn()) throw new RuntimeException('Başka bir gönderim sürüyor, biraz sonra deneyin.');
+  try {
+    $t = ue_taslak($pdo, $id);
+    if ($t['ikas_urun_id'] || $t['durum'] === 'gonderildi') throw new RuntimeException('Bu taslak zaten ikas\'a gönderildi.');
+    if ($t['durum'] !== 'hazir') throw new RuntimeException('Önce içeriği kontrol edip "Kontrol ettim ✓" ile işaretleyin.');
+    if (trim((string)$t['sku']) === '') throw new RuntimeException('Ürün kodu (SKU) boş.');
+    $g = ue_ikas_girdi($pdo, $id);
+    if ($g['sorunlar']) throw new RuntimeException('Gönderilemez: ' . implode(', ', $g['sorunlar']) . '.');
+    foreach (ue_katalog(true) as $u) if (strcasecmp((string)$u['sku'], (string)$t['sku']) === 0) throw new RuntimeException('ikas\'ta ' . $t['sku'] . ' kodlu ürün zaten var; kodu değiştirin.');
+    set_time_limit(300);
+    $girdi = $g['girdi'];
+    unset($girdi['variants'][0]['images'], $girdi['tagIds']);
+    $girdi['variants'][0]['sellIfOutOfStock'] = false;
+    if ($girdi['variants'][0]['weight'] === null) unset($girdi['variants'][0]['weight']);
+    if (!$girdi['productOptionSetId']) unset($girdi['productOptionSetId']);
+    $ic = $t['icerik'];
+    if (!empty($ic['etiketler'])) $girdi['tagIds'] = iy_etiket_idleri($ic['etiketler']);
+    $r = iy_graphql('mutation($i:ProductInput!){ saveProduct(input:$i) { id variants { id sku } } }', ['i' => $girdi], false)['saveProduct'] ?? null;
+    $urunId = (string)($r['id'] ?? ''); $varId = (string)($r['variants'][0]['id'] ?? '');
+    if ($urunId === '' || $varId === '') throw new RuntimeException('ikas ürün numarası dönmedi; ikas panelinde ' . $t['sku'] . ' kodunu kontrol edin.');
+    $sonuc = ['urun_id' => $urunId, 'zaman' => date('Y-m-d H:i'), 'kim' => $kim, 'gizli' => true, 'eksik' => []];
+    $kaydet = static function () use ($pdo, $id, &$ic, &$sonuc, $urunId): void {
+      $ic['ikas'] = $sonuc;
+      $pdo->prepare("UPDATE urun_taslak SET ikas_urun_id = ?, durum = 'gonderildi', icerik = ?, hata = ? WHERE id = ?")
+          ->execute([$urunId, json_encode($ic, JSON_UNESCAPED_UNICODE), $sonuc['eksik'] ? mb_substr(implode(' · ', $sonuc['eksik']), 0, 1000) : null, $id]);
+    };
+    $kaydet(); // urun acildi: hemen kaydet (tekrar gonderilmesin)
+    try {
+      $lok = iy_stok_lokasyonu();
+      if (!$lok) $sonuc['eksik'][] = 'stok lokasyonu bulunamadı, stok girilmedi';
+      else { iy_graphql('mutation($i:SaveStockLocationsInput!){ saveProductStockLocations(input:$i) }', ['i' => ['productStockLocationInputs' => [['productId' => $urunId, 'variantId' => $varId, 'stockLocationId' => $lok, 'stockCount' => (float)iy_stok()]]]], false); $sonuc['stok'] = iy_stok(); }
+    } catch (Throwable $e) { $sonuc['eksik'][] = 'stok girilemedi (' . $e->getMessage() . ')'; }
+    $yuklenen = 0;
+    foreach (array_values($t['gorseller']) as $i => $gr) {
+      $p = ue_resim_yolu($id, (string)$gr['f']);
+      if ($p && filesize($p) > 5 * 1024 * 1024) $p = ue_kucuk($id, (string)$gr['f'], 1600) ?: $p;
+      try { if (!$p) throw new RuntimeException('dosya yok'); iy_gorsel_yukle($varId, $p, $i + 1, $i === 0); $yuklenen++; }
+      catch (Throwable $e) { $sonuc['eksik'][] = ($i + 1) . '. resim yüklenemedi (' . $e->getMessage() . ')'; }
+    }
+    $sonuc['gorsel'] = $yuklenen . '/' . count($t['gorseller']);
+    $kaydet();
+    return ue_taslak($pdo, $id);
+  } finally { $pdo->query("SELECT RELEASE_LOCK('ue_ikas_gonder')")->fetchColumn(); }
+}

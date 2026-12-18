@@ -153,3 +153,6 @@
   .ue-yeni-sag .ue-katlar--yeni { max-height: 420px; overflow-y: auto; align-content: flex-start; padding-right: 4px; }
   .ue-yeni-sag .ue-adim:first-child, .ue-yeni-sol .ue-adim:first-child { margin-top: 0; }
 }
+
+.ue-ikas-ok { color: var(--yazi); }
+.ue-ikas-eksik { color: #92400e; }

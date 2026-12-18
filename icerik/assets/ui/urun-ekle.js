@@ -256,8 +256,7 @@
         </div>
         <div class="ue-ikas">
           <button type="button" class="dg dg--yumusak" data-onizle>ikas'a gidecek veriyi göster</button>
-          <button type="button" class="dg" disabled title="Aşama 2: Ahmet'in onayıyla açılacak">ikas'a gönder</button>
-          <p class="ue-ipucu">ikas'a gönderim henüz kapalı. Açıldığında ürün önce <b>gizli</b> açılacak; ikas panelinde bakıp sen yayınlayacaksın.</p>
+          ${ikasDurum(T, gon)}
           <pre class="ue-pre" hidden></pre>
         </div>
       </form>
@@ -299,6 +298,14 @@
     };
     const sil = f.querySelector('[data-sil-taslak]');
     if (sil) sil.onclick = async () => { if (!confirm('Bu taslak silinsin mi? (Resimler sunucuda yedekte kalır.)')) return; try { await iste('sil', { govde: { id: T.id } }); await yukle(); git(''); msj('Taslak silindi'); } catch (er) { hata.textContent = er.message; } };
+    const gb = f.querySelector('[data-gonder]');
+    if (gb) gb.onclick = async () => {
+      if (!confirm(`${T.sku} ikas'ta GİZLİ ürün olarak açılsın mı?\n\nSatışa çıkmaz; ikas panelinde kontrol edip sen yayınlarsın. Gönderdikten sonra bu ekrandan değiştirilemez.`)) return;
+      gb.disabled = true; gb.innerHTML = '<span class="ue-don" aria-hidden="true"></span> Gönderiliyor… (resimlerle 1–2 dk)';
+      try { const r = await iste('gonder', { govde: { id: T.id } }); await yukle(); await detayCiz(T.id);
+        const ik = (r.taslak.icerik || {}).ikas || {}; msj(ik.eksik && ik.eksik.length ? 'ikas\'ta gizli açıldı, ama eksik kaldı: ' + ik.eksik.join(' · ') : 'ikas\'ta gizli ürün açıldı. ikas panelinde kontrol edip yayınla.', ik.eksik && ik.eksik.length ? 'hata' : 'tamam'); }
+      catch (er) { hata.textContent = er.message; gb.disabled = false; gb.textContent = 'ikas\'a gönder (gizli)'; }
+    };
     f.querySelector('[data-onizle]').onclick = async () => {
       const pre = f.querySelector('.ue-pre');
       try { const r = await getir('onizle&id=' + T.id); pre.textContent = (r.sorunlar.length ? '⚠ Eksik: ' + r.sorunlar.join(', ') + '\n' : '✓ Gönderime hazır\n') + ((r.bilgi || []).length ? 'ℹ ' + r.bilgi.join(', ') + '\n' : '') + '\n' + JSON.stringify(r.girdi, null, 2); pre.hidden = false; }
@@ -326,6 +333,15 @@
       if (h2.length) msj(h2.join(', '), 'hata'); else msj('Resimler eklendi', 'tamam');
       await yukle(); detayCiz(T.id);
     };
+  }
+
+  function ikasDurum(T, gon) {
+    const ik = (T.icerik || {}).ikas;
+    if (gon || T.ikas_urun_id) return `<p class="ue-ipucu ue-ikas-ok">✓ ikas'ta <b>gizli</b> ürün olarak açıldı${ik ? ` (${e(ik.zaman)}, ${e(ik.kim)}; resim ${e(ik.gorsel || '?')}${ik.stok != null ? ', stok ' + e(ik.stok) : ''})` : ''}. ikas panelinde Ürünler'de <b>${e(T.sku || '')}</b> koduyla bulup kontrol et, sonra yayınla.</p>`
+      + (T.hata ? `<p class="ue-ipucu ue-ikas-eksik">⚠ Eksik kalanlar: ${e(T.hata)} — ikas panelinden tamamla.</p>` : '');
+    if (!V.ikas_yazabilir) return `<button type="button" class="dg" disabled>ikas'a gönder</button><p class="ue-ipucu">${e(V.ikas_neden || 'ikas\'a gönderim kapalı.')} Ayar: <a href="moduller.php#ikas-yaz">Ayarlar › ikas ürün yazma</a>.</p>`;
+    if (T.durum !== 'hazir') return `<button type="button" class="dg" disabled>ikas'a gönder (gizli)</button><p class="ue-ipucu">Göndermek için önce içeriği kontrol edip <b>Kontrol ettim ✓</b> de. Ürün ikas'ta <b>gizli</b> açılır; sen bakıp yayınlarsın.</p>`;
+    return `<button type="button" class="dg dg--ana" data-gonder>ikas'a gönder (gizli)</button><p class="ue-ipucu">Ürün ikas'ta <b>gizli</b> açılır (satışa çıkmaz): resimler, fiyat, stok, kategori ve etiketlerle. ikas panelinde kontrol edip sen yayınlarsın.</p>`;
   }
 
   async function aiCalistir(not = '', btn = null) {

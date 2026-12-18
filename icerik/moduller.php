@@ -36,7 +36,30 @@ ky_ui_baslat('Ayarlar ve tüm modüller', 'ayar');
       <button type="button" class="dg dg--ana" data-ai="kaydet" disabled>Kaydet</button><button type="button" class="dg dg--sade" data-ai="yenile">Listeyi yenile</button></div>
     <p class="ai-not"></p>
   </section>
+  <?php if (ky_is_admin()): ?>
+  <section class="ai-ayar" id="ikas-yaz" data-api="<?= $app('ikas-yaz.php') ?>" data-csrf="<?= ky_e(csrf_token()) ?>">
+    <div class="ai-ayar-bas"><span class="ak-ik"><?= ky_ui_ikon('urun') ?></span><div><b>ikas ürün yazma anahtarı</b><p>Yeni ürün ekranındaki “ikas'a gönder” için. ikas'ta açtığın <b>ayrı özel uygulamanın</b> Client ID ve Client Secret'ı. Şifreli saklanır, kaydettikten sonra gösterilmez. Sipariş okuma anahtarı bundan etkilenmez. Ürünler ikas'ta <b>gizli</b> açılır.</p></div></div>
+    <div class="iy-govde"><p class="ai-not">Yükleniyor…</p></div>
+  </section>
+  <script src="<?= $app('assets/ui/ikas-yaz-ayar.js') ?>" defer></script>
+  <?php endif; ?>
   <style>
+    .iy-bant { margin: 12px 0 0; padding: 9px 12px; border-radius: 10px; background: #fff7ed; border: 1px solid var(--bugun-cizgi); color: var(--bugun); font-size: 13px; font-weight: 600; }
+    .iy-durum { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+    .iy-durum small { color: var(--soluk); }
+    .iy-acik { background: #e0e7ff; color: #1e3a8a; font-weight: 700; }
+    .iy-test { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--cizgi); border-radius: 10px; font-size: 13px; }
+    .iy-test ul { margin: 6px 0; padding-left: 18px; } .iy-test p { margin: 4px 0 0; color: var(--soluk); }
+    .iy-kotu { color: #b91c1c; }
+    .iy-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 14px; }
+    .iy-form > b { flex-basis: 100%; font-size: 13.5px; }
+    .iy-form label, .iy-stok { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--yazi-2); flex: 1 1 220px; max-width: 340px; }
+    .iy-form input, .iy-stok input { font: 14px var(--font); padding: 9px 10px; border: 1px solid var(--cizgi-2); border-radius: var(--k-sm); background: var(--yuzey); }
+    .iy-stok { flex: 0 1 150px; }
+    .iy-satir { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--cizgi); }
+    .iy-anahtar { display: flex; gap: 8px; align-items: center; font-weight: 600; font-size: 14px; padding: 8px 0; }
+    .iy-anahtar input { width: 18px; height: 18px; accent-color: #1e3a8a; }
+    .iy-msj { margin: 10px 0 0; font-size: 13px; font-weight: 600; }
     .ai-ayar { background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 16px; padding: 16px 18px; margin: 0 0 22px; box-shadow: var(--golge); }
     .ai-ayar-bas { display: flex; gap: 12px; align-items: flex-start; }
     .ai-ayar-bas p { margin: 2px 0 0; color: var(--soluk); font-size: 13px; }

@@ -1,9 +1,9 @@
 <?php
 /**
  * Yeni urun (ikas): resim + kaba metin + fiyat -> AI icerik -> kontrol -> (Asama 2) ikas'a gonder.
- * Mantik: app/urun_ekle.php. Bu kopyada ikas'a YAZMA yok; "ikas'a gidecek veri" onizlenir.
+ * Mantik: app/urun_ekle.php. ikas'a yazma: ?api=gonder (yalniz yonetici; app/ikas_yaz.php ac/kapa, gelistirmede kapali).
  *   GET  ?api=liste | taslak&id= | onizle&id= | ayarlar | resim&id=&f=&k=360
- *   POST ?api=taslak_ac (multipart) | resim_ekle (multipart) | resim_sirala | kaydet | ai | sil | kat_kaydet | kat_oner | ayar_kaydet | yenile   (X-CSRF-Token)
+ *   POST ?api=taslak_ac (multipart) | resim_ekle (multipart) | resim_sirala | kaydet | ai | gonder | sil | kat_kaydet | kat_oner | ayar_kaydet | yenile   (X-CSRF-Token)
  */
 require __DIR__ . '/app/auth.php';
 require_login();
@@ -32,7 +32,7 @@ if ($api !== '') {
         try { $setler = ue_setler(); } catch (Throwable $e) { $setHata = ikas_hata_ipucu($e->getMessage()) ?: 'ikas\'a ulaşılamadı'; }
         $out(['ok' => true, 'taslaklar' => ue_taslaklar($pdo), 'seriler' => UE_SERILER, 'setler' => $setler, 'set_hata' => $setHata,
               'kategoriler' => ue_kat_liste($pdo), 'kilavuz_var' => ue_kilavuz() !== '', 'durumlar' => UE_DURUMLAR,
-              'ikas_yazabilir' => ue_ikas_yazabilir()]);
+              'ikas_yazabilir' => ue_ikas_yazabilir(), 'ikas_neden' => iy_durum()['neden'], 'ikas_magaza' => (string)IKAS_STORE]);
       }
       if ($api === 'taslak') { $t = ue_taslak($pdo, (int)($_GET['id'] ?? 0)); unset($t['olusturan']); $out(['ok' => true, 'taslak' => $t]); }
       if ($api === 'onizle') $out(['ok' => true] + ue_ikas_girdi($pdo, (int)($_GET['id'] ?? 0)));
@@ -67,6 +67,9 @@ if ($api !== '') {
         $tt = ue_ai_olustur($pdo, $id, (string)($b['not'] ?? ''));
         $uy = ky_ai_uyari(); // bu istekte otomatik yedek modele gecildiyse kullaniciya soylenir
         $out(['ok' => true, 'taslak' => $tt, 'ai_uyari' => $uy && strtotime($uy['zaman']) >= time() - 600 ? $uy['metin'] : null]);
+      case 'gonder':
+        if (!ky_is_admin()) $out(['ok' => false, 'hata' => 'ikas\'a gönderim yalnız yöneticide.'], 403);
+        $out(['ok' => true, 'taslak' => ue_ikas_gonder($pdo, $id, $kim)]);
       case 'sil': ue_taslak_sil($pdo, $id); $out(['ok' => true]);
       case 'kat_kaydet': ue_kat_kaydet($pdo, (array)($b['kategoriler'] ?? [])); $out(['ok' => true, 'kategoriler' => ue_kat_liste($pdo)]);
       case 'kat_oner': $out(['ok' => true, 'oneri' => ue_kat_oneri($pdo)]);

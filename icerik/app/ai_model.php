@@ -63,7 +63,7 @@ function ky_ai_hata_metni(int $kod, ?array $j): string {
   $m = (string)($j['error']['message'] ?? '');
   return match (true) {
     $kod === 401 => 'OpenAI anahtarı geçersiz ya da iptal edilmiş. Ayarlar → Merkezi AI motoru\'ndan anahtarı yenileyin.',
-    $kod === 429 => str_contains(strtolower($m), 'quota') ? 'OpenAI hesabında kredi/kota bitmiş. OpenAI hesabından bakiye ekleyin.' : 'OpenAI şu an çok yoğun ya da istek sınırı doldu. Bir dakika sonra tekrar deneyin.',
+    $kod === 429 => preg_match('/quota|credit|billing/i', $m . ' ' . (string)($j['error']['code'] ?? '')) ? 'OpenAI hesabında kredi kalmamış. platform.openai.com → Settings → Billing bölümünden bakiye ekleyin; sonra tekrar deneyin.' : 'OpenAI şu an çok yoğun ya da istek sınırı doldu. Bir dakika sonra tekrar deneyin.',
     $kod >= 500 => 'OpenAI şu an yanıt veremiyor (' . $kod . '). Birkaç dakika sonra tekrar deneyin.',
     ky_ai_model_hatasi($kod, $j) => 'Seçili yapay zekâ modeli kullanılamıyor ve yedek modeller de çalışmadı. Ayarlar\'dan başka bir model seçin.',
     $kod === 400 => 'Yapay zekâ isteği reddedildi' . ($m !== '' ? ' (' . mb_substr(preg_replace('/\s+/', ' ', $m), 0, 160) . ')' : '') . '.',

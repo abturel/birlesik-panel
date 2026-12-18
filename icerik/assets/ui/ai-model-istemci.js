@@ -15,7 +15,7 @@
       var m = ''; try { var e = JSON.parse(t); m = (e.error && e.error.message) || ''; } catch (x) {}
       var s = res.status, l = m.toLowerCase();
       if (s === 401) return 'OpenAI anahtarı geçersiz (AI Ayarları).';
-      if (s === 429) return l.indexOf('quota') >= 0 ? 'OpenAI hesabında kredi/kota bitmiş.' : 'OpenAI istek sınırı doldu; biraz sonra tekrar deneyin.';
+      if (s === 429) return /quota|credit|billing/.test(l) ? 'OpenAI hesabında kredi kalmamış. platform.openai.com → Settings → Billing bölümünden bakiye ekleyin.' : 'OpenAI istek sınırı doldu; biraz sonra tekrar deneyin.';
       if (l.indexOf('deprecated') >= 0 || l.indexOf('does not exist') >= 0 || l.indexOf('model_not_found') >= 0 || (s === 404 && l.indexOf('model') >= 0))
         return window.kyAiModel(true).then(function (y) { return 'Seçili yapay zekâ modeli artık kullanılamıyor; yedek modele (' + y + ') geçildi. Tekrar deneyin.'; },
           function () { return 'Seçili yapay zekâ modeli artık kullanılamıyor. Ayarlar → Yapay zekâ modeli bölümünden başka bir model seçin.'; });

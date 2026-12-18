@@ -49,6 +49,10 @@ function ky_panel_veri(array $sip): array {
     return ['gec' => (int)$r['gec'], 'yakin' => (int)$r['yakin'], 'acik' => (int)$r['acik']];
   }, ['gec' => 0, 'yakin' => 0, 'acik' => 0]);
 
+  // Tedarikci borclari (migration 019)
+  $v['tedarikci'] = $guvenli(function () use ($pdo) { require_once __DIR__ . '/tedarikci.php'; return td_panel($pdo); },
+    ['toplam' => 0, 'gecen' => 0, 'hafta' => 0, 'gecen_sayi' => 0, 'tedarikci' => 0, 'gec_adet' => 0, 'yakin_adet' => 0, 'en_yakin' => null]);
+
   // ikas son cekim
   $v['ikas'] = $guvenli(function () use ($pdo) {
     $st = $pdo->query("SELECT anahtar, deger FROM ikas_ayar WHERE anahtar IN ('son_sonuc', 'son_basarili_ms', 'urun_son_cekim')");

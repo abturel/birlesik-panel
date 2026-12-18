@@ -42,7 +42,9 @@ $ozetYazi[] = $oz['geciken'] . ' sipariş gecikmede';
 
 // Ozet kartlari: [baslik, sayi, alt yazi, ikon, adres, vurgu]
 $tk = $pv['taksit'];
-$odemeGec = $odeme['gec'] + $tk['gec']; $odemeYakin = $odeme['yakin'] + $tk['yakin'];
+$td = $pv['tedarikci'];
+$odemeGec = $odeme['gec'] + $tk['gec'] + $td['gec_adet']; $odemeYakin = $odeme['yakin'] + $tk['yakin'] + $td['yakin_adet'];
+$tlKisa = static fn(int $k): string => number_format($k / 100, 0, ',', '.') . ' ₺';
 $odemeAlt = [];
 if ($odemeGec > 0) $odemeAlt[] = $odemeGec . ' gecikmiş';
 if ($odemeYakin > 0) $odemeAlt[] = $odemeYakin . ' bu hafta';
@@ -165,6 +167,12 @@ ky_ui_baslat('Ana sayfa', 'ana');
       <div class="pk-bas"><?= ky_ui_ikon('kutu', 'i-sm') ?><h2>Malzeme eksikleri</h2><span class="say"><?= count($pv['malzeme']) ?></span></div>
 <?php if (!$pv['malzeme']): ?>      <p class="bos-not">Eksik yazılmamış.</p>
 <?php else: ?>      <ul class="pk-liste"><?php foreach (array_slice($pv['malzeme'], 0, 4) as $m): ?><li><?= ky_e(mb_strimwidth((string)$m['not_metni'], 0, 70, '…', 'UTF-8')) ?><small><?= ky_e((string)$m['ekleyen_kullanici']) ?> · <?= ky_e(ky_zaman_kisa((string)$m['olusturma_tarihi'])) ?></small></li><?php endforeach; ?></ul>
+<?php endif; ?>
+    </a>
+    <a class="pk" href="<?= $app('tedarikciler.php') ?>">
+      <div class="pk-bas"><?= ky_ui_ikon('odeme', 'i-sm') ?><h2>Tedarikçi borçları</h2><span class="say">toplam <?= ky_e($tlKisa((int)$td['toplam'])) ?></span></div>
+      <div class="pk-sayi"><div><b<?= $td['gecen'] > 0 ? ' class="pk-gec"' : '' ?>><?= ky_e($tlKisa((int)$td['gecen'])) ?></b><small>vadesi geçen<?= $td['gec_adet'] ? ' (' . (int)$td['gec_adet'] . ')' : '' ?></small></div><div><b><?= ky_e($tlKisa((int)$td['hafta'])) ?></b><small>bu hafta ödenecek</small></div></div>
+<?php if ($td['en_yakin']): ?>      <p class="pk-not">Sıradaki vade <?= ky_e(ky_tarih_kisa($td['en_yakin'])) ?> · <?= (int)$td['tedarikci'] ?> tedarikçiye borç</p>
 <?php endif; ?>
     </a>
     <a class="pk" href="<?= $app('ac.php?m=emanet') ?>">

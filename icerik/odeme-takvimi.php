@@ -48,7 +48,7 @@ ky_ui_baslat('Ödeme takvimi', 'odeme', ['alt_aktif' => 'odeme-takvimi']);
     </div>
     <div class="ls-arac">
       <select class="ls-filtre" id="od-tur" aria-label="Ödeme türü">
-        <option value="">Tüm türler</option><option value="card">Kredi kartı</option><option value="loan">Kredi</option><option value="supplier">Firma</option><option value="other">Diğer</option>
+        <option value="">Tüm türler</option><option value="card">Kredi kartı</option><option value="loan">Kredi</option><option value="supplier">Firma</option><option value="tedarikci">Tedarikçi (fatura/çek)</option><option value="other">Diğer</option>
       </select>
       <label class="ls-ara"><?= ky_ui_ikon('ara') ?><input type="search" id="od-ara" placeholder="Ödeme veya firma ara…" aria-label="Ödemelerde ara"></label>
     </div>
@@ -68,6 +68,6 @@ ky_ui_baslat('Ödeme takvimi', 'odeme', ['alt_aktif' => 'odeme-takvimi']);
   </div>
 
   <script src="<?= $app('assets/ui/liste.js') . $v('liste.js') ?>"></script>
-  <script>window.OD = { api: <?= json_encode(ky_app_url('modules/odeme-takvimi/api.php')) ?>, csrf: <?= json_encode(csrf_token()) ?> };</script>
+  <script>window.OD = { api: <?= json_encode(ky_app_url('modules/odeme-takvimi/api.php')) ?>, csrf: <?= json_encode(csrf_token()) ?>, tedApi: <?= json_encode(ky_app_url('tedarikciler.php?api=takvim')) ?> };</script>
   <script src="<?= $app('assets/ui/odeme-takvimi.js') . $v('odeme-takvimi.js') ?>"></script>
 <?php ky_ui_bitir('odeme');

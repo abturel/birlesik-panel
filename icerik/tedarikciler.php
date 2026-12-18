@@ -2,7 +2,7 @@
 /**
  * Tedarikciler: dukkanin tedarikci cari hesabi (fatura, odeme, ekstre, bakiye). Mantik: app/tedarikci.php, tablolar: migration 019.
  * Musteri carisi DEGIL; etiket 'Cariler' ile ilgisi yok. Yalniz yonetici.
- *   GET  ?api=liste | ekstre&id= | fatura&id= | odeme&id= | malzeme&q= | acik&ted=&haric= | ek&id=[&indir=1]
+ *   GET  ?api=liste | takvim | ekstre&id= | fatura&id= | odeme&id= | malzeme&q= | acik&ted=&haric= | ek&id=[&indir=1]
  *   POST ?api=tedarikci_kaydet | fatura_kaydet | fatura_iptal | odeme_kaydet | odeme_iptal | ek_kaldir (JSON)  | ek_yukle (multipart)   (X-CSRF-Token)
  */
 require __DIR__ . '/app/auth.php';
@@ -32,6 +32,7 @@ if ($api !== '') {
         case 'ekstre': $out(['ok' => true] + td_ekstre($pdo, $id));
         case 'fatura': $out(['ok' => true, 'fatura' => td_fatura($pdo, $id)]);
         case 'odeme': $out(['ok' => true, 'odeme' => td_odeme($pdo, $id)]);
+        case 'takvim': $out(['ok' => true, 'kalemler' => td_takvim($pdo)]);
         case 'malzeme': $out(['ok' => true, 'malzemeler' => td_malzeme_ara($pdo, (string)($_GET['q'] ?? ''))]);
         case 'acik': td_tedarikci($pdo, (int)($_GET['ted'] ?? 0)); $out(['ok' => true, 'faturalar' => td_acik_faturalar($pdo, (int)$_GET['ted'], (int)($_GET['haric'] ?? 0))]);
       }

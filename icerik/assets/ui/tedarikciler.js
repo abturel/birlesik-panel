@@ -530,9 +530,11 @@
   /* ---------- acilis ---------- */
   document.body.insertAdjacentHTML('beforeend', '<datalist id="td-birim-dl"><option>adet</option><option>paket</option><option>kutu</option><option>kg</option><option>gr</option><option>metre</option><option>rulo</option><option>top</option><option>litre</option><option>koli</option><option>takım</option></datalist>');
   var ilk = /[?&]t=(\d+)/.exec(location.search), yeni = /[?&]yeni=(fatura|odeme)/.exec(location.search), malz = /[?&]malzeme=([^&]+)/.exec(location.search);
+  var fAc = /[?&]f=(\d+)/.exec(location.search), oAc = /[?&]o=(\d+)/.exec(location.search); // takvimden: fatura / cek odemesi
   yukle().then(function () {
     if (ilk) return ekstreAc(+ilk[1], false);
   }).then(function () {
+    if (fAc) faturaPanel(+fAc[1]); else if (oAc) odemePanel(+oAc[1]);
     if (!yeni || !TED.length) return;
     if (yeni[1] === 'odeme') odemeForm({});
     else { var ad = malz ? decodeURIComponent(malz[1].replace(/\+/g, ' ')) : ''; faturaForm(ad ? { kalemler: [{ ad: ad }] } : {}, 'fatura'); }

@@ -1,9 +1,10 @@
-/* Odeme takvimi (yeni tasarim). Veri: modules/odeme-takvimi/api.php (load/create/paid/edit/schedule/appearance/stop/install). Kalici veri tarayicida tutulmaz. */
+/* Odeme takvimi (yeni tasarim). Veri: modules/odeme-takvimi/api.php (load/create/paid/edit/schedule/appearance/stop/install). Kalici veri tarayicida tutulmaz.
+   Tedarikci fatura vadeleri ve cek vadeleri (tedarikciler.php?api=takvim) salt okunur eklenir (x.ted); tiklaninca Tedarikciler'de acilir. */
 (function () {
   'use strict';
   var L = window.KyListe, CFG = window.OD, esc = L.esc;
   var $ = function (id) { return document.getElementById(id); };
-  var TUR = { card: 'Kredi kartı', loan: 'Kredi taksiti', supplier: 'Firma ödemesi', other: 'Diğer ödeme' };
+  var TUR = { card: 'Kredi kartı', loan: 'Kredi taksiti', supplier: 'Firma ödemesi', tedarikci: 'Tedarikçi', other: 'Diğer ödeme' };
   var AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   var GUNLER = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 
@@ -48,8 +49,10 @@
     if (veri === undefined) return L.api('GET', CFG.api + '?action=' + action + '&month=' + encodeURIComponent(month));
     return L.api('POST', CFG.api + '?action=' + action, veri, { 'X-CSRF-Token': CFG.csrf });
   }
+  function tedYukle() { return CFG.tedApi ? L.api('GET', CFG.tedApi).then(function (d) { return d.kalemler || []; }).catch(function () { return []; }) : Promise.resolve([]); }
   function yukle() {
-    return api('load').then(function (v) {
+    return Promise.all([api('load'), tedYukle()]).then(function (r) {
+      var v = r[0]; v.items = (v.items || []).concat(v.installed ? r[1] : []);
       $('od-yuk').hidden = true;
       $('od-kurulum').hidden = !!v.installed; $('od-ana').hidden = !v.installed; $('od-ekle').disabled = !v.installed;
       if (!v.installed) return;
@@ -90,7 +93,7 @@
       '<span class="ls-k ls-m-gizle">' + esc(TUR[x.kind] || x.kind) + '</span>' +
       '<span class="ls-k ls-k--sag ls-tutar">' + tutarTxt(x) + '</span>' +
       '<span class="ls-k">' + cip(x) + '</span>' +
-      '<span class="ls-eylem"><button type="button" class="dg dg--kucuk" data-od-odendi="' + x.id + '">' + (x.paid_at ? 'Geri al' : 'Ödendi') + '</button></span></li>';
+      '<span class="ls-eylem">' + (x.ted ? '<a class="dg dg--kucuk" href="' + esc(x.url) + '">' + (x.paid_at || String(x.id).slice(0, 2) === 'tc' ? 'Aç' : 'Öde') + '</a>' : '<button type="button" class="dg dg--kucuk" data-od-odendi="' + x.id + '">' + (x.paid_at ? 'Geri al' : 'Ödendi') + '</button>') + '</span></li>';
   }
   function ozet(list) {
     var hafta = week(today), buAy = list.filter(function (x) { return x.due_date.slice(0, 7) === month; });
@@ -151,6 +154,7 @@
   }
   function detay(id) {
     var x = bul(id); if (!x) return;
+    if (x.ted) { location.href = x.url; return; } // tedarikci kalemi: fatura/odeme Tedarikciler sayfasinda
     acikId = String(x.id);
     var son = items.find(function (j) { return String(j.plan_id) === String(x.plan_id) && Number(j.installment_no) === Number(x.installment_count); });
     var aktif = Number(x.active) === 1, kapali = x.paid_at ? ' disabled' : '';
@@ -222,7 +226,7 @@
     gorun();
   }
   function odendiDegistir(id, btn) {
-    var x = bul(id); if (!x || mesgul[id]) return;
+    var x = bul(id); if (!x || mesgul[id] || x.ted) return;
     if (!x.paid_at && x.amount_kurus === null) { detay(id); L.bildir('Önce bu ödemenin tutarını girin.', true); return; }
     mesgul[id] = 1;
     islem(btn, function () { return api('paid', { id: Number(id), paid: !x.paid_at }); }).then(function () { delete mesgul[id]; });

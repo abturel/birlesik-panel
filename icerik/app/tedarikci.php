@@ -171,6 +171,39 @@ function td_ekstre(PDO $pdo, int $id): array {
           'gecen' => $liste['gecen'] ?? 0, 'hafta' => $liste['hafta'] ?? 0];
 }
 
+/**
+ * Odeme takvimi icin salt okunur kalemler (assets/ui/odeme-takvimi.js birlestirir): fatura vadeleri (kalan; kapanmissa odendi)
+ * ve verilen ceklerin vadeleri (vadesi gecmis cek odendi sayilir). Alanlar takvimin ky_payment_items bicimine benzer.
+ */
+function td_takvim(PDO $pdo): array {
+  $bugun = td_bugun(); $url = static fn(int $t, string $ek) => ky_app_url('tedarikciler.php?t=' . $t . $ek); $out = [];
+  foreach (td_vadeler($pdo) as $v) {
+    $kismi = $v['kalan'] > 0 && $v['kalan'] < $v['tutar'];
+    $out[] = ['id' => 'tv' . $v['id'], 'ted' => 1, 'kind' => 'tedarikci', 'title' => $v['tedarikci'], 'color' => '#155e75',
+      'party' => ($v['tur'] === 'devir' ? 'Devir' : 'Fatura' . ($v['fatura_no'] !== '' ? ' ' . $v['fatura_no'] : '')) . ($kismi ? ' · toplam ' . number_format($v['tutar'] / 100, 2, ',', '.') . ' ₺' : ''),
+      'due_date' => $v['vade'], 'amount_kurus' => $v['kalan'] > 0 ? $v['kalan'] : $v['tutar'], 'paid_at' => $v['kalan'] > 0 ? null : $v['vade'],
+      'frequency' => 'once', 'notes' => '', 'url' => $url($v['tedarikci_id'], '&f=' . $v['fatura_id'])];
+  }
+  $st = $pdo->query("SELECT o.id, o.tedarikci_id, o.cek_vade, o.tutar_kurus, t.ad FROM tedarikci_odemeler o JOIN tedarikciler t ON t.id = o.tedarikci_id WHERE o.iptal = 0 AND o.yontem = 'cek' AND o.cek_vade IS NOT NULL");
+  foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $o) {
+    $out[] = ['id' => 'tc' . $o['id'], 'ted' => 1, 'kind' => 'tedarikci', 'title' => $o['ad'], 'color' => '#475569', 'party' => 'Verilen çek',
+      'due_date' => $o['cek_vade'], 'amount_kurus' => (int)$o['tutar_kurus'], 'paid_at' => $o['cek_vade'] < $bugun ? $o['cek_vade'] : null,
+      'frequency' => 'once', 'notes' => '', 'url' => $url((int)$o['tedarikci_id'], '&o=' . $o['id'])];
+  }
+  return $out;
+}
+/** Kontrol paneli: borc ozeti + acik vade sayilari (vadesi gecen / 7 gun icinde). */
+function td_panel(PDO $pdo): array {
+  $o = td_ozet($pdo); $bugun = td_bugun(); $hafta = (new DateTimeImmutable($bugun))->modify('+7 days')->format('Y-m-d');
+  $o['gec_adet'] = 0; $o['yakin_adet'] = 0; $o['en_yakin'] = null;
+  foreach (td_vadeler($pdo) as $v) {
+    if ($v['kalan'] <= 0) continue;
+    if ($v['vade'] < $bugun) $o['gec_adet']++; elseif ($v['vade'] <= $hafta) $o['yakin_adet']++;
+    if ($v['vade'] >= $bugun && ($o['en_yakin'] === null || $v['vade'] < $o['en_yakin'])) $o['en_yakin'] = $v['vade'];
+  }
+  return $o;
+}
+
 /* ---------------- fatura ---------------- */
 function td_fatura(PDO $pdo, int $id): array {
   $st = $pdo->prepare('SELECT f.*, t.ad AS tedarikci FROM tedarikci_faturalar f JOIN tedarikciler t ON t.id = f.tedarikci_id WHERE f.id = ?'); $st->execute([$id]);

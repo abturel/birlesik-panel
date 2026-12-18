@@ -190,6 +190,7 @@ div.kpi-k:hover { box-shadow: none; border-color: var(--cizgi); }
 .pk-sayi { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .pk-sayi div { background: var(--zemin-2); border-radius: var(--k); padding: 10px 12px; }
 .pk-sayi b { display: block; font: 650 24px/1.1 var(--font-baslik); }
+.pk-sayi b.pk-gec { color: var(--gec); }
 .pk-sayi small { color: var(--soluk); font-size: 12.5px; }
 .hafta { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 96px; }
 .hg { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; }

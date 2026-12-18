@@ -14,6 +14,7 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/ikas.php';
 require_once __DIR__ . '/ai_engine.php';
+require_once __DIR__ . '/ai_model.php';
 
 const SM_PLATFORMLAR = [
   'youtube'   => ['ad' => 'YouTube Shorts', 'oto' => true,  'meta' => false, 'medya' => 'video', 'baslik' => 100, 'metin' => 4500, 'etiket' => 15, 'link' => true],
@@ -379,7 +380,7 @@ function sm_metin_yaz(PDO $pdo, int $id, string $not = '', ?string $tek = null):
     $y = sm_dizin((string)$id) . '/kaynak/' . $f; $k = @imagescale(sm_resim_ac($y), 512, -1, IMG_BILINEAR_FIXED);
     if (!$k) continue; ob_start(); imagejpeg($k, null, 80); $icerik[] = ['type' => 'input_image', 'image_url' => 'data:image/jpeg;base64,' . base64_encode((string)ob_get_clean()), 'detail' => 'low'];
   }
-  $model = (string)sm_ayar('ai_model', 'gpt-5-mini');
+  $model = ky_ai_model(); // merkezi ayar
   $yuk = ['model' => $model, 'instructions' => $sys, 'input' => [['role' => 'user', 'content' => $icerik]], 'store' => false, 'max_output_tokens' => 8000,
           'text' => ['format' => ['type' => 'json_schema', 'name' => 'sosyal', 'strict' => true, 'schema' => $sema]]];
   $t0 = microtime(true);
@@ -388,13 +389,10 @@ function sm_metin_yaz(PDO $pdo, int $id, string $not = '', ?string $tek = null):
       ->execute(['sosyal_metin', $prov['slug'], $model, 'sosyal', $d, mb_substr($h, 0, 500), $n, (int)((microtime(true) - $t0) * 1000)]); } catch (Throwable $e) {}
   };
   @set_time_limit(200);
-  try { $j = ai_http_json(rtrim($prov['base_url'] ?: 'https://api.openai.com', '/') . '/v1/responses', ['Content-Type: application/json', 'Authorization: Bearer ' . $key], $yuk, 180); }
-  catch (Throwable $e) { $log('error', $e->getMessage()); throw new RuntimeException('AI hatası: ' . mb_substr($e->getMessage(), 0, 200)); }
-  $txt = $j['output_text'] ?? null;
-  if (!$txt) foreach ($j['output'] ?? [] as $o) foreach ($o['content'] ?? [] as $c) if (($c['type'] ?? '') === 'output_text') $txt = $c['text'];
-  $r = json_decode((string)$txt, true);
-  if (!is_array($r)) { $log('error', 'yanıt okunamadı'); throw new RuntimeException('AI yanıtı okunamadı, tekrar deneyin'); }
-  $log('ok', '', strlen((string)$txt));
+  $j = ky_openai_yanit($yuk, 180, 'sosyal_metin', 'sosyal', $model, [$prov, $key]);
+  $txt = ky_openai_metin($j);
+  $r = json_decode($txt, true);
+  if (!is_array($r)) { $log('error', 'yanıt okunamadı'); throw new RuntimeException('Yapay zekâ yanıtı okunamadı, tekrar deneyin.'); }
   $up = $pdo->prepare("UPDATE sosyal_gonderi SET baslik = ?, metin = ?, etiketler = ?, durum = IF(durum IN ('taslak','hata','hazir'), 'hazir', durum) WHERE paket_id = ? AND platform = ? AND durum NOT IN ('yayinlandi','elle')");
   foreach ($hedef as $k) {
     $x = (array)($r['platformlar'][$k] ?? []); $lim = SM_PLATFORMLAR[$k];

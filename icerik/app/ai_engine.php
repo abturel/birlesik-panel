@@ -59,8 +59,13 @@ function ai_call_provider(array $provider, array $task, array $vars): string {
   if ($type === 'openai') {
     if (!$key) throw new Exception('OpenAI API anahtarı girilmemiş.');
     $url = $base.($endpoint ?: '/v1/responses');
-    $payload = ['model'=>$model ?: 'gpt-5-mini', 'input'=>[['role'=>'system','content'=>$system],['role'=>'user','content'=>$user]], 'max_output_tokens'=>$max];
-    $j = ai_http_json($url, ['Content-Type: application/json','Authorization: Bearer '.$key], $payload);
+    $payload = ['model'=>$model, 'input'=>[['role'=>'system','content'=>$system],['role'=>'user','content'=>$user]], 'max_output_tokens'=>$max];
+    if (!preg_match('/^(gpt-image|dall-e)/i', (string)$model) && in_array($endpoint, ['', '/v1/responses'], true)) {
+      // Metin gorevleri merkezi modelle (Ayarlar); kaldirilmis modelde otomatik yedek (18.12.2026)
+      require_once __DIR__ . '/ai_model.php';
+      $payload['model'] = ky_ai_model();
+      $j = ky_openai_yanit($payload, 90, (string)($task['task_key'] ?? 'gorev'), 'ai_engine', $kullanilan, [$provider, $key]);
+    } else $j = ai_http_json($url, ['Content-Type: application/json','Authorization: Bearer '.$key], $payload);
     if (!empty($j['output_text'])) return trim($j['output_text']);
     $out = $j['output'][0]['content'][0]['text'] ?? null;
     if ($out) return trim($out);

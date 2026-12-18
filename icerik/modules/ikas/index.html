@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow"><title>KY Home — İkas Yeni Ürün Üretici</title>
+<script src="../../assets/ui/ai-model-istemci.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -333,8 +334,8 @@ Başlık aranabilir, sade ve satışa dönük olsun. Açıklama temiz HTML olsun
   let text;
   try{
     if(provider==='openai'){
-      const res=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:'gpt-4o-mini',messages:[{role:'system',content:sys},{role:'user',content:prompt}],temperature:0.7})});
-      if(!res.ok){const eb=await res.text().catch(()=>''); throw new Error('OpenAI HTTP '+res.status+(eb?': '+eb.slice(0,180):''));}
+      const res=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:await kyAiModel(),messages:[{role:'system',content:sys},{role:'user',content:prompt}]})});
+      if(!res.ok) throw new Error(await kyAiHata(res));
       const data=await res.json();
       text=(data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content)||'';
     } else {

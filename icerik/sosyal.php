@@ -55,7 +55,7 @@ if ($api !== '') {
       if ($api === 'paket') { $p = sm_paket($pdo, (int)($_GET['id'] ?? 0)); unset($p['olusturan']); foreach ($p['gonderiler'] as &$g) $g['tam'] = sm_tam_metin($g); unset($g);
         $p['tasarim_kontrol'] = $p['urun'] ? sm_tasarim_kontrol($p['urun'], $p['ek']) : []; $out(['ok' => true, 'paket' => $p]); }
       if ($api === 'urunler') $out(['ok' => true, 'urunler' => sm_urun_ara($pdo, mb_substr(trim((string)($_GET['q'] ?? '')), 0, 80))]);
-      if ($api === 'ayarlar') $out(['ok' => true, 'kurallar' => sm_kurallar(), 'yasak' => implode("\n", sm_yasaklar()), 'model' => sm_ayar('ai_model', 'gpt-5-mini'),
+      if ($api === 'ayarlar') $out(['ok' => true, 'kurallar' => sm_kurallar(), 'yasak' => implode("\n", sm_yasaklar()), 'model' => ky_ai_model(),
         'site' => sm_magaza_url(), 'oto_yeni' => sm_ayar('oto_yeni', '1') === '1', 'ai_oto' => sm_ayar('ai_oto', '0') === '1', 'platformlar' => sm_platformlar(), 'renkler' => sm_renkler(), 'kullanim' => sm_kullanim(), 'gelistirme' => function_exists('ky_gelistirme') && ky_gelistirme(), 'sistem' => sm_sistem()]);
       $out(['ok' => false, 'hata' => 'bilinmeyen işlem'], 404);
     }
@@ -80,7 +80,7 @@ if ($api !== '') {
       case 'ayar_kaydet':
         if (isset($b['kurallar'])) sm_ayar_yaz('kurallar', mb_substr((string)$b['kurallar'], 0, 8000));
         if (isset($b['yasak'])) sm_ayar_yaz('yasak', mb_substr((string)$b['yasak'], 0, 3000));
-        if (isset($b['model']) && preg_match('/^[a-z0-9.\-]{3,60}$/i', (string)$b['model'])) sm_ayar_yaz('ai_model', (string)$b['model']);
+        if (isset($b['model']) && preg_match('/^[a-z0-9.\-]{3,60}$/i', (string)$b['model'])) ky_ai_model_yaz((string)$b['model']);
         if (isset($b['site']) && preg_match('#^https://[a-z0-9.\-]+$#i', rtrim((string)$b['site'], '/'))) sm_ayar_yaz('site', rtrim((string)$b['site'], '/'));
         if (isset($b['oto_yeni'])) sm_ayar_yaz('oto_yeni', $b['oto_yeni'] ? '1' : '0');
         if (isset($b['ai_oto'])) sm_ayar_yaz('ai_oto', $b['ai_oto'] ? '1' : '0');

@@ -39,7 +39,7 @@ if ($api !== '') {
       if ($api === 'ayarlar') {
         $kod = []; $d = null; try { $d = ue_seri_durumu($pdo); } catch (Throwable $e) {}
         if ($d) foreach (array_keys(UE_SERILER) as $on) $kod[$on] = ue_sonraki_kod($pdo, $on, $d);
-        $out(['ok' => true, 'kilavuz' => ue_kilavuz(), 'model' => ue_ayar('ai_model', 'gpt-5-mini'), 'siradaki' => $kod]);
+        $out(['ok' => true, 'kilavuz' => ue_kilavuz(), 'model' => ky_ai_model(), 'siradaki' => $kod]);
       }
       $out(['ok' => false, 'hata' => 'bilinmeyen işlem'], 404);
     }
@@ -63,13 +63,16 @@ if ($api !== '') {
     switch ($api) {
       case 'resim_sirala': $out(['ok' => true, 'gorseller' => ue_resim_sirala($pdo, $id, array_map('strval', (array)($b['sira'] ?? [])))]);
       case 'kaydet': ue_taslak_kaydet($pdo, $id, (array)($b['alan'] ?? [])); $out(['ok' => true, 'taslak' => ue_taslak($pdo, $id)]);
-      case 'ai': $out(['ok' => true, 'taslak' => ue_ai_olustur($pdo, $id, (string)($b['not'] ?? ''))]);
+      case 'ai':
+        $tt = ue_ai_olustur($pdo, $id, (string)($b['not'] ?? ''));
+        $uy = ky_ai_uyari(); // bu istekte otomatik yedek modele gecildiyse kullaniciya soylenir
+        $out(['ok' => true, 'taslak' => $tt, 'ai_uyari' => $uy && strtotime($uy['zaman']) >= time() - 600 ? $uy['metin'] : null]);
       case 'sil': ue_taslak_sil($pdo, $id); $out(['ok' => true]);
       case 'kat_kaydet': ue_kat_kaydet($pdo, (array)($b['kategoriler'] ?? [])); $out(['ok' => true, 'kategoriler' => ue_kat_liste($pdo)]);
       case 'kat_oner': $out(['ok' => true, 'oneri' => ue_kat_oneri($pdo)]);
       case 'ayar_kaydet':
         if (array_key_exists('kilavuz', $b)) ue_kilavuz_yaz((string)$b['kilavuz']);
-        if (isset($b['model']) && preg_match('/^[a-z0-9.\-]{3,60}$/i', (string)$b['model'])) ue_ayar_yaz('ai_model', (string)$b['model']);
+        if (isset($b['model']) && preg_match('/^[a-z0-9.\-]{3,60}$/i', (string)$b['model'])) ky_ai_model_yaz((string)$b['model']);
         $out(['ok' => true]);
       case 'yenile': $n = ue_kategori_yenile($pdo); ue_setler(true); ue_magaza(true); ue_katalog(true); $out(['ok' => true, 'kategori' => $n]);
     }

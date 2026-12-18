@@ -6,6 +6,7 @@
  */
 require_once __DIR__ . '/ikas.php';
 require_once __DIR__ . '/ai_engine.php';
+require_once __DIR__ . '/ai_model.php';
 
 const UE_RESIM_EN_COK = 15;
 const UE_RESIM_BOYUT = 15 * 1024 * 1024;
@@ -428,7 +429,7 @@ function ue_ai_olustur(PDO $pdo, int $id, string $not = ''): array {
   $sema = ['type' => 'object', 'additionalProperties' => false,
     'required' => ['baslik', 'aciklama_html', 'secenek_seti', 'uyarilar'],
     'properties' => ['baslik' => $str, 'aciklama_html' => $str, 'secenek_seti' => $str, 'uyarilar' => ['type' => 'array', 'items' => $str]]];
-  $model = ue_ayar('ai_model', 'gpt-5-mini');
+  $model = ky_ai_model(); // merkezi ayar (Ayarlar); kaldirilmissa ky_openai_yanit yedege gecer
   $yuk = ['model' => $model, 'instructions' => $sys, 'input' => [['role' => 'user', 'content' => $icerik]], 'store' => false, 'max_output_tokens' => 6000,
           'text' => ['format' => ['type' => 'json_schema', 'name' => 'urun', 'strict' => true, 'schema' => $sema]]];
   $t0 = microtime(true);
@@ -437,13 +438,10 @@ function ue_ai_olustur(PDO $pdo, int $id, string $not = ''): array {
         ->execute(['urun_ekle', $prov['slug'], $model, 'urun-ekle', $durum, mb_substr($hata, 0, 500), $cikti, (int)((microtime(true) - $t0) * 1000)]); } catch (Throwable $e) {}
   };
   set_time_limit(200);
-  try { $j = ai_http_json(rtrim($prov['base_url'] ?: 'https://api.openai.com', '/') . '/v1/responses', ['Content-Type: application/json', 'Authorization: Bearer ' . $key], $yuk, 180); }
-  catch (Throwable $e) { $log('error', $e->getMessage()); throw new RuntimeException('AI hatası: ' . mb_substr($e->getMessage(), 0, 200)); }
-  $txt = $j['output_text'] ?? null;
-  if (!$txt) foreach ($j['output'] ?? [] as $o) foreach ($o['content'] ?? [] as $c) if (($c['type'] ?? '') === 'output_text') $txt = $c['text'];
-  $r = json_decode((string)$txt, true);
-  if (!is_array($r)) { $log('error', 'yanıt okunamadı'); throw new RuntimeException('AI yanıtı okunamadı, tekrar deneyin'); }
-  $log('ok', '', strlen((string)$txt));
+  $j = ky_openai_yanit($yuk, 180, 'urun_ekle', 'urun-ekle', $model, [$prov, $key]);
+  $txt = ky_openai_metin($j);
+  $r = json_decode($txt, true);
+  if (!is_array($r)) { $log('error', 'yanıt okunamadı'); throw new RuntimeException('Yapay zekâ yanıtı okunamadı, tekrar deneyin.'); }
   $ic = $t['icerik'];
   $ic['baslik'] = mb_substr(trim((string)$r['baslik']), 0, 250);
   $ic['aciklama_html'] = ue_html_temizle((string)$r['aciklama_html']);

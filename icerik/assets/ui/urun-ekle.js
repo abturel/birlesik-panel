@@ -332,7 +332,8 @@
     const b = btn || govde.querySelector('[data-ai]'), eski = b ? b.innerHTML : '';
     govde.querySelectorAll('.ue-ai, [data-ai]').forEach(x => { x.disabled = true; });
     if (b) b.innerHTML = '<span class="ue-don" aria-hidden="true"></span> Yazılıyor… (30–60 sn)';
-    try { await iste('ai', { govde: { id: T.id, not } }); msj(not ? 'Düzeltildi — kontrol et.' : 'İçerik hazır — kontrol et, gerekirse düzelt.', 'tamam'); await yukle(); detayCiz(T.id); }
+    try { const r = await iste('ai', { govde: { id: T.id, not } }); await yukle(); await detayCiz(T.id);
+      msj((not ? 'Düzeltildi — kontrol et.' : 'İçerik hazır — kontrol et, gerekirse düzelt.') + (r && r.ai_uyari ? ' ⚠ ' + r.ai_uyari : ''), r && r.ai_uyari ? 'hata' : 'tamam'); }
     catch (er) { msj(er.message, 'hata'); govde.querySelectorAll('.ue-ai, [data-ai]').forEach(x => { x.disabled = false; }); if (b) b.innerHTML = eski; }
   }
 

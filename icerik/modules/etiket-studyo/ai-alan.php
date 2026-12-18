@@ -10,7 +10,7 @@ function es_ai_alan(string $dataUrl): array {
   $bin = base64_decode($m[2], true); $info = $bin !== false ? @getimagesizefromstring($bin) : false;
   if (!$info || $info[0] * $info[1] > 4000000) throw new InvalidArgumentException('Görsel okunamadı.');
   [$prov, $key] = ue_ai_saglayici();
-  $model = ue_ayar('ai_model', 'gpt-5-mini');
+  $model = ky_ai_model();
   $sys = 'Sen bir etiket/baskı şablonu çözümleyicisisin. Görsel 4×4 cm kare bir söz/nişan çikolata etiketi ya da baskı şablonudur. '
     . 'Üzerine kişiye özel yazı gelecek yerleri bul: örnek isimler (gelin, damat), "&" ile yazılmış çift adı, tarih, baş harfler ya da boş bırakılmış yazı alanları. '
     . 'Her alan için kutuyu görselin sol üst köşesine göre 0–1 arası oranla ver (x, y sol üst; w, h genişlik/yükseklik). Süs, çiçek ve çerçeveleri alan sayma. '
@@ -29,13 +29,9 @@ function es_ai_alan(string $dataUrl): array {
       ->execute(['etiket_alan', $prov['slug'], $model, 'etiket-studyo', $durum, mb_substr($hata, 0, 500), $n, (int)((microtime(true) - $t0) * 1000)]); } catch (Throwable $e) {}
   };
   set_time_limit(120);
-  try { $j = ai_http_json(rtrim($prov['base_url'] ?: 'https://api.openai.com', '/') . '/v1/responses', ['Content-Type: application/json', 'Authorization: Bearer ' . $key], $yuk, 100); }
-  catch (Throwable $e) { $log('error', $e->getMessage()); throw new RuntimeException('Yapay zekâ yanıt vermedi: ' . mb_substr($e->getMessage(), 0, 160)); }
-  $txt = $j['output_text'] ?? null;
-  if (!$txt) foreach ($j['output'] ?? [] as $o) foreach ($o['content'] ?? [] as $c) if (($c['type'] ?? '') === 'output_text') $txt = $c['text'];
-  $r = json_decode((string)$txt, true);
+  $j = ky_openai_yanit($yuk, 100, 'etiket_alan', 'etiket-studyo', $model, [$prov, $key]);
+  $r = json_decode(ky_openai_metin($j), true);
   if (!is_array($r) || !is_array($r['alanlar'] ?? null)) { $log('error', 'yanıt okunamadı'); throw new RuntimeException('Yapay zekâ yanıtı okunamadı; tekrar deneyin.'); }
-  $log('ok', '', strlen((string)$txt));
   $o = [];
   foreach (array_slice($r['alanlar'], 0, 12) as $a) {
     $c = static fn($v) => max(0.0, min(1.0, (float)$v));

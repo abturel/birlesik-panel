@@ -68,6 +68,7 @@ function ky_ui_menu(): array {
     ['id' => 'kargo', 'ad' => 'Kargo', 'ikon' => 'kargo', 'href' => ky_app_url('kargo.php'), 'say' => 'hazir'],
     ['id' => 'odeme', 'ad' => 'Ödemeler', 'ikon' => 'odeme', 'href' => ky_app_url('odeme-takvimi.php'), 'alt' => [
       ['k' => 'odeme-takvimi', 'ad' => 'Ödeme takvimi', 'href' => ky_app_url('odeme-takvimi.php')],
+      ['k' => 'tedarikciler', 'ad' => 'Tedarikçiler', 'href' => ky_app_url('tedarikciler.php')],
       ['k' => 'atolye-odemeler', 'ad' => 'Atölye taksitleri', 'href' => ky_app_url('taksitler.php')],
     ]],
     ['id' => 'urun', 'ad' => 'Ürün & İçerik', 'ikon' => 'urun', 'href' => $ac('ikas'), 'alt' => [

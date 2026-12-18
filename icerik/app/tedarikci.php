@@ -425,13 +425,19 @@ function td_ekler(PDO $pdo, string $tur, int $ref): array {
   $st = $pdo->prepare('SELECT id, ad, mime, boyut, olusturma FROM tedarikci_ekler WHERE tur = ? AND ref_id = ? AND kaldirildi = 0 ORDER BY id'); $st->execute([$tur, $ref]);
   return $st->fetchAll(PDO::FETCH_ASSOC);
 }
-function td_ek_yukle(PDO $pdo, string $tur, int $ref, array $dosya, string $kim): int {
-  if (!in_array($tur, ['fatura', 'odeme'], true)) throw new RuntimeException('Ek türü geçersiz.');
-  $tur === 'fatura' ? td_fatura($pdo, $ref) : td_odeme($pdo, $ref);
+/** Yuklenen dosyayi kaydetmeden denetler; MIME doner. (Odeme uyarisi: odeme kaydindan ONCE cagrilir.) */
+function td_ek_kontrol(array $dosya): string {
   if (($dosya['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($dosya['tmp_name'] ?? '')) throw new RuntimeException('Dosya yüklenemedi.');
   if ((int)$dosya['size'] > TD_EK_BOYUT) throw new RuntimeException('Dosya en çok 10 MB olabilir.');
   $mime = (new finfo(FILEINFO_MIME_TYPE))->file($dosya['tmp_name']);
   if (!isset(TD_EK_MIME[$mime])) throw new RuntimeException('Yalnız PDF, JPG, PNG ya da WEBP eklenebilir.');
+  return $mime;
+}
+/** tur: fatura | odeme (tedarikci) | plan (Odeme Takvimi kalemi) | taksit (Atolye taksiti) — son ikisi odeme uyarisindan dekont; ref'i cagiran dogrular. */
+function td_ek_yukle(PDO $pdo, string $tur, int $ref, array $dosya, string $kim): int {
+  if (!in_array($tur, ['fatura', 'odeme', 'plan', 'taksit'], true)) throw new RuntimeException('Ek türü geçersiz.');
+  if ($tur === 'fatura') td_fatura($pdo, $ref); elseif ($tur === 'odeme') td_odeme($pdo, $ref);
+  $mime = td_ek_kontrol($dosya);
   $ad = bin2hex(random_bytes(8)) . '.' . TD_EK_MIME[$mime];
   if (!move_uploaded_file($dosya['tmp_name'], td_dizin() . '/' . $ad)) throw new RuntimeException('Dosya kaydedilemedi.');
   $orj = mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', (string)($dosya['name'] ?? 'ek')), 0, 160);

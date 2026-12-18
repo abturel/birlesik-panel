@@ -126,6 +126,8 @@ function ky_ui_baslat(string $baslik, string $aktif, array $opt = []): void {
 <link rel="stylesheet" href="<?= ky_e(ky_app_url('assets/ui/kabuk.css')) . $v ?>">
 </head>
 <body class="<?= $cerceve ? 'kb-cerceve' : '' ?>">
+<?php // Odeme uyarisi (yalniz yonetici): ust bar + zorunlu islem penceresi. Hata sayfayi bozmaz.
+  if (ky_is_admin()) { try { require_once __DIR__ . '/odeme_uyari.php'; echo ou_kabuk_html(); } catch (Throwable $e) { error_log('odeme uyari: ' . $e->getMessage()); } } ?>
 <script src="<?= ky_e(ky_app_url('assets/ui/ikonlar.js')) ?>"></script>
 <div class="kabuk">
 

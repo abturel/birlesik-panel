@@ -532,7 +532,7 @@
   function bildirimPanel() {
     return api('GET', 'bildirim').then(function (d) {
       panelAc(L.panel.ust('Telefon bildirimleri', 'Telegram · masaüstü panelin mevcut botu') +
-        '<div class="lp-b"><p class="lp-metin">Her sabah 09:00\'da ödeme özeti; bugün ödenecek her kalem için ayrı mesaj, vadesi geçenler için ilk gün ve sonra haftada bir hatırlatma. ' +
+        '<div class="lp-b"><p class="lp-metin">Her sabah 09:00\'da ödeme özeti; bugün ödenecek her kalem için ayrı mesaj; vadesi geçen ve işlem yapılmamış her ödeme her sabah yeniden hatırlatılır (panelde Ödendi / Kısmi / Ertele seçilene dek). ' +
           'Mesajlar <b>💳 Ödemeler</b> başlığıyla, masaüstü panelin Telegram botundan gelir; ayrıca kurulum gerekmez.</p>' +
           '<small>Kapatmak için: masaüstü panel › Telegram › “Ödeme yaklaşıyor” bildirim türü.</small></div>' +
         '<div class="lp-b"><h3>Bugünkü özet (önizleme)</h3><pre class="td-bl-onizle">' + E(d.onizleme) + '</pre></div>' +

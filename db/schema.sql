@@ -1188,3 +1188,23 @@ CREATE TABLE `bildirim_gonderimleri` (
   PRIMARY KEY (`anahtar`),
   KEY `idx_gonderim` (`gonderim`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+-- 021_odeme_islem
+CREATE TABLE `odeme_islemleri` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `kaynak` varchar(2) NOT NULL,
+  `ref_id` int NOT NULL,
+  `islem` varchar(10) NOT NULL,
+  `baslik` varchar(200) NOT NULL DEFAULT '',
+  `tutar_kurus` bigint DEFAULT NULL,
+  `eski_tarih` date DEFAULT NULL,
+  `yeni_tarih` date DEFAULT NULL,
+  `sebep` varchar(500) NOT NULL DEFAULT '',
+  `odeme_id` int DEFAULT NULL,
+  `ek_id` int DEFAULT NULL,
+  `olusturan` varchar(50) NOT NULL DEFAULT '',
+  `olusturma` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_ref` (`kaynak`,`ref_id`),
+  KEY `idx_olusturma` (`olusturma`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;

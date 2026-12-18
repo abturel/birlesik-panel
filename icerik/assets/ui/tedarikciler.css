@@ -74,3 +74,8 @@
 .td-p { display: flex; flex-direction: column; gap: 14px; flex: 1 1 auto; }
 .td-kalem-ust { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .td-dahil { margin: 0; }
+.td-bl-ok { margin: 0; font-size: var(--fs-sm); color: var(--tamam); font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.td-bl-ok small { color: var(--soluk); font-weight: 500; }
+.td-bl-pasif { margin: 0; font-size: var(--fs-sm); color: var(--soluk); }
+.td-bl-onizle { margin: 0; white-space: pre-wrap; font: 13px/1.5 var(--font); background: var(--zemin-2); border-radius: var(--k-sm); padding: 10px 12px; max-height: 260px; overflow: auto; }
+.td-bl-token[hidden] { display: none; }

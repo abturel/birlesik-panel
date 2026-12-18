@@ -1179,3 +1179,12 @@ CREATE TABLE `tedarikci_ekler` (
   PRIMARY KEY (`id`),
   KEY `idx_ref` (`tur`,`ref_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;
+
+-- 020_bildirim
+CREATE TABLE `bildirim_gonderimleri` (
+  `anahtar` varchar(120) NOT NULL,
+  `gonderim` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `sonuc` varchar(20) NOT NULL DEFAULT 'ok',
+  PRIMARY KEY (`anahtar`),
+  KEY `idx_gonderim` (`gonderim`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;

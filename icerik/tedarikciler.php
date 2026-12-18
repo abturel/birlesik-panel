@@ -3,11 +3,14 @@
  * Tedarikciler: dukkanin tedarikci cari hesabi (fatura, odeme, ekstre, bakiye). Mantik: app/tedarikci.php, tablolar: migration 019.
  * Musteri carisi DEGIL; etiket 'Cariler' ile ilgisi yok. Yalniz yonetici.
  *   GET  ?api=liste | takvim | ekstre&id= | fatura&id= | odeme&id= | malzeme&q= | acik&ted=&haric= | ek&id=[&indir=1]
+ *   GET  ?api=bildirim (Telegram durumu + bugunku ozet onizlemesi; token donmez)
+ *   POST ?api=bildirim_token | bildirim_sohbet | bildirim_ayar | bildirim_test | bildirim_ozet | bildirim_kaldir
  *   POST ?api=tedarikci_kaydet | fatura_kaydet | fatura_iptal | odeme_kaydet | odeme_iptal | ek_kaldir (JSON)  | ek_yukle (multipart)   (X-CSRF-Token)
  */
 require __DIR__ . '/app/auth.php';
 require_login();
 require __DIR__ . '/app/tedarikci.php';
+require __DIR__ . '/app/bildirim.php';
 
 $api = (string)($_GET['api'] ?? '');
 if ($api !== '') {
@@ -33,6 +36,9 @@ if ($api !== '') {
         case 'fatura': $out(['ok' => true, 'fatura' => td_fatura($pdo, $id)]);
         case 'odeme': $out(['ok' => true, 'odeme' => td_odeme($pdo, $id)]);
         case 'takvim': $out(['ok' => true, 'kalemler' => td_takvim($pdo)]);
+        case 'bildirim':
+          $on = bl_ozet_metni($pdo, td_bugun());
+          $out(['ok' => true, 'durum' => bl_durum(), 'onizleme' => html_entity_decode(strip_tags($on), ENT_QUOTES | ENT_HTML5, 'UTF-8')]);
         case 'malzeme': $out(['ok' => true, 'malzemeler' => td_malzeme_ara($pdo, (string)($_GET['q'] ?? ''))]);
         case 'acik': td_tedarikci($pdo, (int)($_GET['ted'] ?? 0)); $out(['ok' => true, 'faturalar' => td_acik_faturalar($pdo, (int)$_GET['ted'], (int)($_GET['haric'] ?? 0))]);
       }
@@ -55,6 +61,12 @@ if ($api !== '') {
       case 'odeme_kaydet': $out(['ok' => true, 'id' => td_odeme_kaydet($pdo, $b, $kim)]);
       case 'odeme_iptal': td_odeme_iptal($pdo, $id, !empty($b['geri'])); $out(['ok' => true]);
       case 'ek_kaldir': td_ek_kaldir($pdo, $id); $out(['ok' => true]);
+      case 'bildirim_token': $out(['ok' => true, 'durum' => bl_token_kaydet((string)($b['token'] ?? ''))]);
+      case 'bildirim_sohbet': $out(['ok' => true, 'durum' => bl_sohbet_bul()]);
+      case 'bildirim_ayar': $out(['ok' => true, 'durum' => bl_ayar_guncelle($b)]);
+      case 'bildirim_test': bl_gonder('🧪 <b>Deneme mesajı</b>' . "\n" . 'KY Home paneli bildirimleri bu sohbete gelecek.'); $out(['ok' => true]);
+      case 'bildirim_ozet': bl_gonder(bl_ozet_metni($pdo, td_bugun(), ky_origin() . ky_app_url('tedarikciler.php'))); $out(['ok' => true]);
+      case 'bildirim_kaldir': $out(['ok' => true, 'durum' => bl_kaldir()]);
     }
     $out(['ok' => false, 'hata' => 'bilinmeyen işlem'], 404);
   } catch (RuntimeException $e) {
@@ -76,6 +88,7 @@ ky_ui_baslat('Tedarikçiler', 'odeme', ['alt_aktif' => 'tedarikciler']);
       <header class="ust">
         <div><h1>Tedarikçiler</h1><p>Kime ne kadar borcumuz var · faturalar, ödemeler, ekstre</p></div>
         <div class="ls-ust-eylem td-ust-eylem">
+          <button type="button" class="dg dg--sade" data-i="bildirim"><?= ky_ui_ikon('zil') ?>Bildirimler</button>
           <button type="button" class="dg" data-i="tedarikci"><?= ky_ui_ikon('arti') ?>Tedarikçi</button>
           <button type="button" class="dg" data-i="odeme">Ödeme gir</button>
           <button type="button" class="dg dg--ana" data-i="fatura"><?= ky_ui_ikon('arti') ?>Fatura gir</button>

@@ -30,6 +30,7 @@ $kart = static function (string $id) use ($app, $csrf): string {
     'etiket-kapasite' => '<div class="ay-k" data-k="kapasite"><p class="ay-not">Yükleniyor…</p></div>',
     'odeme-kural' => '<div class="ay-k" data-k="odeme"><p class="ay-not">Yükleniyor…</p></div>',
     'telegram' => '<div class="ay-k" data-k="telegram"><p class="ay-not">Yükleniyor…</p></div>',
+    'oa-sablon' => '<div class="ay-oa" data-k="oa"><p class="ay-not">Yükleniyor…</p></div>',
     default => '',
   };
 };
@@ -68,6 +69,8 @@ ky_ui_baslat('Ayarlar', 'ayar');
 <?php endforeach; ?>
     </div>
   </div>
+  <link rel="stylesheet" href="<?= $app('assets/ui/ozel-alan.css') . $v('assets/ui/ozel-alan.css') ?>">
+  <script src="<?= $app('assets/ui/ozel-alan.js') . $v('assets/ui/ozel-alan.js') ?>" defer></script>
   <script src="<?= $app('assets/ui/ayarlar.js') . $v('assets/ui/ayarlar.js') ?>" defer></script>
   <script src="<?= $app('assets/ui/ai-model-ayar.js') . $v('assets/ui/ai-model-ayar.js') ?>" defer></script>
   <script src="<?= $app('assets/ui/ikas-yaz-ayar.js') . $v('assets/ui/ikas-yaz-ayar.js') ?>" defer></script>

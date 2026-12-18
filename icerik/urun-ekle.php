@@ -2,8 +2,8 @@
 /**
  * Yeni urun (ikas): resim + kaba metin + fiyat -> AI icerik -> kontrol -> (Asama 2) ikas'a gonder.
  * Mantik: app/urun_ekle.php. ikas'a yazma: ?api=gonder (yalniz yonetici; app/ikas_yaz.php ac/kapa, gelistirmede kapali).
- *   GET  ?api=liste | taslak&id= | onizle&id= | ayarlar | resim&id=&f=&k=360
- *   POST ?api=taslak_ac (multipart) | resim_ekle (multipart) | resim_sirala | kaydet | ai | gonder | sil | kat_kaydet | kat_oner | ayar_kaydet | yenile   (X-CSRF-Token)
+ *   GET  ?api=liste | taslak&id= | onizle&id= | oa_benzer&id= | ayarlar | resim&id=&f=&k=360
+ *   POST ?api=taslak_ac (multipart) | resim_ekle (multipart) | resim_sirala | kaydet | ai | oa_oner | gonder | sil | kat_kaydet | kat_oner | ayar_kaydet | yenile   (X-CSRF-Token)
  */
 require __DIR__ . '/app/auth.php';
 require_login();
@@ -30,11 +30,18 @@ if ($api !== '') {
       if ($api === 'liste') {
         $setler = []; $setHata = '';
         try { $setler = ue_setler(); } catch (Throwable $e) { $setHata = ikas_hata_ipucu($e->getMessage()) ?: 'ikas\'a ulaşılamadı'; }
-        $out(['ok' => true, 'taslaklar' => ue_taslaklar($pdo), 'seriler' => UE_SERILER, 'setler' => $setler, 'set_hata' => $setHata,
+        $oa = []; $oaHata = '';
+        try { $oa = oa_tanimlar(); } catch (Throwable $e) { $oaHata = ikas_hata_ipucu($e->getMessage()) ?: 'ikas\'a ulaşılamadı'; }
+        $out(['ok' => true, 'oa_tanim' => $oa, 'oa_hata' => $oaHata, 'taslaklar' => ue_taslaklar($pdo), 'seriler' => UE_SERILER, 'setler' => $setler, 'set_hata' => $setHata,
               'kategoriler' => ue_kat_liste($pdo), 'kilavuz_var' => ue_kilavuz() !== '', 'durumlar' => UE_DURUMLAR,
               'ikas_yazabilir' => ue_ikas_yazabilir(), 'ikas_neden' => iy_durum()['neden'], 'ikas_magaza' => (string)IKAS_STORE]);
       }
-      if ($api === 'taslak') { $t = ue_taslak($pdo, (int)($_GET['id'] ?? 0)); unset($t['olusturan']); $out(['ok' => true, 'taslak' => $t]); }
+      if ($api === 'taslak') {
+        $t = ue_taslak($pdo, (int)($_GET['id'] ?? 0));
+        if (!array_key_exists('ozel_alanlar', $t['icerik']) && $t['durum'] !== 'gonderildi') { oa_oner_kaydet($pdo, $t['id']); $t = ue_taslak($pdo, $t['id']); } // eski taslak: ilk acilista oneri
+        unset($t['olusturan']); $out(['ok' => true, 'taslak' => $t]);
+      }
+      if ($api === 'oa_benzer') { $t = ue_taslak($pdo, (int)($_GET['id'] ?? 0)); $out(['ok' => true, 'liste' => oa_benzer($pdo, $t, oa_tanimlar())]); }
       if ($api === 'onizle') $out(['ok' => true] + ue_ikas_girdi($pdo, (int)($_GET['id'] ?? 0)));
       if ($api === 'ayarlar') {
         $kod = []; $d = null; try { $d = ue_seri_durumu($pdo); } catch (Throwable $e) {}
@@ -70,6 +77,11 @@ if ($api !== '') {
       case 'gonder':
         if (!ky_is_admin()) $out(['ok' => false, 'hata' => 'ikas\'a gönderim yalnız yöneticide.'], 403);
         $out(['ok' => true, 'taslak' => ue_ikas_gonder($pdo, $id, $kim)]);
+      case 'oa_oner':
+        $t = ue_taslak($pdo, $id); if ($t['durum'] === 'gonderildi') throw new RuntimeException('ikas\'a gönderilmiş ürün');
+        $ic = $t['icerik']; $ic['ozel_alanlar'] = oa_oner($pdo, $t, oa_tanimlar(true));
+        $pdo->prepare('UPDATE urun_taslak SET icerik = ? WHERE id = ?')->execute([json_encode($ic, JSON_UNESCAPED_UNICODE), $id]);
+        $out(['ok' => true, 'taslak' => ue_taslak($pdo, $id), 'oa_tanim' => oa_tanimlar()]);
       case 'sil': ue_taslak_sil($pdo, $id); $out(['ok' => true]);
       case 'kat_kaydet': ue_kat_kaydet($pdo, (array)($b['kategoriler'] ?? [])); $out(['ok' => true, 'kategoriler' => ue_kat_liste($pdo)]);
       case 'kat_oner': $out(['ok' => true, 'oneri' => ue_kat_oneri($pdo)]);
@@ -77,7 +89,7 @@ if ($api !== '') {
         if (array_key_exists('kilavuz', $b)) ue_kilavuz_yaz((string)$b['kilavuz']);
         if (isset($b['model']) && preg_match('/^[a-z0-9.\-]{3,60}$/i', (string)$b['model'])) ky_ai_model_yaz((string)$b['model']);
         $out(['ok' => true]);
-      case 'yenile': $n = ue_kategori_yenile($pdo); ue_setler(true); ue_magaza(true); ue_katalog(true); $out(['ok' => true, 'kategori' => $n]);
+      case 'yenile': $n = ue_kategori_yenile($pdo); ue_setler(true); ue_magaza(true); ue_katalog(true); oa_tanimlar(true); $out(['ok' => true, 'kategori' => $n]);
     }
     $out(['ok' => false, 'hata' => 'bilinmeyen işlem'], 404);
   } catch (RuntimeException $e) {
@@ -103,5 +115,7 @@ ky_ui_baslat('Yeni ürün', 'urun', ['alt_aktif' => 'urun-ekle']);
     <div class="ue-msj" role="status" aria-live="polite" hidden></div>
     <section id="ue-govde" aria-live="polite"><p class="ue-bos">Yükleniyor…</p></section>
   </div>
+  <link rel="stylesheet" href="<?= $v('ozel-alan.css') ?>">
+  <script src="<?= $v('ozel-alan.js') ?>"></script>
   <script src="<?= $v('urun-ekle.js') ?>"></script>
 <?php ky_ui_bitir('');

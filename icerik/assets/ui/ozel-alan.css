@@ -1,0 +1,17 @@
+/* ikas ozel alan cipleri (ozel-alan.js) */
+.oa-alan { padding: 8px 0; border-top: 1px solid var(--cizgi); }
+.oa-alan:first-child { border-top: 0; }
+.oa-ad { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-bottom: 6px; font-size: 13px; color: var(--yazi-2); }
+.oa-ad b { font-weight: 600; }
+.oa-ad small { color: var(--soluk); font-size: 11.5px; font-weight: 400; }
+.oa-ad .oa-k--oneri { color: var(--marka); background: var(--marka-50); border-radius: 99px; padding: 1px 8px; }
+.oa-cipler { display: flex; flex-wrap: wrap; gap: 6px; }
+.oa-cip { font: inherit; font-size: 13.5px; min-height: 34px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--cizgi-2); background: var(--yuzey); color: var(--yazi); cursor: pointer; }
+.oa-cip:hover { border-color: var(--marka-200); }
+.oa-cip:focus-visible { outline: 2px solid var(--marka); outline-offset: 2px; }
+.oa-cip.on { background: var(--marka); border-color: var(--marka); color: #fff; }
+.oa-cip.on.oa-cip--oneri { background: var(--marka-50); color: var(--marka); border: 1.5px dashed var(--marka); }
+.oa-cip.on.oa-cip--oneri::before { content: '✨ '; }
+.oa-cip:disabled { cursor: default; opacity: .75; }
+.oa-metin { max-width: 320px; }
+.oa-yok { color: var(--soluk); font-size: 12.5px; }

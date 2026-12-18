@@ -156,3 +156,15 @@
 
 .ue-ikas-ok { color: var(--yazi); }
 .ue-ikas-eksik { color: #92400e; }
+
+/* ozel alanlar (cipler: ozel-alan.css) */
+.ue-oa { border: 1px solid var(--cizgi); border-radius: var(--r); padding: 10px 12px; margin-bottom: 12px; background: var(--yuzey); }
+.ue-oa-bas { display: flex; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 600; color: var(--yazi-2); }
+.ue-oa-bas small { font-weight: 400; color: var(--soluk); }
+.ue-oa .ue-ipucu { margin: 2px 0 6px; }
+.ue-oa-dug { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ue-oa-benzer { margin-top: 8px; border-top: 1px solid var(--cizgi); padding-top: 8px; }
+.ue-oa-benzer ul { list-style: none; margin: 8px 0 0; padding: 0; max-height: 320px; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+.ue-oa-benzer li button { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; font: inherit; font-size: 13.5px; padding: 8px 10px; border: 1px solid var(--cizgi); border-radius: 8px; background: var(--yuzey); color: var(--yazi); cursor: pointer; }
+.ue-oa-benzer li button:hover, .ue-oa-benzer li button:focus-visible { border-color: var(--marka); background: var(--marka-50); outline: none; }
+.ue-oa-benzer li small { color: var(--soluk); font-size: 12px; }

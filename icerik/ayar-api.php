@@ -1,8 +1,8 @@
 <?php
 /**
  * Ayarlar sayfasindaki dogrudan duzenlenen kucuk ayarlar (yalniz yonetici). Degerler mevcut anahtarlarda kalir (tasima = yalniz arayuz).
- *   GET  ?api=durum
- *   POST ?api=ikas_baslangic {tarih} | kapasite {adet} | hazir_metin {liste[]} | odeme_kural {ertele_gun, tekrar_saat, ertele_uyari} | bildirim_saat {saat}
+ *   GET  ?api=durum | oa_sablon (ikas ozel alan tanimlari + kategoriler + kategori sablonlari)
+ *   POST ?api=ikas_baslangic {tarih} | kapasite {adet} | hazir_metin {liste[]} | odeme_kural {ertele_gun, tekrar_saat, ertele_uyari} | bildirim_saat {saat} | oa_sablon {kat, secim}
  * Yapay zeka modeli: ai-model.php; ikas yazma: ikas-yaz.php.
  */
 require __DIR__ . '/app/auth.php';
@@ -32,6 +32,12 @@ $api = (string)($_GET['api'] ?? '');
 try {
   if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if ($api === 'durum') $out($durum());
+    if ($api === 'oa_sablon') {
+      require_once __DIR__ . '/app/urun_ekle.php';
+      $tan = []; $hata = '';
+      try { $tan = oa_tanimlar(); } catch (Throwable $e) { $hata = ikas_hata_ipucu($e->getMessage()) ?: 'ikas\'a ulaşılamadı'; }
+      $out(['ok' => true, 'tanimlar' => $tan, 'hata' => $hata, 'kategoriler' => ue_kategoriler($pdo), 'sablonlar' => (object)oa_sablonlar()]);
+    }
     $out(['ok' => false, 'hata' => 'bilinmeyen işlem'], 404);
   }
   ky_origin_guard();
@@ -55,6 +61,11 @@ try {
         $n = (int)$b[$k]; if ($n < $en || $n > $ek) throw new RuntimeException("Değer {$en}–{$ek} arasında olmalı.");
         ikas_ayar_yaz('ou_' . $k, (string)$n);
       } break;
+    case 'oa_sablon':
+      require_once __DIR__ . '/app/urun_ekle.php';
+      if (!in_array((string)($b['kat'] ?? ''), array_column(ue_kategoriler($pdo), 'id'), true)) throw new RuntimeException('Kategori bulunamadı.');
+      $s = oa_sablon_kaydet((string)$b['kat'], $b['secim'] ?? []);
+      $out(['ok' => true, 'sablonlar' => (object)$s]);
     case 'bildirim_saat':
       $s = trim((string)($b['saat'] ?? '')); if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $s)) throw new RuntimeException('Saat SS:DD biçiminde olmalı.');
       ikas_ayar_yaz('bl_ozet_saat', $s); break;

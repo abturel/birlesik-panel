@@ -240,6 +240,13 @@
         </div>
         <label>Kişiselleştirme<select name="secenek_set_id"><option value="">— Yok —</option>${T.secenek_set_id && !set(T.secenek_set_id) ? `<option value="${e(T.secenek_set_id)}" selected>⚠ ikas'ta bulunamadı (silinmiş olabilir)</option>` : ''}${V.setler.map(x => `<option value="${e(x.id)}" ${x.id === T.secenek_set_id ? 'selected' : ''}>${e(x.ad)}</option>`).join('')}</select>
           <small class="ue-set-alan">${s ? e(s.alanlar.map(a => a.ad + (a.zorunlu ? '*' : '')).join(' · ')) : ''}</small></label>
+        <div class="ue-oa">
+          <div class="ue-oa-bas"><span>Özel alanlar</span><small class="ue-oa-durum" aria-live="polite"></small></div>
+          <p class="ue-ipucu">ikas'taki ürün özel alanları (sitedeki filtreler). ✨ kesikli olanlar öneridir; tıklayarak değiştir, değişiklik hemen kaydedilir.</p>
+          ${V.oa_hata ? `<div class="ue-not">Özel alanlar ikas'tan okunamadı: ${e(V.oa_hata)}</div>` : '<div class="ue-oa-alanlar"></div>'}
+          ${gon || V.oa_hata ? '' : `<div class="ue-oa-dug"><button type="button" class="dg dg--sade" data-oa-oner>↻ Yeniden öner</button><button type="button" class="dg dg--sade" data-oa-kopya>Benzer üründen kopyala</button></div>
+          <div class="ue-oa-benzer" hidden></div>`}
+        </div>
         <details class="ue-seo" ${ic.meta_baslik || ic.meta_aciklama || ic.slug || (ic.etiketler || []).length ? 'open' : ''}><summary>SEO alanları <small>isteğe bağlı — boş bırakırsan ikas kendisi oluşturur</small></summary>
           <label>Meta başlık ${sayac(0, 60)}<input name="meta_baslik" value="${e(ic.meta_baslik)}" maxlength="200"></label>
           <label>Meta açıklama ${sayac(0, 160)}<textarea name="meta_aciklama" rows="3" maxlength="400">${e(ic.meta_aciklama)}</textarea></label>
@@ -269,11 +276,44 @@
     const fd = new FormData(f), a = {};
     ['baslik', 'aciklama_html', 'meta_baslik', 'meta_aciklama', 'slug', 'etiketler', 'fiyat', 'indirimli_fiyat', 'desi', 'sku', 'barkod', 'secenek_set_id'].forEach(k => { a[k] = fd.get(k) ?? ''; });
     a.kategori_idleri = fd.getAll('kategori_idleri');
+    if (oaCtl) a.ozel_alanlar = oaCtl.deger();
     return a;
+  }
+
+  /* ozel alanlar: cipler (ozel-alan.js); degisiklik kisa gecikmeyle yalniz bu alan kaydedilir */
+  let oaCtl = null, oaT = null;
+  function baglaOzelAlan(f, gon) {
+    const kap = f.querySelector('.ue-oa-alanlar'), dur = f.querySelector('.ue-oa-durum'); oaCtl = null;
+    if (!kap || !window.KyOzelAlan) return;
+    const kaydet = async () => {
+      dur.textContent = 'kaydediliyor…';
+      try { T = (await iste('kaydet', { govde: { id: T.id, alan: { ozel_alanlar: oaCtl.deger() } } })).taslak; dur.textContent = '✓ kaydedildi'; }
+      catch (er) { dur.textContent = ''; msj(er.message, 'hata'); }
+    };
+    oaCtl = KyOzelAlan.ciz(kap, V.oa_tanim || [], (T.icerik || {}).ozel_alanlar || {}, { kaynak: true, kapali: gon, degisti: () => { clearTimeout(oaT); oaT = setTimeout(kaydet, 500); } });
+    const on = f.querySelector('[data-oa-oner]'), ko = f.querySelector('[data-oa-kopya]'), bz = f.querySelector('.ue-oa-benzer');
+    if (on) on.onclick = async () => {
+      on.disabled = true;
+      try { clearTimeout(oaT); const r = await iste('oa_oner', { govde: { id: T.id } }); T = r.taslak; V.oa_tanim = r.oa_tanim; oaCtl = KyOzelAlan.ciz(kap, V.oa_tanim, T.icerik.ozel_alanlar || {}, { kaynak: true, degisti: () => { clearTimeout(oaT); oaT = setTimeout(kaydet, 500); } }); msj('Öneriler yenilendi (elle seçtiklerine dokunulmadı).', 'tamam'); }
+      catch (er) { msj(er.message, 'hata'); } finally { on.disabled = false; }
+    };
+    if (ko) ko.onclick = async () => {
+      if (!bz.hidden) { bz.hidden = true; return; }
+      bz.hidden = false; bz.innerHTML = '<p class="ue-ipucu">Yükleniyor…</p>';
+      try {
+        const L = (await getir('oa_benzer&id=' + T.id)).liste;
+        if (!L.length) { bz.innerHTML = '<p class="ue-ipucu">Seçili kategorilerde özel alanı dolu ikas ürünü yok.</p>'; return; }
+        bz.innerHTML = `<input type="search" placeholder="Ürün ara…" data-bz-ara aria-label="Benzer ürün ara"><ul>${L.map((u, i) => `<li data-ara="${e((u.ad + ' ' + u.sku).toLocaleLowerCase('tr'))}"><button type="button" data-bz="${i}"><b>${e(u.ad)}</b><small>${e(u.sku)} · ${e(u.ozet.join(' · '))}</small></button></li>`).join('')}</ul>`;
+        bz.querySelector('[data-bz-ara]').oninput = ev => { const q = ev.target.value.toLocaleLowerCase('tr'); bz.querySelectorAll('li').forEach(li => { li.hidden = q && !li.dataset.ara.includes(q); }); };
+        bz.querySelector('[data-bz-ara]').addEventListener('keydown', ev => { if (ev.key === 'Enter') ev.preventDefault(); });
+        bz.querySelector('ul').onclick = ev => { const b = ev.target.closest('[data-bz]'); if (!b) return; oaCtl.ayarla(Object.assign(oaCtl.deger(), L[+b.dataset.bz].secim)); bz.hidden = true; msj('Özel alanlar kopyalandı: ' + L[+b.dataset.bz].ad, 'tamam'); kaydet(); };
+      } catch (er) { bz.innerHTML = `<p class="ue-hata">${e(er.message)}</p>`; }
+    };
   }
 
   function baglaDetay() {
     const f = govde.querySelector('.ue-sag'), hata = f.querySelector('.ue-hata');
+    baglaOzelAlan(f, T.durum === 'gonderildi');
     const sayaclar = () => f.querySelectorAll('.ue-say').forEach(s => { const el = s.parentElement.querySelector('input,textarea'); const n = el.value.length, en = +s.dataset.en; s.textContent = en ? `${n}/${en}` : `${n} karakter`; s.classList.toggle('fazla', en > 0 && n > en); });
     sayaclar(); f.addEventListener('input', sayaclar);
     // aciklama gorunum / HTML
@@ -308,7 +348,7 @@
     };
     f.querySelector('[data-onizle]').onclick = async () => {
       const pre = f.querySelector('.ue-pre');
-      try { const r = await getir('onizle&id=' + T.id); pre.textContent = (r.sorunlar.length ? '⚠ Eksik: ' + r.sorunlar.join(', ') + '\n' : '✓ Gönderime hazır\n') + ((r.bilgi || []).length ? 'ℹ ' + r.bilgi.join(', ') + '\n' : '') + '\n' + JSON.stringify(r.girdi, null, 2); pre.hidden = false; }
+      try { const r = await getir('onizle&id=' + T.id); pre.textContent = (r.sorunlar.length ? '⚠ Eksik: ' + r.sorunlar.join(', ') + '\n' : '✓ Gönderime hazır\n') + ((r.bilgi || []).length ? 'ℹ ' + r.bilgi.join(', ') + '\n' : '') + ((r.ozel_alanlar || []).length ? '\nÖzel alanlar:\n' + r.ozel_alanlar.map(x => '  • ' + x).join('\n') + '\n' : '') + '\n' + JSON.stringify(r.girdi, null, 2); pre.hidden = false; }
       catch (er) { pre.textContent = er.message; pre.hidden = false; }
     };
     const ai = govde.querySelector('[data-ai]'); if (ai) ai.onclick = () => { if (T.icerik.baslik && !confirm('İçerik baştan yazılsın mı? Elle yaptığın metin düzeltmeleri gider.')) return; aiCalistir(); };

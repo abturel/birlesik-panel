@@ -104,6 +104,52 @@
     if (t === 'odeme') kaydet(t, 'odeme_kural', { ertele_gun: +v('ertele_gun'), tekrar_saat: +v('tekrar_saat'), ertele_uyari: +v('ertele_uyari') }, 'Kurallar kaydedildi.');
     if (t === 'telegram') kaydet(t, 'bildirim_saat', { saat: v('saat') }, 'Özet saati kaydedildi.');
   });
+  /* ---------- ozel alan sablonlari (kategoriye gore; Yeni urun onerisi) ---------- */
+  (function () {
+    var x = k('oa'); if (!x || !window.KyOzelAlan) return;
+    var D = null, ctl = null;
+    function ozet(s) {
+      return D.tanimlar.map(function (a) {
+        var v = s[a.id]; if (!v) return '';
+        if (v.o) { var ad = {}; a.secenekler.forEach(function (o) { ad[o.id] = o.ad; }); return a.ad + ': ' + v.o.map(function (i) { return ad[i] || '?'; }).join(', '); }
+        return a.ad + ': ' + (v.v === 'true' ? 'Evet' : v.v === 'false' ? 'Hayır' : v.v);
+      }).filter(Boolean).join(' · ');
+    }
+    function liste() {
+      var ad = {}; D.kategoriler.forEach(function (c) { ad[c.id] = c.ad; });
+      var ids = Object.keys(D.sablonlar);
+      x.querySelector('.ay-oa-liste').innerHTML = ids.length ? '<b>Tanımlı şablonlar</b><ul class="ay-liste">' + ids.map(function (i) { return '<li><a href="#" data-oa-sec="' + e(i) + '">' + e(ad[i] || 'silinmiş kategori') + '</a>: ' + e(ozet(D.sablonlar[i])) + '</li>'; }).join('') + '</ul>' : '<p class="ay-yardim">Henüz şablon yok.</p>';
+      var sel = x.querySelector('[name=oa_kat]'), v = sel.value;
+      sel.innerHTML = '<option value="">— Kategori seç —</option>' + D.kategoriler.map(function (c) { return '<option value="' + e(c.id) + '">' + (D.sablonlar[c.id] ? '✓ ' : '') + e(c.ad) + '</option>'; }).join('');
+      sel.value = v;
+    }
+    function sec() {
+      var kat = x.querySelector('[name=oa_kat]').value, g = x.querySelector('.ay-oa-govde');
+      g.hidden = !kat; if (!kat) return;
+      ctl = KyOzelAlan.ciz(x.querySelector('.ay-oa-alanlar'), D.tanimlar, D.sablonlar[kat] || {}, {});
+    }
+    function kaydet(secim, basari) {
+      var kat = x.querySelector('[name=oa_kat]').value; if (!kat) return;
+      iste('oa_sablon', { kat: kat, secim: secim }).then(function (r) { D.sablonlar = r.sablonlar; liste(); if (!Object.keys(secim).length) sec(); msj(x, basari); }).catch(function (er) { msj(x, er.message, true); });
+    }
+    iste('oa_sablon').then(function (d) {
+      D = d; if (Array.isArray(D.sablonlar)) D.sablonlar = {};
+      if (d.hata) { x.innerHTML = '<p class="ay-kotu">ikas özel alanları okunamadı: ' + e(d.hata) + '</p>'; return; }
+      x.innerHTML = '<p class="ay-yardim">Seçilen kategoride açılan yeni ürünlerde bu değerler <b>öneri</b> olarak gelir (ürün anlatımında açıkça yazan değer önce gelir). Alan ve seçenekler ikas\'tan okunur; ikas\'ta yeni alan/seçenek eklenince burada da görünür (en geç 10 dakika).</p>'
+        + '<div class="ay-satir"><label>Kategori<select name="oa_kat"></select></label></div>'
+        + '<div class="ay-oa-govde" hidden><div class="ay-oa-alanlar"></div><div class="ay-satir"><button type="button" class="dg dg--ana" data-oa="kaydet">Şablonu kaydet</button><button type="button" class="dg dg--sade" data-oa="temizle">Şablonu kaldır</button></div></div>'
+        + '<p class="ay-msj"></p><div class="ay-oa-liste"></div>';
+      liste();
+      x.querySelector('[name=oa_kat]').onchange = sec;
+      x.addEventListener('click', function (ev) {
+        var a = ev.target.closest('[data-oa-sec]'); if (a) { ev.preventDefault(); x.querySelector('[name=oa_kat]').value = a.getAttribute('data-oa-sec'); sec(); return; }
+        var b = ev.target.closest('[data-oa]'); if (!b) return;
+        if (b.getAttribute('data-oa') === 'kaydet') kaydet(ctl.deger(), 'Şablon kaydedildi.');
+        else if (confirm('Bu kategorinin özel alan şablonu kaldırılsın mı?')) kaydet({}, 'Şablon kaldırıldı.');
+      });
+    }).catch(function (er) { x.innerHTML = '<p class="ay-kotu">' + e(er.message) + '</p>'; });
+  })();
+
   iste('durum').then(ciz).catch(function (er) { kok.querySelectorAll('.ay-k').forEach(function (x) { x.innerHTML = '<p class="ay-kotu">' + e(er.message) + '</p>'; }); });
   hashten();
 })();

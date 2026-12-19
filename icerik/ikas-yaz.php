@@ -2,7 +2,7 @@
 /**
  * ikas urun yazma anahtari + ac/kapa (app/ikas_yaz.php). Yalniz yonetici. Anahtar hicbir yanitta donmez (yalniz maske).
  *   GET  ?api=durum
- *   POST ?api=anahtar {client_id, client_secret} (kaydeder + test) | test | ac {acik} | stok {adet} | sil   (X-CSRF-Token)
+ *   POST ?api=anahtar {client_id, client_secret} (kaydeder + test) | test | ac {acik} | stok {adet} | yayin {kanallar[], varsayilan} | sil   (X-CSRF-Token)
  */
 require __DIR__ . '/app/auth.php';
 require_login();
@@ -15,7 +15,11 @@ if (!ky_is_admin()) $out(['ok' => false, 'hata' => 'Yalnız yönetici.'], 403);
 $api = (string)($_GET['api'] ?? '');
 try {
   if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    if ($api === 'durum') $out(['ok' => true] + iy_durum());
+    if ($api === 'durum') {
+      $kan = []; try { require_once __DIR__ . '/app/urun_ekle.php'; $kan = array_values(array_filter(ue_magaza()['kanallar'] ?? [], static fn($k) => ($k['id'] ?? '') !== 'ADMIN' && ($k['type'] ?? '') !== 'ADMIN')); } catch (Throwable $e) {}
+      $sec = iy_yayin_kanallari($kan);
+      $out(['ok' => true, 'kanallar' => array_map(static fn($k) => ['id' => $k['id'], 'ad' => $k['name'], 'tur' => $k['type'], 'secili' => in_array($k['id'], $sec, true)], $kan)] + iy_durum());
+    }
     $out(['ok' => false, 'hata' => 'bilinmeyen işlem'], 404);
   }
   ky_origin_guard();
@@ -32,6 +36,7 @@ try {
       iy_test(); $out(['ok' => true] + iy_durum());
     case 'ac': iy_ac_kapa(!empty($b['acik'])); $out(['ok' => true] + iy_durum());
     case 'stok': iy_stok_yaz((int)($b['adet'] ?? -1)); $out(['ok' => true] + iy_durum());
+    case 'yayin': iy_yayin_yaz((array)($b['kanallar'] ?? []), !empty($b['varsayilan'])); $out(['ok' => true] + iy_durum());
     case 'sil': iy_anahtar_sil(); $out(['ok' => true] + iy_durum());
   }
   $out(['ok' => false, 'hata' => 'bilinmeyen işlem'], 404);

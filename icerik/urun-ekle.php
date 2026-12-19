@@ -2,7 +2,8 @@
 /**
  * Yeni urun (ikas): resim + kaba metin + fiyat -> AI icerik -> kontrol -> (Asama 2) ikas'a gonder.
  * Mantik: app/urun_ekle.php. ikas'a yazma: ?api=gonder (yalniz yonetici; app/ikas_yaz.php ac/kapa, gelistirmede kapali).
- *   GET  ?api=liste | taslak&id= | onizle&id= | oa_benzer&id= | ayarlar | resim&id=&f=&k=360
+ *   GET  ?api=liste | taslak&id= | onizle&id=[&yayinla=0|1] | oa_benzer&id= | kaynaklar | ayarlar | resim&id=&f=&k=360
+ *   taslak_ac: kaynak_id verilirse (benzer urunden) bos alanlar o ikas urununden gelir (app/urun_kaynak.php). gonder {id, yayinla}.
  *   POST ?api=taslak_ac (multipart) | resim_ekle (multipart) | resim_sirala | kaydet | ai | oa_oner | gonder | sil | kat_kaydet | kat_oner | ayar_kaydet | yenile   (X-CSRF-Token)
  */
 require __DIR__ . '/app/auth.php';
@@ -30,11 +31,13 @@ if ($api !== '') {
       if ($api === 'liste') {
         $setler = []; $setHata = '';
         try { $setler = ue_setler(); } catch (Throwable $e) { $setHata = ikas_hata_ipucu($e->getMessage()) ?: 'ikas\'a ulaşılamadı'; }
+        $yayin = ['varsayilan' => iy_yayin_varsayilan(), 'kanallar' => []];
+        try { $m = ue_magaza(); $ids = iy_yayin_kanallari($m['kanallar']); $yayin['kanallar'] = array_values(array_map(static fn($k) => $k['name'], array_filter($m['kanallar'], static fn($k) => in_array($k['id'], $ids, true)))); } catch (Throwable $e) {}
         $oa = []; $oaHata = '';
         try { $oa = oa_tanimlar(); } catch (Throwable $e) { $oaHata = ikas_hata_ipucu($e->getMessage()) ?: 'ikas\'a ulaşılamadı'; }
         $out(['ok' => true, 'oa_tanim' => $oa, 'oa_hata' => $oaHata, 'taslaklar' => ue_taslaklar($pdo), 'seriler' => UE_SERILER, 'setler' => $setler, 'set_hata' => $setHata,
               'kategoriler' => ue_kat_liste($pdo), 'kilavuz_var' => ue_kilavuz() !== '', 'durumlar' => UE_DURUMLAR,
-              'ikas_yazabilir' => ue_ikas_yazabilir(), 'ikas_neden' => iy_durum()['neden'], 'ikas_magaza' => (string)IKAS_STORE]);
+              'ikas_yazabilir' => ue_ikas_yazabilir(), 'ikas_neden' => iy_durum()['neden'], 'ikas_magaza' => (string)IKAS_STORE, 'yayin' => $yayin]);
       }
       if ($api === 'taslak') {
         $t = ue_taslak($pdo, (int)($_GET['id'] ?? 0));
@@ -42,7 +45,8 @@ if ($api !== '') {
         unset($t['olusturan']); $out(['ok' => true, 'taslak' => $t]);
       }
       if ($api === 'oa_benzer') { $t = ue_taslak($pdo, (int)($_GET['id'] ?? 0)); $out(['ok' => true, 'liste' => oa_benzer($pdo, $t, oa_tanimlar())]); }
-      if ($api === 'onizle') $out(['ok' => true] + ue_ikas_girdi($pdo, (int)($_GET['id'] ?? 0)));
+      if ($api === 'onizle') $out(['ok' => true] + ue_ikas_girdi($pdo, (int)($_GET['id'] ?? 0), isset($_GET['yayinla']) ? $_GET['yayinla'] === '1' : null));
+      if ($api === 'kaynaklar') $out(['ok' => true, 'liste' => uk_liste()]);
       if ($api === 'ayarlar') {
         $kod = []; $d = null; try { $d = ue_seri_durumu($pdo); } catch (Throwable $e) {}
         if ($d) foreach (array_keys(UE_SERILER) as $on) $kod[$on] = ue_sonraki_kod($pdo, $on, $d);
@@ -76,7 +80,7 @@ if ($api !== '') {
         $out(['ok' => true, 'taslak' => $tt, 'ai_uyari' => $uy && strtotime($uy['zaman']) >= time() - 600 ? $uy['metin'] : null]);
       case 'gonder':
         if (!ky_is_admin()) $out(['ok' => false, 'hata' => 'ikas\'a gönderim yalnız yöneticide.'], 403);
-        $out(['ok' => true, 'taslak' => ue_ikas_gonder($pdo, $id, $kim)]);
+        $out(['ok' => true, 'taslak' => ue_ikas_gonder($pdo, $id, $kim, array_key_exists('yayinla', $b) ? !empty($b['yayinla']) : null)]);
       case 'oa_oner':
         $t = ue_taslak($pdo, $id); if ($t['durum'] === 'gonderildi') throw new RuntimeException('ikas\'a gönderilmiş ürün');
         $ic = $t['icerik']; $ic['ozel_alanlar'] = oa_oner($pdo, $t, oa_tanimlar(true));
@@ -110,6 +114,7 @@ ky_ui_baslat('Yeni ürün', 'urun', ['alt_aktif' => 'urun-ekle']);
       <div><h1>Yeni ürün</h1><p>Resimleri ekle, ürünü kendi cümlelerinle anlat, fiyatı gir — ürün adını ve açıklamayı sistem yazar.</p></div>
       <span class="bosluk"></span>
       <?php if (ky_ui_gomulu()): ?><button class="dg" type="button" data-git="ayar">Ayarlar</button><?php else: ?><a class="dg" href="<?= ky_e(ky_app_url('ayarlar.php#urun-icerik/urun-ekle')) ?>" title="Ayarlar sayfasında açılır">⚙️ Ayarlar</a><?php endif; ?>
+      <button class="dg" type="button" data-git="toplu">Toplu ekle</button>
       <button class="dg dg--ana" type="button" data-git="yeni">+ Yeni ürün</button>
     </header>
     <div class="ue-msj" role="status" aria-live="polite" hidden></div>

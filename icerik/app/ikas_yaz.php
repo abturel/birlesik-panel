@@ -32,7 +32,7 @@ function iy_durum(): array {
     : (!iy_tanimli() ? 'Yazma anahtarı girilmedi.' : (!iy_acik() ? 'Gönderme kapalı (Ayarlar\'dan açılır).' : ''));
   return ['tanimli' => iy_tanimli(), 'id_maske' => iy_maske($i), 'acik' => iy_acik(), 'gelistirme' => ky_gelistirme(),
           'yazabilir' => iy_yazabilir(), 'neden' => $neden, 'stok' => iy_stok(), 'test' => iy_test_sonucu(),
-          'magaza' => (string)IKAS_STORE, 'kaydeden' => ikas_ayar('ikas_yaz_kaydeden', '')];
+          'magaza' => (string)IKAS_STORE, 'kaydeden' => ikas_ayar('ikas_yaz_kaydeden', ''), 'yayin_varsayilan' => iy_yayin_varsayilan(), 'yayin_ayar' => iy_yayin_ayar()];
 }
 
 function iy_anahtar_kaydet(string $id, string $secret, string $kim): void {
@@ -57,6 +57,20 @@ function iy_ac_kapa(bool $ac): void {
     $t = iy_test_sonucu(); if (!$t || empty($t['ok'])) throw new RuntimeException('Önce bağlantı testi başarılı olmalı.');
   }
   ikas_ayar_yaz('ikas_yaz_acik', $ac ? '1' : '0');
+}
+/** Yayina alma (Ahmet 19.12.2026): "Gönder ve yayınla" secilirse bu kanallarda VISIBLE acilir. Ayar yoksa: STOREFRONT turundeki kanallar (kyhome). */
+function iy_yayin_ayar(): ?array { $j = json_decode((string)ikas_ayar('ikas_yaz_yayin_kanal', ''), true); return is_array($j) ? array_values(array_filter($j, 'is_string')) : null; }
+function iy_yayin_kanallari(array $kanallar): array {
+  $a = iy_yayin_ayar(); $o = [];
+  foreach ($kanallar as $k) { $id = (string)($k['id'] ?? ''); if ($id === '' || $id === 'ADMIN' || ($k['type'] ?? '') === 'ADMIN') continue;
+    if ($a === null ? ($k['type'] ?? '') === 'STOREFRONT' : in_array($id, $a, true)) $o[] = $id; }
+  return $o;
+}
+function iy_yayin_varsayilan(): bool { return ikas_ayar('ikas_yaz_yayin', '0') === '1'; }
+function iy_yayin_yaz(array $kanalIdleri, bool $varsayilan): void {
+  $k = array_values(array_unique(array_filter(array_map('strval', $kanalIdleri), static fn($x) => preg_match('/^[A-Za-z0-9-]{1,64}$/', $x) && $x !== 'ADMIN')));
+  ikas_ayar_yaz('ikas_yaz_yayin_kanal', json_encode($k));
+  ikas_ayar_yaz('ikas_yaz_yayin', $varsayilan ? '1' : '0');
 }
 function iy_stok_yaz(int $n): void {
   if ($n < 0 || $n > 100000) throw new RuntimeException('Stok 0–100000 arası olmalı.');

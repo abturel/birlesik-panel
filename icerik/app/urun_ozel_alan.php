@@ -99,10 +99,11 @@ function oa_sablon_kaydet(string $katId, $secim): array {
 function oa_norm(string $s): string { return ' ' . trim(preg_replace('/[^a-z0-9]+/', ' ', ikas_norm($s))) . ' '; }
 
 /** Anlatimdan secim: alan basina eslesen secenekler. Bilesik secenek ("Şakayık, Lilyum") tum parcalari geciyorsa secilir; kapsanan tekliler dusulur. */
-function oa_metinden(string $metin, array $tanim): array {
+function oa_metinden(string $metin, array $tanim, bool $cikarim = true): array {
   $m = oa_norm($metin);
   $m = preg_replace('/ \d+ (adet )?(cikolata|cikolatali|truf)/', ' $2', $m);   // "80 çikolata": çiçek adedi değil
   $m = preg_replace('/ (\d+ )?anne gul\w*/', ' ', $m);                      // "2 anne gülü": çiçek cinsi/adedi değil
+  $m = preg_replace('/ [a-z0-9]+ (li |lu )?yerine /', ' ', $m);             // "beyaz yerine pembe": eskisi sayılmaz (benzer üründen farkı)
   $o = [];
   foreach ($tanim as $a) {
     if ($a['tur'] !== 'cip' || !$a['secenekler']) continue;
@@ -130,8 +131,8 @@ function oa_metinden(string $metin, array $tanim): array {
     usort($kalan, static fn($x, $y) => count($y['p']) <=> count($x['p']));
     $o[$a['id']] = ['o' => array_column($a['coklu'] ? $kalan : array_slice($kalan, 0, 1), 'id'), 'k' => 'anlatim'];
   }
-  // Set Çeşidi: açıkça yazılmadıysa içerikten (buket + çikolata = 2'li, + tepsi = 3'lü; yalnız buket / yalnız çikolata)
-  foreach ($tanim as $a) {
+  // Set Çeşidi: açıkça yazılmadıysa içerikten (buket + çikolata = 2'li, + tepsi = 3'lü; yalnız buket / yalnız çikolata). Yalniz farki anlatan metinde ($cikarim=false) yapilmaz.
+  if ($cikarim) foreach ($tanim as $a) {
     if (isset($o[$a['id']]) || !str_contains(oa_norm($a['ad']), ' set cesidi ')) continue;
     $buket = (bool)preg_match('/ (buket|aranjman|gul|sakayik|lilyum|manolya|lale|orkide|cicek)/', $m);
     $cik = (bool)preg_match('/ (cikolata|sunumluk|truf)/', $m);

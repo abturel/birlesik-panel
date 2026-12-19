@@ -78,3 +78,7 @@
 .ay-oa-alanlar { margin-top: 10px; border: 1px solid var(--cizgi); border-radius: var(--k-sm); padding: 4px 12px; background: var(--yuzey); }
 .ay-oa-liste { margin-top: 12px; font-size: 13px; }
 .ay-oa select { font: 14px var(--font); padding: 9px 10px; border: 1px solid var(--cizgi-2); border-radius: var(--k-sm); background: var(--yuzey); }
+.iy-yayin { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--cizgi); }
+.iy-yayin p { margin: 4px 0 0; font-size: 13px; color: var(--soluk); }
+.iy-yayin .iy-satir { margin-top: 6px; padding-top: 0; border-top: 0; gap: 4px 18px; }
+.iy-yayin small { font-weight: 400; color: var(--soluk); }

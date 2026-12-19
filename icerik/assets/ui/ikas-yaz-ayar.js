@@ -24,6 +24,9 @@
       + '<label class="iy-anahtar"><input type="checkbox" data-iy="ac" ' + (d.acik ? 'checked' : '') + (d.gelistirme ? ' disabled' : '') + '> ikas\'a gönderme açık</label>'
       + '<label class="iy-stok">Yeni ürün stoğu<input type="number" min="0" max="100000" value="' + e(d.stok) + '" data-iy="stok"></label>'
       + '<button type="button" class="dg dg--sade" data-iy="sil">Anahtarı kaldır</button></div>';
+    if (d.tanimli || d.gelistirme) h += '<div class="iy-yayin"><b>Yayınlama</b><p>Yeni ürün ekranında <i>Hemen yayınla</i> işaretlenirse ürün bu kanallarda görünür açılır; işaretlenmezse gizli açılır.</p>'
+      + ((d.kanallar || []).length ? '<div class="iy-satir">' + d.kanallar.map(function (k) { return '<label class="iy-anahtar"><input type="checkbox" data-iy-kanal value="' + e(k.id) + '" ' + (k.secili ? 'checked' : '') + '> ' + e(k.ad) + ' <small>' + e(k.tur === 'STOREFRONT' ? 'site' : k.tur) + '</small></label>'; }).join('') + '</div>' : '<p class="iy-kotu">Satış kanalları ikas\'tan okunamadı.</p>')
+      + '<label class="iy-anahtar"><input type="checkbox" data-iy-yv ' + (d.yayin_varsayilan ? 'checked' : '') + '> Gönderirken <i>Hemen yayınla</i> işaretli gelsin</label></div>';
     if (msj) h += '<p class="iy-msj ' + (hata ? 'iy-kotu' : '') + '" role="status">' + e(msj) + '</p>';
     g.innerHTML = h; bagla(d);
   }
@@ -45,6 +48,11 @@
       calis(iste('ac', { acik: ac }), ac ? 'Gönderme açıldı.' : 'Gönderme kapatıldı.');
     };
     if ((x = g.querySelector('[data-iy=stok]'))) x.onchange = function () { calis(iste('stok', { adet: +this.value }), 'Stok varsayılanı kaydedildi.'); };
+    var yayin = function () {
+      var k = [].slice.call(g.querySelectorAll('[data-iy-kanal]:checked')).map(function (c) { return c.value; }), yv = g.querySelector('[data-iy-yv]');
+      iste('yayin', { kanallar: k, varsayilan: !!(yv && yv.checked) }).then(function () { yukle(); }).catch(function (er) { yukle(er.message); });
+    };
+    [].forEach.call(g.querySelectorAll('[data-iy-kanal], [data-iy-yv]'), function (c) { c.onchange = yayin; });
     if ((x = g.querySelector('[data-iy=sil]'))) x.onclick = function () { if (confirm('ikas yazma anahtarı panelden kaldırılsın mı? (ikas\'taki uygulama silinmez.)')) calis(iste('sil', {}), 'Anahtar kaldırıldı.'); };
   }
   yukle();

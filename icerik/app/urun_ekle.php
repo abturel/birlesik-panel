@@ -60,6 +60,7 @@ function ue_kategori_yenile(PDO $pdo): int {
   $d = ikas_graphql('query { listCategory { id name } }'); $n = 0;
   $st = $pdo->prepare('INSERT INTO ikas_kategori (id, ad) VALUES (?,?) ON DUPLICATE KEY UPDATE ad = VALUES(ad)');
   foreach ((array)($d['listCategory'] ?? []) as $k) if (!empty($k['id'])) { $st->execute([mb_substr((string)$k['id'], 0, 64), mb_substr(trim((string)($k['name'] ?? '')), 0, 160)]); $n++; }
+  ue_kat_agac(true);
   return $n;
 }
 
@@ -72,18 +73,27 @@ function ue_magaza(bool $yenile = false): array {
   }, $yenile);
 }
 
-/** ikas'taki urunlerin ozeti (kategori onerisi, kod sirasi, ozel alan onerisi/kopyalama icin): [{ts, sku, ad, set, kat:[], desi, oa:[[alanId, secenekId, deger]]}] */
+/** ikas'taki urunlerin ozeti (kategori onerisi, kod sirasi, ozel alan onerisi/kopyalama, benzer urunden yeni urun icin):
+ *  [{id, ts, sku, ad, set, kat:[], desi, fiyat, ind, img (kapak resmi id), oa:[[alanId, secenekId, deger]]}] */
 function ue_katalog(bool $yenile = false): array {
-  return ue_onbellek('katalog', 3600, static function () {
+  $f = static function () {
     $o = [];
     for ($p = 1; $p <= 20; $p++) {
-      $d = ikas_graphql('query($p:Int){ listProduct(pagination:{limit:100,page:$p}){ data{ name createdAt productOptionSetId categoryIds attributes{ productAttributeId productAttributeOptionId value } variants{ sku weight } } } }', ['p' => $p])['listProduct']['data'] ?? [];
-      foreach ($d as $u) $o[] = ['ts' => (int)($u['createdAt'] ?? 0), 'sku' => (string)($u['variants'][0]['sku'] ?? ''), 'ad' => mb_substr(trim((string)($u['name'] ?? '')), 0, 200), 'set' => $u['productOptionSetId'] ?? null, 'kat' => $u['categoryIds'] ?? [], 'desi' => $u['variants'][0]['weight'] ?? null,
-                                 'oa' => array_map(static fn($x) => [(string)$x['productAttributeId'], $x['productAttributeOptionId'] ?? null, $x['value'] ?? null], $u['attributes'] ?? [])];
+      $d = ikas_graphql('query($p:Int){ listProduct(pagination:{limit:100,page:$p}){ data{ id name createdAt productOptionSetId categoryIds attributes{ productAttributeId productAttributeOptionId value } variants{ sku weight prices{ sellPrice discountPrice } images{ imageId isMain order } } } } }', ['p' => $p])['listProduct']['data'] ?? [];
+      foreach ($d as $u) {
+        $v = $u['variants'][0] ?? []; $fy = $v['prices'][0] ?? []; $im = $v['images'] ?? [];
+        usort($im, static fn($a, $b) => [empty($a['isMain']), $a['order'] ?? 0] <=> [empty($b['isMain']), $b['order'] ?? 0]); // kapak once
+        $o[] = ['id' => (string)($u['id'] ?? ''), 'ts' => (int)($u['createdAt'] ?? 0), 'sku' => (string)($v['sku'] ?? ''), 'ad' => mb_substr(trim((string)($u['name'] ?? '')), 0, 200), 'set' => $u['productOptionSetId'] ?? null, 'kat' => $u['categoryIds'] ?? [], 'desi' => $v['weight'] ?? null,
+                'fiyat' => $fy['sellPrice'] ?? null, 'ind' => $fy['discountPrice'] ?? null, 'img' => $im[0]['imageId'] ?? null,
+                'oa' => array_map(static fn($x) => [(string)$x['productAttributeId'], $x['productAttributeOptionId'] ?? null, $x['value'] ?? null], $u['attributes'] ?? [])];
+      }
       if (count($d) < 100) break;
     }
     return $o;
-  }, $yenile);
+  };
+  $k = ue_onbellek('katalog', 3600, $f, $yenile);
+  if (!$yenile && $k && !array_key_exists('id', $k[0])) { try { $k = ue_onbellek('katalog', 3600, $f, true); } catch (Throwable $e) {} } // eski bicimdeki onbellek
+  return $k;
 }
 
 /* ---------- kategori varsayilanlari ---------- */
@@ -102,8 +112,18 @@ function ue_seri_esle(string $onek): ?string {
 function ue_kat_liste(PDO $pdo): array {
   $r = $pdo->query('SELECT k.id, k.ad, COALESCE(a.oncelik, 500) oncelik, COALESCE(a.haric, 0) haric, v.desi, v.secenek_set_id, v.set_icerikten, v.sku_onek, v.yazim_notu
     FROM ikas_kategori k LEFT JOIN ikas_kategori_ayar a ON a.ad = k.ad LEFT JOIN urun_kategori_varsayilan v ON v.ad = k.ad ORDER BY haric, oncelik, k.ad')->fetchAll(PDO::FETCH_ASSOC);
-  foreach ($r as &$k) { $k['oncelik'] = (int)$k['oncelik']; $k['haric'] = (int)$k['haric']; $k['set_icerikten'] = (int)$k['set_icerikten']; $k['desi'] = $k['desi'] !== null ? (float)$k['desi'] : null; }
+  $ust = ue_kat_agac();
+  foreach ($r as &$k) { $k['oncelik'] = (int)$k['oncelik']; $k['haric'] = (int)$k['haric']; $k['set_icerikten'] = (int)$k['set_icerikten']; $k['desi'] = $k['desi'] !== null ? (float)$k['desi'] : null; $k['ust'] = $ust[$k['id']] ?? null; }
   return $r;
+}
+/** Kategori agaci: [kategoriId => ustKategoriId|null] (ikas parentId; yalniz gorunum: urun alt kategoriye baglanir, ust otomatik eklenmez). */
+function ue_kat_agac(bool $yenile = false): array {
+  try {
+    return ue_onbellek('kat-agac', 3600, static function () {
+      $o = []; foreach (ikas_graphql('{ listCategory { id parentId } }')['listCategory'] ?? [] as $k) if (!empty($k['id'])) $o[(string)$k['id']] = $k['parentId'] ? (string)$k['parentId'] : null;
+      return $o;
+    }, $yenile);
+  } catch (Throwable $e) { return []; } // okunamazsa duz liste
 }
 function ue_kategoriler(PDO $pdo): array { return array_map(static fn($k) => ['id' => $k['id'], 'ad' => $k['ad']], ue_kat_liste($pdo)); }
 
@@ -211,6 +231,8 @@ function ue_para($v): ?float { if ($v === null || $v === '') return null; $v = s
 /** Yeni taslak. $d: kategori_idleri[] (en az 1), sku_onek, desi, secenek_set_id ('' | id | '__icerik'), kaba_metin, fiyat, indirimli_fiyat.
  *  Bos birakilan standart bilgi secilen kategorilerin varsayilanindan gelir. */
 function ue_taslak_ac(PDO $pdo, array $d, string $kim): int {
+  $kaynak = (string)($d['kaynak_id'] ?? '') !== '' ? uk_oku((string)$d['kaynak_id']) : null; // benzer urunden: bos alanlar kaynaktan
+  if ($kaynak) $d = uk_forma($d, $kaynak);
   $gecerli = array_column(ue_kat_liste($pdo), 'id');
   $kat = array_values(array_unique(array_filter(array_map('strval', (array)($d['kategori_idleri'] ?? [])), static fn($x) => in_array($x, $gecerli, true))));
   if (!$kat) throw new RuntimeException('en az bir kategori seçin');
@@ -222,19 +244,21 @@ function ue_taslak_ac(PDO $pdo, array $d, string $kim): int {
   $icerikten = $setG === '__icerik';
   $set = $icerikten ? ($v['secenek_set_id'][0] ?? null) : (preg_match('/^[A-Za-z0-9-]{1,64}$/', $setG) ? $setG : null);
   $metin = trim((string)($d['kaba_metin'] ?? ''));
-  if ($metin === '' || mb_strlen($metin) > 6000) throw new RuntimeException('ürünü birkaç cümleyle anlatın (en çok 6000 karakter)');
+  if ($metin === '' || mb_strlen($metin) > 6000) throw new RuntimeException($kaynak ? 'benzer üründen farkını yazın (örn. beyaz yerine pembe şakayık)' : 'ürünü birkaç cümleyle anlatın (en çok 6000 karakter)');
   $fiyat = ue_para($d['fiyat'] ?? null); if (!$fiyat) throw new RuntimeException('satış fiyatını girin');
   $ind = ue_para($d['indirimli_fiyat'] ?? null);
   if ($ind !== null && $ind >= $fiyat) throw new RuntimeException('indirimli fiyat satış fiyatından küçük olmalı');
-  $ic = $icerikten ? ['set_icerikten' => 1] : new stdClass();
+  $ic = $icerikten ? ['set_icerikten' => 1] : [];
+  if ($kaynak) $ic = uk_icerik($kaynak, $metin) + $ic;
+  if (!$ic) $ic = new stdClass();
   $pdo->beginTransaction();
   try {
     $sku = ue_kod_uret($pdo, $seri);
     $pdo->prepare('INSERT INTO urun_taslak (durum, kaba_metin, fiyat, indirimli_fiyat, desi, secenek_set_id, kategori_idleri, sku, barkod, icerik, gorseller, olusturan) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-        ->execute(['taslak', $metin, $fiyat, $ind, $desi, $set, json_encode($kat), $sku, null, json_encode($ic), '[]', mb_substr($kim, 0, 60)]);
+        ->execute(['taslak', $metin, $fiyat, $ind, $desi, $set, json_encode($kat), $sku, null, json_encode($ic, JSON_UNESCAPED_UNICODE), '[]', mb_substr($kim, 0, 60)]);
     $id = (int)$pdo->lastInsertId();
     $pdo->commit();
-    oa_oner_kaydet($pdo, $id); // ozel alan onerisi (anlatim + kategori)
+    if (!$kaynak) oa_oner_kaydet($pdo, $id); // ozel alan onerisi (anlatim + kategori); kaynakliysa kaynaktan geldi
     return $id;
   } catch (Throwable $e) { $pdo->rollBack(); throw $e; }
 }
@@ -405,7 +429,8 @@ function ue_ai_istem(PDO $pdo, array $t, array $setler, array $katAd): array {
   $u .= "Satış fiyatı: " . $t['fiyat'] . " TL" . ($t['indirimli_fiyat'] ? " (indirimli " . $t['indirimli_fiyat'] . " TL)" : '') . " — açıklamaya fiyat yazma.\n";
   if ($set) $u .= "Kişiselleştirme (müşteri sipariş verirken doldurur; açıklamada bunu doğal biçimde anlat): " . implode(', ', array_map(static fn($a) => $a['ad'], $set['alanlar'])) . "\n";
   if (!empty($t['icerik']['set_icerikten'])) $u .= "Kişiselleştirme setini ürün içeriğine göre şu listeden seç ('secenek_seti' alanına adını aynen yaz): " . implode(' | ', array_map(static fn($s) => $s['ad'], array_filter($setler, static fn($s) => stripos($s['ad'], 'tepsi') !== false))) . "\n";
-  $u .= "\nAhmet'in kaba anlatımı:\n" . $t['kaba_metin'];
+  $u .= !empty($t['icerik']['kaynak']) ? "\nBu ürün ikas'taki \"" . $t['icerik']['kaynak']['ad'] . "\" ürününden kopyalandı. Ahmet'in yazdığı fark (yeni ürünü anlatan esas bilgi budur):\n" . $t['kaba_metin']
+    : "\nAhmet'in kaba anlatımı:\n" . $t['kaba_metin'];
   return [$sys, $u];
 }
 
@@ -418,7 +443,11 @@ function ue_ai_olustur(PDO $pdo, int $id, string $not = ''): array {
   $setler = []; try { $setler = ue_setler(); } catch (Throwable $e) {}
   $katAd = array_column(ue_kategoriler($pdo), 'ad', 'id');
   [$sys, $u] = ue_ai_istem($pdo, $t, $setler, $katAd);
-  $not = trim(mb_substr($not, 0, 1000));
+  $not = trim(mb_substr($not, 0, 1000)); $notKayit = $not;
+  if ($not === '__fark') { $notKayit = 'Benzer üründen farkı uygula'; // benzer urunden: kopyalanan ad/aciklamaya farki uygula
+    if (empty($t['icerik']['kaynak'])) throw new RuntimeException('bu taslak benzer üründen açılmadı');
+    $not = 'Ad ve açıklama kopyalanan üründen geldi. Yukarıdaki farka göre güncelle: farkla çelişen her şeyi (renk, adet, çiçek cinsi, kutu, set içeriği vb.) değiştir, fotoğraflar yeni ürüne aittir. Ad, ikas\'taki başka bir ürünün adıyla aynı kalmasın. Farkla ilgisi olmayan cümleleri ve üslubu koru.';
+  }
   if ($not !== '') {
     if (trim((string)($t['icerik']['baslik'] ?? '')) === '') throw new RuntimeException('düzeltilecek içerik yok; önce içeriği oluşturun');
     $u .= "\n\n=== MEVCUT İÇERİK (Ahmet'in elle düzeltmeleri dahil; bunu temel al) ===\nÜrün adı: " . $t['icerik']['baslik'] . "\nAçıklama (HTML): " . ($t['icerik']['aciklama_html'] ?? '')
@@ -451,7 +480,7 @@ function ue_ai_olustur(PDO $pdo, int $id, string $not = ''): array {
   $ic['aciklama_html'] = ue_html_temizle((string)$r['aciklama_html']);
   $ic['uyarilar'] = array_slice(array_map(static fn($x) => mb_substr((string)$x, 0, 300), (array)($r['uyarilar'] ?? [])), 0, 10);
   $ic['ai'] = ['model' => $model, 'zaman' => date('Y-m-d H:i'), 'kullanim' => $j['usage'] ?? null];
-  if ($not !== '') { $ic['duzeltmeler'] = array_slice(array_merge($ic['duzeltmeler'] ?? [], [date('d.m H:i') . ' — ' . $not]), -10); unset($ic['set_onerildi']); }
+  if ($not !== '') { $ic['duzeltmeler'] = array_slice(array_merge($ic['duzeltmeler'] ?? [], [date('d.m H:i') . ' — ' . $notKayit]), -10); unset($ic['set_onerildi']); }
   $set = $t['secenek_set_id'];
   if ($not === '' && !empty($t['icerik']['set_icerikten']) && trim((string)$r['secenek_seti']) !== '') foreach ($setler as $s) if (ikas_norm($s['ad']) === ikas_norm((string)$r['secenek_seti'])) { $set = $s['id']; $ic['set_onerildi'] = $s['ad']; }
   $pdo->prepare("UPDATE urun_taslak SET icerik = ?, secenek_set_id = ?, durum = IF(durum = 'gonderildi', durum, 'taslak'), hata = NULL WHERE id = ?")
@@ -461,10 +490,14 @@ function ue_ai_olustur(PDO $pdo, int $id, string $not = ''): array {
 }
 
 /* ---------- ikas'a gidecek veri (onizleme) ---------- */
-/** saveProduct girdisi. Resimler ve yeni etiketler gonderim sirasinda yuklenir/acilir; burada yer tutucu. Urun GIZLI acilir (tum kanallarda PASSIVE). */
-function ue_ikas_girdi(PDO $pdo, int $id): array {
+/** saveProduct girdisi. Resimler ve yeni etiketler gonderim sirasinda yuklenir/acilir; burada yer tutucu.
+ *  Urun GIZLI acilir (tum kanallarda PASSIVE); $yayinla: Ayarlar'daki yayin kanallarinda (varsayilan kyhome) VISIBLE. null: Ayarlar'daki varsayilan. */
+function ue_ikas_girdi(PDO $pdo, int $id, ?bool $yayinla = null): array {
   $t = ue_taslak($pdo, $id); $ic = $t['icerik']; $m = ue_magaza();
-  $sorun = [];
+  $yayinla ??= iy_yayin_varsayilan();
+  $gorunur = $yayinla ? iy_yayin_kanallari($m['kanallar']) : [];
+  if ($yayinla && !$gorunur) $sorun[] = 'yayınlanacak satış kanalı seçilmemiş (Ayarlar › ikas ürün yazma)';
+  $sorun ??= [];
   foreach (['baslik' => 'ürün adı', 'aciklama_html' => 'açıklama'] as $k => $ad) if (trim((string)($ic[$k] ?? '')) === '') $sorun[] = "$ad boş";
   if (!$t['gorseller']) $sorun[] = 'resim yok';
   if (!$t['kategori_idleri']) $sorun[] = 'kategori seçilmedi';
@@ -474,7 +507,7 @@ function ue_ikas_girdi(PDO $pdo, int $id): array {
   $girdi = [
     'name' => (string)($ic['baslik'] ?? ''), 'type' => 'PHYSICAL', 'description' => (string)($ic['aciklama_html'] ?? ''),
     'brandId' => $m['marka_id'], 'categoryIds' => $t['kategori_idleri'], 'productOptionSetId' => $t['secenek_set_id'],
-    'salesChannels' => array_values(array_map(static fn($k) => ['id' => $k['id'], 'status' => 'PASSIVE'], array_filter($m['kanallar'], static fn($k) => ($k['id'] ?? '') !== 'ADMIN' && ($k['type'] ?? '') !== 'ADMIN'))),
+    'salesChannels' => array_values(array_map(static fn($k) => ['id' => $k['id'], 'status' => in_array($k['id'], $gorunur, true) ? 'VISIBLE' : 'PASSIVE'], array_filter($m['kanallar'], static fn($k) => ($k['id'] ?? '') !== 'ADMIN' && ($k['type'] ?? '') !== 'ADMIN'))),
     'variants' => [['sku' => $t['sku'], 'barcodeList' => $t['barkod'] ? [$t['barkod']] : [], 'isActive' => true, 'weight' => $t['desi'] !== null ? (float)$t['desi'] : null, 'prices' => [$fiyat],
                     'images' => '(gönderimde ' . count($t['gorseller']) . ' resim yüklenir, ilki kapak)']],
   ];
@@ -494,22 +527,25 @@ function ue_ikas_girdi(PDO $pdo, int $id): array {
     $oaOzet = oa_ozet($temiz, $tan);
     $bos = array_column(array_filter($tan, static fn($a) => $a['tur'] !== 'yok' && !isset($temiz[$a['id']])), 'ad');
   } catch (Throwable $e) { $sorun[] = 'ikas özel alanları okunamadı (' . (ikas_hata_ipucu($e->getMessage()) ?: 'bağlantı') . ')'; }
+  if (($kc = uk_ad_cakisma((string)($ic['baslik'] ?? ''))) !== null) $sorun[] = 'ürün adı ikas\'taki ' . $kc . ' ile aynı (adı değiştirin)';
   $bilgi = [];
+  $bilgi[] = $gorunur ? 'Yayında açılır: ' . implode(', ', array_map(static fn($k) => $k['name'], array_filter($m['kanallar'], static fn($k) => in_array($k['id'], $gorunur, true)))) : 'Gizli açılır (tüm kanallarda pasif)';
   if (!empty($bos)) $bilgi[] = 'Özel alan boş: ' . implode(', ', $bos);
   if (!$t['barkod']) $bilgi[] = 'GTIN boş (geçerli GTIN girilmedikçe boş gider)';
-  return ['girdi' => $girdi, 'sorunlar' => $sorun, 'bilgi' => $bilgi, 'ozel_alanlar' => $oaOzet];
+  return ['girdi' => $girdi, 'sorunlar' => $sorun, 'bilgi' => $bilgi, 'ozel_alanlar' => $oaOzet, 'yayin' => (bool)$gorunur];
 }
 
 /** ikas'a yazma: app/ikas_yaz.php (ayri anahtar + ac/kapa; gelistirme kopyasinda her zaman kapali). */
 require_once __DIR__ . '/ikas_yaz.php';
 require_once __DIR__ . '/urun_ozel_alan.php';
+require_once __DIR__ . '/urun_kaynak.php';
 function ue_ikas_yazabilir(): bool { return iy_yazabilir(); }
 
 /**
- * Taslagi ikas'ta GIZLI urun olarak acar (tum kanallarda PASSIVE): etiketler -> saveProduct -> stok -> gorseller.
+ * Taslagi ikas'ta acar: GIZLI (tum kanallarda PASSIVE) ya da $yayinla ise Ayarlar'daki kanallarda VISIBLE. Sira: etiketler -> saveProduct -> stok -> gorseller.
  * Urun bir kez acilir, sonradan guncellenmez. Urun acildiktan sonraki adimlar (stok/gorsel) hata verirse urun kalir, eksik raporlanir.
  */
-function ue_ikas_gonder(PDO $pdo, int $id, string $kim): array {
+function ue_ikas_gonder(PDO $pdo, int $id, string $kim, ?bool $yayinla = null): array {
   if (!iy_yazabilir()) throw new RuntimeException(iy_durum()['neden'] ?: 'ikas\'a gönderim kapalı.');
   if (!(int)$pdo->query("SELECT GET_LOCK('ue_ikas_gonder', 0)")->fetchColumn()) throw new RuntimeException('Başka bir gönderim sürüyor, biraz sonra deneyin.');
   try {
@@ -518,7 +554,7 @@ function ue_ikas_gonder(PDO $pdo, int $id, string $kim): array {
     if ($t['durum'] !== 'hazir') throw new RuntimeException('Önce içeriği kontrol edip "Kontrol ettim ✓" ile işaretleyin.');
     if (trim((string)$t['sku']) === '') throw new RuntimeException('Ürün kodu (SKU) boş.');
     try { oa_tanimlar(true); } catch (Throwable $e) {} // ozel alan tanimlari guncel olsun (silinen secenek gitmesin)
-    $g = ue_ikas_girdi($pdo, $id);
+    $g = ue_ikas_girdi($pdo, $id, $yayinla);
     if ($g['sorunlar']) throw new RuntimeException('Gönderilemez: ' . implode(', ', $g['sorunlar']) . '.');
     foreach (ue_katalog(true) as $u) if (strcasecmp((string)$u['sku'], (string)$t['sku']) === 0) throw new RuntimeException('ikas\'ta ' . $t['sku'] . ' kodlu ürün zaten var; kodu değiştirin.');
     set_time_limit(300);
@@ -532,7 +568,7 @@ function ue_ikas_gonder(PDO $pdo, int $id, string $kim): array {
     $r = iy_graphql('mutation($i:ProductInput!){ saveProduct(input:$i) { id variants { id sku } } }', ['i' => $girdi], false)['saveProduct'] ?? null;
     $urunId = (string)($r['id'] ?? ''); $varId = (string)($r['variants'][0]['id'] ?? '');
     if ($urunId === '' || $varId === '') throw new RuntimeException('ikas ürün numarası dönmedi; ikas panelinde ' . $t['sku'] . ' kodunu kontrol edin.');
-    $sonuc = ['urun_id' => $urunId, 'zaman' => date('Y-m-d H:i'), 'kim' => $kim, 'gizli' => true, 'eksik' => []];
+    $sonuc = ['urun_id' => $urunId, 'zaman' => date('Y-m-d H:i'), 'kim' => $kim, 'gizli' => !$g['yayin'], 'eksik' => []];
     $kaydet = static function () use ($pdo, $id, &$ic, &$sonuc, $urunId): void {
       $ic['ikas'] = $sonuc;
       $pdo->prepare("UPDATE urun_taslak SET ikas_urun_id = ?, durum = 'gonderildi', icerik = ?, hata = ? WHERE id = ?")

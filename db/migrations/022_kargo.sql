@@ -2,7 +2,7 @@
 -- 10x10 termal etiket panelden basilir. Aktif gonderisi olan siparis listelerden duser, "Kargoya verilenler" sayfasinda gorunur.
 --  kargo_anahtari = Yurtici cargoKey (etiketteki barkod; benzersiz). durum: aktif | iptal (Yurtici'de iptal edildi) | arsiv (Gonderilenlere tasindi)
 --  odeme: gonderici | alici. ortam: canli | test (Yurtici test sunucusu) | sahte (gelistirme kopyasi, Yurtici'ye gidilmez)
---  Alici bilgileri etiketi yeniden basmak icin tutulur (siparis arsivlenince de etiket basilabilsin).
+--  Desi tutulmaz (subede Yurtici olcer). Alici bilgileri etiketi yeniden basmak icin tutulur (siparis arsivlenince de etiket basilabilsin).
 CREATE TABLE IF NOT EXISTS kargo_gonderi (
   id int NOT NULL AUTO_INCREMENT,
   siparis_id int DEFAULT NULL,
@@ -16,7 +16,6 @@ CREATE TABLE IF NOT EXISTS kargo_gonderi (
   alici_adres varchar(255) NOT NULL DEFAULT '',
   il varchar(40) NOT NULL DEFAULT '',
   ilce varchar(60) NOT NULL DEFAULT '',
-  desi decimal(6,2) NOT NULL DEFAULT 1.00,
   parca int NOT NULL DEFAULT 1,
   aciklama varchar(200) NOT NULL DEFAULT '',
   yk_is_no varchar(30) NOT NULL DEFAULT '',

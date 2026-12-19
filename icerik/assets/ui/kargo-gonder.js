@@ -1,4 +1,4 @@
-/* Siparisler > secim cubugu > "Kargo etiketi": secili siparisler icin kontrol penceresi (alici, adres, il/ilce, desi, parca, odeme, aciklama = cift isimleri)
+/* Siparisler > secim cubugu > "Kargo etiketi": secili siparisler icin kontrol penceresi (alici, adres, il/ilce, parca, odeme, aciklama = cift isimleri)
    -> sirayla Yurtici gonderisi (kargo-api.php?api=ac) -> 10x10 etiket sayfasi (kargo-etiket.php?yazdir=1). Gonderisi acilan siparis listeden duser.
    Kalici veri tarayicida tutulmaz. */
 (function () {
@@ -31,7 +31,6 @@
     var a = String(t.adres).trim(); if (a.length < 5) s.adres = 'Adres en az 5 karakter.'; else if (a.length > 200) s.adres = 'Adres en çok 200 karakter.';
     if (veri.iller.indexOf(t.il) < 0) s.il = 'İl seçin.';
     if (String(t.ilce).trim().length < 2) s.ilce = 'İlçe yazın.';
-    var d = parseFloat(String(t.desi).replace(',', '.')); if (!(d > 0 && d <= 500)) s.desi = 'Desi 0–500.';
     var p = parseInt(t.parca, 10); if (!(p >= 1 && p <= 20)) s.parca = 'Parça 1–20.';
     if (!veri.odeme[t.odeme]) s.odeme = ODEME[t.odeme] + ' için Yurtiçi kullanıcısı girilmedi (Ayarlar › Kargo).';
     return s;
@@ -73,7 +72,6 @@
       + '<label class="kd-alan kd-adres"><span>Adres (il/ilçe hariç)</span><textarea data-a="adres" rows="2" maxlength="250">' + e(t.adres) + '</textarea><small data-s="adres" hidden></small></label>'
       + alan('ilce', 'İlçe', t.ilce, ' maxlength="60" autocomplete="off"')
       + '<label class="kd-alan kd-il"><span>İl</span><select data-a="il"><option value="">Seçin…</option>' + il + '</select><small data-s="il" hidden></small></label>'
-      + alan('desi', 'Desi', String(t.desi).replace('.', ','), ' inputmode="decimal" maxlength="6"')
       + alan('parca', 'Parça', t.parca, ' type="number" min="1" max="20"')
       + alan('aciklama', 'Açıklama (çift isimleri)', t.aciklama, ' maxlength="200"')
       + '</div><p class="kd-sonuc" hidden></p></article>';

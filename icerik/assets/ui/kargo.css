@@ -28,7 +28,7 @@ html.eb-kilit, html.eb-kilit body { overflow: hidden !important; }
 .kd-izgara { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px 10px; }
 .kd-alan { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--yazi-2); font-weight: 600; min-width: 0; }
 .kd-ad { grid-column: span 4; } .kd-tel { grid-column: span 2; } .kd-adres { grid-column: span 6; }
-.kd-ilce { grid-column: span 2; } .kd-il { grid-column: span 2; } .kd-desi { grid-column: span 1; } .kd-parca { grid-column: span 1; } .kd-aciklama { grid-column: span 6; }
+.kd-ilce { grid-column: span 3; } .kd-il { grid-column: span 2; } .kd-parca { grid-column: span 1; } .kd-aciklama { grid-column: span 6; }
 .kd-alan input, .kd-alan select, .kd-alan textarea { min-height: 38px; padding: 6px 10px; border: 1px solid var(--cizgi-2); border-radius: 10px; font: inherit; font-size: 14px;
   font-weight: 400; color: var(--yazi); background: var(--yuzey); width: 100%; }
 .kd-alan textarea { resize: vertical; line-height: 1.4; }
@@ -48,7 +48,7 @@ html.eb-kilit, html.eb-kilit body { overflow: hidden !important; }
   .kd-govde { padding: 10px 12px; }
   .kd-izgara { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kd-ad, .kd-adres, .kd-aciklama, .kd-tel { grid-column: span 2; }
-  .kd-ilce, .kd-il, .kd-desi, .kd-parca { grid-column: span 1; }
+  .kd-ilce, .kd-il { grid-column: span 1; } .kd-parca { grid-column: span 2; }
   .kd-odeme { width: 100%; } .kd-od { flex: 1; justify-content: center; min-height: 40px; }
   .kd-alt { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
   .kd-dugme { width: 100%; } .kd-dugme .dg { flex: 1; min-height: 44px; }

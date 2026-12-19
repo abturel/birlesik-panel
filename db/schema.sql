@@ -1203,7 +1203,6 @@ CREATE TABLE `kargo_gonderi` (
   `alici_adres` varchar(255) NOT NULL DEFAULT '',
   `il` varchar(40) NOT NULL DEFAULT '',
   `ilce` varchar(60) NOT NULL DEFAULT '',
-  `desi` decimal(6,2) NOT NULL DEFAULT '1.00',
   `parca` int NOT NULL DEFAULT '1',
   `aciklama` varchar(200) NOT NULL DEFAULT '',
   `yk_is_no` varchar(30) NOT NULL DEFAULT '',

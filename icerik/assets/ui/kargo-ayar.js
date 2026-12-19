@@ -39,8 +39,6 @@
       + '<label class="kg-genis">Adres<input name="g_adres" value="' + e(gn.adres) + '" maxlength="200"></label>'
       + '<label>İlçe<input name="g_ilce" value="' + e(gn.ilce) + '" maxlength="40"></label>'
       + '<label>İl<select name="g_il"><option value="">Seçin…</option>' + il + '</select></label></fieldset>';
-    h += '<fieldset><legend>Varsayılan</legend><label>Desi<input name="desi" value="' + e(String(d.desi).replace('.', ',')) + '" inputmode="decimal" maxlength="6"></label>'
-      + '<p class="kg-not">Ürünün ikas\'taki desisi varsa o gelir; yoksa bu değer. Her siparişte etiket çıkarmadan önce değiştirilebilir.</p></fieldset>';
     h += '<div class="kg-satir"><button type="submit" class="dg dg--ana">Kaydet</button></div>';
     if (msj) h += '<p class="kg-msj ' + (hata ? 'kg-kotu' : '') + '" role="status">' + e(msj) + '</p>';
     h += '</form>';
@@ -55,7 +53,7 @@
       var ortam = (f.querySelector('input[name="ortam"]:checked') || {}).value || 'test';
       if (ortam === 'canli' && !confirm('Canlı ortamda "Kargo etiketi" Yurtiçi\'nde GERÇEK gönderi açar. Kaydedilsin mi?')) return;
       var b = f.querySelector('button[type="submit"]'); b.disabled = true; b.textContent = 'Kaydediliyor…';
-      var govde = { ortam: ortam, cari_kod: v('cari_kod'), desi: v('desi'), gk_kul: v('gk_kul'), gk_sifre: v('gk_sifre'), ak_kul: v('ak_kul'), ak_sifre: v('ak_sifre'),
+      var govde = { ortam: ortam, cari_kod: v('cari_kod'), gk_kul: v('gk_kul'), gk_sifre: v('gk_sifre'), ak_kul: v('ak_kul'), ak_sifre: v('ak_sifre'),
         gonderici: { unvan: v('g_unvan'), tel: v('g_tel'), adres: v('g_adres'), ilce: v('g_ilce'), il: v('g_il') } };
       ['gk_sifre', 'ak_sifre'].forEach(function (n) { f.elements[n].value = ''; });
       iste('ayar', govde).then(function (d) { ciz(d, 'Kaydedildi.'); }).catch(function (x) { b.disabled = false; b.textContent = 'Kaydet'; yukle(x.message, true); });

@@ -13,7 +13,7 @@ function ky_ayar_gruplari(): array {
     'siparis-ikas' => ['Siparişler & ikas', 'siparis', 'ikas bağlantısı, yazma anahtarı, sipariş durumları, şablonlar.'],
     'etiket-folyo' => ['Etiket & Folyo', 'etiket', 'Etiket kalıbı, fontlar, şablonlar, folyo stüdyoları.'],
     'urun-icerik' => ['Ürün & İçerik', 'urun', 'Yapay zekâ modeli ve anahtarları, yazım kılavuzu, sosyal medya.'],
-    'kargo' => ['Kargo', 'kargo', 'Yurtiçi Kargo bağlantısı, gönderici bilgisi, varsayılan desi.'],
+    'kargo' => ['Kargo', 'kargo', 'Yurtiçi Kargo bağlantısı ve etikette görünen gönderici bilgisi.'],
     'odeme' => ['Ödemeler & Tedarikçiler', 'odeme', 'Ödeme kontrolü penceresi (aç/kapa) ve erteleme kuralları.'],
     'bildirim' => ['Bildirimler', 'zil', 'Telegram ödeme bildirimleri, sipariş sesleri.'],
     'personel' => ['Personel & Monitör', 'personel', 'Atölye ekranı anahtarları, ses ve motivasyon.'],
@@ -54,7 +54,7 @@ function ky_ayar_ogeleri(): array {
     ['id' => 'ai-hafiza', 'grup' => 'urun-icerik', 'baslik' => 'AI hafıza ve bilgi deposu', 'aciklama' => 'Marka kuralları, ürün standartları; bilgi dosyaları.', 'tur' => 'gom', 'src' => 'admin/memory.php', 'ara' => 'hafıza marka kural bilgi deposu'],
     ['id' => 'bilgi-deposu', 'grup' => 'urun-icerik', 'baslik' => 'Bilgi deposu dosyaları', 'aciklama' => 'MD/TXT bilgi dosyaları.', 'tur' => 'gom', 'src' => 'admin/knowledge.php', 'ara' => 'bilgi dosya md'],
     // Kargo
-    ['id' => 'kargo', 'grup' => 'kargo', 'baslik' => 'Yurtiçi Kargo', 'aciklama' => 'Web servis kullanıcı adı/şifre (gönderici ödemeli, alıcı ödemeli), cari kod, test/canlı, bağlantı testi; etikette görünen gönderici bilgisi; varsayılan desi.', 'tur' => 'kart', 'ara' => 'yurtiçi yurtici kargo api web servis kullanıcı şifre cari kod müşteri kodu gönderici alıcı ödemeli desi etiket barkod test canlı selfservis'],
+    ['id' => 'kargo', 'grup' => 'kargo', 'baslik' => 'Yurtiçi Kargo', 'aciklama' => 'Web servis kullanıcı adı/şifre (gönderici ödemeli, alıcı ödemeli), cari kod, test/canlı, bağlantı testi; etikette görünen gönderici bilgisi.', 'tur' => 'kart', 'ara' => 'yurtiçi yurtici kargo api web servis kullanıcı şifre cari kod müşteri kodu gönderici alıcı ödemeli etiket barkod test canlı selfservis'],
     // Odemeler
     ['id' => 'odeme-kural', 'grup' => 'odeme', 'baslik' => 'Ödeme uyarısı kuralları', 'aciklama' => 'Ödeme kontrolü penceresi aç/kapa, tekrar süresi, çok erteleme uyarısı; cari tedarikçiler sorulmaz.', 'tur' => 'kart', 'ara' => 'ödeme kontrolü pencere aç kapat ertele zorunlu saat uyarı tedarikçi cari haftalık vadeli'],
     // Bildirimler

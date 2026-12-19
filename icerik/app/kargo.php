@@ -4,7 +4,8 @@
  * - Siparis listesinden secilen siparise Yurtici KOPS web servisinde (SOAP, ShippingOrderDispatcherServices) gonderi acilir:
  *   createShipment (kargo anahtari = etiketteki barkod), cancelShipment, queryShipment (baglanti testi / yanitsiz kalan gonderiyi sorgulama).
  * - Ayarlar (ikas_ayar): kargo_ortam test|canli; kullanici/sifre odeme tipine gore (gonderici ödemeli zorunlu, alici ödemeli istege bagli;
- *   ai_encrypt ile sifreli, yanitlarda donmez); kargo_cari_kod; kargo_gonderici (JSON); kargo_desi; kargo_test_{gk,ak} (son test).
+ *   ai_encrypt ile sifreli, yanitlarda donmez); kargo_cari_kod; kargo_gonderici (JSON); kargo_test_{gk,ak} (son test).
+ * - Desi girilmez (Ahmet 19.12.2026: subede Yurtici olcer); Yurtici alani isterse diye sabit en dusuk deger (YK_DESI_SABIT) gider, gosterilmez.
  * - Test ortami: Yurtici'nin test sunucusu + YKTEST/YK; alicinin adi/telefonu/adresi YERINE sahte bilgi gider (il/ilce gercek).
  * - Gelistirme kopyasinda (ky_gelistirme) HICBIR istek Yurtici'ye gitmez: yerlesik sahte sunucu yanit verir (ortam 'sahte').
  *   CLI testinde $GLOBALS['YK_SAHTE_HTTP'] = fn(string $islem, array $alanlar): string (SOAP yaniti) ile degistirilebilir.
@@ -23,6 +24,7 @@ const YK_ADRES = [
   'test' => ['https://testws.yurticikargo.com' . YK_YOL, 'http://testwebservices.yurticikargo.com:9090' . YK_YOL],
 ];
 const YK_TEST_KULLANICI = ['YKTEST', 'YK'];
+const YK_DESI_SABIT = '1'; // desi subede olculur; API alani zorunlu tutarsa diye en dusuk deger
 const YK_ODEME = ['gonderici' => 'Gönderici ödemeli', 'alici' => 'Alıcı ödemeli'];
 
 const KG_ILLER = ['Adana', 'Adıyaman', 'Afyonkarahisar', 'Ağrı', 'Aksaray', 'Amasya', 'Ankara', 'Antalya', 'Ardahan', 'Artvin', 'Aydın', 'Balıkesir',
@@ -53,7 +55,6 @@ function kg_gonderici(): array {
   foreach (['unvan', 'tel', 'adres', 'ilce', 'il'] as $k) $o[$k] = trim((string)($j[$k] ?? ''));
   return $o;
 }
-function kg_desi(): float { $d = (float)ikas_ayar('kargo_desi', '1'); return $d > 0 && $d <= 500 ? $d : 1.0; }
 function kg_test_sonucu(string $odeme): ?array { $j = json_decode((string)ikas_ayar('kargo_test_' . ($odeme === 'alici' ? 'ak' : 'gk'), ''), true); return is_array($j) ? $j : null; }
 function kg_maske(string $s): string { return $s === '' ? '' : mb_substr($s, 0, 2) . str_repeat('•', 5); }
 
@@ -66,7 +67,7 @@ function kg_durum(): array {
   if ($g['tel'] === '') $eksik[] = 'gönderici telefonu';
   if (kg_ortam() === 'canli' && !kg_tanimli('gonderici')) $eksik[] = 'gönderici ödemeli kullanıcı adı/şifre';
   return ['ortam' => kg_ortam(), 'ortam_ayar' => ikas_ayar('kargo_ortam', 'test') === 'canli' ? 'canli' : 'test', 'gelistirme' => ky_gelistirme(),
-          'kullanici' => $kul, 'cari_kod' => (string)ikas_ayar('kargo_cari_kod', ''), 'gonderici' => $g, 'desi' => kg_desi(),
+          'kullanici' => $kul, 'cari_kod' => (string)ikas_ayar('kargo_cari_kod', ''), 'gonderici' => $g,
           'eksik' => $eksik, 'hazir' => !$eksik, 'iller' => KG_ILLER, 'kaydeden' => (string)ikas_ayar('kargo_kaydeden', '')];
 }
 
@@ -95,9 +96,6 @@ function kg_ayar_kaydet(array $b, string $kim): void {
   $cari = $temiz($b['cari_kod'] ?? '', 30);
   if ($cari !== '' && !preg_match('/^[A-Za-z0-9\-]{1,30}$/', $cari)) throw new RuntimeException('Cari kod yalnız harf/rakam olmalı.');
   ikas_ayar_yaz('kargo_cari_kod', $cari);
-  $desi = (float)str_replace(',', '.', (string)($b['desi'] ?? '1'));
-  if ($desi <= 0 || $desi > 500) throw new RuntimeException('Varsayılan desi 0–500 arasında olmalı.');
-  ikas_ayar_yaz('kargo_desi', rtrim(rtrim(number_format($desi, 2, '.', ''), '0'), '.'));
   ikas_ayar_yaz('kargo_ortam', $ortam);
   ikas_ayar_yaz('kargo_kaydeden', $kim . ' · ' . date('Y-m-d H:i'));
 }
@@ -280,25 +278,7 @@ function kg_cift(string $musteri): string {
   return mb_substr(trim($a . ($b !== '' ? ' & ' . $b : '')), 0, 100);
 }
 
-/** Siparisin urunu icin desi: ikas katalog onbelleginde (Yeni urun ekrani, storage/urun-ekle/onbellek/katalog.json; ikas'a istek atmaz)
- *  urunun desisi varsa o, yoksa null (Ayarlar'daki varsayilan kullanilir). */
-function kg_urun_desi(PDO $pdo, int $sid): ?float {
-  static $harita = null;
-  try {
-    if ($harita === null) {
-      $harita = [];
-      $p = dirname(__DIR__) . '/storage/urun-ekle/onbellek/katalog.json';
-      $k = is_file($p) ? json_decode((string)file_get_contents($p), true) : null;
-      foreach (is_array($k) ? $k : [] as $u) if (($u['sku'] ?? '') !== '' && (float)($u['desi'] ?? 0) > 0) $harita[(string)$u['sku']] = (float)$u['desi'];
-    }
-    if (!$harita) return null;
-    $q = $pdo->prepare('SELECT iu.sku FROM siparisler s JOIN ikas_urun iu ON iu.id = COALESCE(s.ikas_urun_id, (SELECT x.urun_id FROM ikas_siparis_satir x WHERE x.siparis_id = s.id ORDER BY x.id LIMIT 1)) WHERE s.id = ?');
-    $q->execute([$sid]); $sku = (string)$q->fetchColumn();
-    return $harita[$sku] ?? null;
-  } catch (Throwable $e) { return null; }
-}
-
-/** Kontrol penceresi icin taslak: secili siparislerin alici/adres/desi/aciklama onerileri + sorunlar. */
+/** Kontrol penceresi icin taslak: secili siparislerin alici/adres/aciklama onerileri + sorunlar. */
 function kg_taslaklar(PDO $pdo, array $ids): array {
   if (!$ids) return [];
   $in = implode(',', array_fill(0, count($ids), '?'));
@@ -306,13 +286,13 @@ function kg_taslaklar(PDO $pdo, array $ids): array {
   $q->execute($ids);
   $aktif = [];
   if (kg_tablo_var($pdo)) { $a = $pdo->prepare("SELECT siparis_id, kargo_anahtari FROM kargo_gonderi WHERE durum = 'aktif' AND siparis_id IN ($in)"); $a->execute($ids); foreach ($a as $r) $aktif[(int)$r['siparis_id']] = $r['kargo_anahtari']; }
-  $desi = kg_desi(); $o = [];
+  $o = [];
   foreach ($q as $s) {
     $adresMetin = trim((string)($s['alici_adres'] ?: $s['adres']));
     [$adres, $ilce, $il] = kg_adres_ayir($adresMetin);
     $t = ['id' => (int)$s['id'], 'siparis_no' => (string)$s['siparis_no'], 'urun' => (string)$s['urun_tipi'],
       'ad' => kg_baslik((string)$s['alici_adi']), 'tel' => kg_tel_goster(kg_tel((string)($s['alici_telefon'] ?: $s['telefon']))),
-      'adres' => $adres, 'ilce' => $ilce, 'il' => $il, 'desi' => kg_urun_desi($pdo, (int)$s['id']) ?? $desi, 'parca' => 1,
+      'adres' => $adres, 'ilce' => $ilce, 'il' => $il, 'parca' => 1,
       'odeme' => 'gonderici', 'aciklama' => kg_cift((string)$s['musteri_adi']), 'mevcut' => $aktif[(int)$s['id']] ?? ''];
     $t['sorun'] = kg_denetle($t);
     $o[] = $t;
@@ -332,7 +312,6 @@ function kg_denetle(array $t): array {
   elseif (mb_strlen($adr) > 200) $s['adres'] = 'Adres en çok 200 karakter olmalı.';
   if (!in_array((string)($t['il'] ?? ''), KG_ILLER, true)) $s['il'] = 'İl seçin.';
   if (mb_strlen(trim((string)($t['ilce'] ?? ''))) < 2) $s['ilce'] = 'İlçe yazın.';
-  $d = (float)($t['desi'] ?? 0); if ($d <= 0 || $d > 500) $s['desi'] = 'Desi 0–500.';
   $p = (int)($t['parca'] ?? 0); if ($p < 1 || $p > 20) $s['parca'] = 'Parça 1–20.';
   if (!isset(YK_ODEME[$t['odeme'] ?? ''])) $s['odeme'] = 'Ödeme tipi seçin.';
   elseif (!kg_odeme_acik($t['odeme'])) $s['odeme'] = YK_ODEME[$t['odeme']] . ' için Yurtiçi kullanıcısı girilmedi (Ayarlar › Kargo).';
@@ -353,8 +332,7 @@ function kg_gonderi_ac(PDO $pdo, int $sid, array $t, string $kim): array {
   $q = $pdo->prepare('SELECT id, siparis_no FROM siparisler WHERE id = ?'); $q->execute([$sid]); $sip = $q->fetch();
   if (!$sip) return ['ok' => false, 'hata' => 'Sipariş bulunamadı.'];
   $t = ['ad' => kg_baslik(mb_substr((string)($t['ad'] ?? ''), 0, 120)), 'tel' => (string)($t['tel'] ?? ''), 'adres' => trim(preg_replace('/\s+/u', ' ', (string)($t['adres'] ?? ''))),
-        'il' => (string)($t['il'] ?? ''), 'ilce' => kg_baslik(mb_substr((string)($t['ilce'] ?? ''), 0, 60)), 'desi' => round((float)str_replace(',', '.', (string)($t['desi'] ?? 0)), 2),
-        'parca' => (int)($t['parca'] ?? 1), 'odeme' => (string)($t['odeme'] ?? 'gonderici'), 'aciklama' => trim(preg_replace('/\s+/u', ' ', (string)($t['aciklama'] ?? '')))];
+        'il' => (string)($t['il'] ?? ''), 'ilce' => kg_baslik(mb_substr((string)($t['ilce'] ?? ''), 0, 60)), 'parca' => (int)($t['parca'] ?? 1), 'odeme' => (string)($t['odeme'] ?? 'gonderici'), 'aciklama' => trim(preg_replace('/\s+/u', ' ', (string)($t['aciklama'] ?? '')))];
   if ($s = kg_denetle($t)) return ['ok' => false, 'hata' => implode(' ', $s)];
   $ortam = kg_ortam();
   [$kul, $sif] = kg_kimlik($t['odeme'], $ortam);
@@ -365,9 +343,9 @@ function kg_gonderi_ac(PDO $pdo, int $sid, array $t, string $kim): array {
   $pdo->prepare('SELECT id FROM siparisler WHERE id = ? FOR UPDATE')->execute([$sid]);
   $v = $pdo->prepare("SELECT kargo_anahtari FROM kargo_gonderi WHERE siparis_id = ? AND durum = 'aktif' LIMIT 1"); $v->execute([$sid]);
   if ($var = $v->fetchColumn()) { $pdo->rollBack(); return ['ok' => false, 'hata' => 'Bu siparişin açık gönderisi var (' . $var . ').']; }
-  $pdo->prepare("INSERT INTO kargo_gonderi (siparis_id, siparis_no, kargo_anahtari, odeme, ortam, durum, alici_ad, alici_tel, alici_adres, il, ilce, desi, parca, aciklama, olusturan)
-    VALUES (?,?,?,?,?,'bekle',?,?,?,?,?,?,?,?,?)")
-    ->execute([$sid, (string)$sip['siparis_no'], 'GEC' . bin2hex(random_bytes(6)), $t['odeme'], $ortam, $t['ad'], $tel, $t['adres'], $t['il'], $t['ilce'], $t['desi'], $t['parca'], mb_substr($t['aciklama'], 0, 200), $kim]);
+  $pdo->prepare("INSERT INTO kargo_gonderi (siparis_id, siparis_no, kargo_anahtari, odeme, ortam, durum, alici_ad, alici_tel, alici_adres, il, ilce, parca, aciklama, olusturan)
+    VALUES (?,?,?,?,?,'bekle',?,?,?,?,?,?,?,?)")
+    ->execute([$sid, (string)$sip['siparis_no'], 'GEC' . bin2hex(random_bytes(6)), $t['odeme'], $ortam, $t['ad'], $tel, $t['adres'], $t['il'], $t['ilce'], $t['parca'], mb_substr($t['aciklama'], 0, 200), $kim]);
   $gid = (int)$pdo->lastInsertId();
   // Kargo anahtari: KY + yymmdd + id (5) [+ test/sahte: T + 3 rastgele; test sunucusu herkesle ortak]
   $anahtar = 'KY' . date('ymd') . str_pad((string)($gid % 100000), 5, '0', STR_PAD_LEFT) . ($ortam === 'canli' ? '' : 'T' . random_int(100, 999));
@@ -380,7 +358,7 @@ function kg_gonderi_ac(PDO $pdo, int $sid, array $t, string $kim): array {
     'receiverAddress' => $test ? 'Deneme Mahallesi Test Sokak No 1' : $t['adres'],
     'cityName' => $t['il'], 'townName' => $t['ilce'],
     'receiverPhone1' => $test ? '5000000000' : $tel,
-    'desi' => number_format($t['desi'], 2, '.', ''), 'cargoCount' => (string)$t['parca'],
+    'desi' => YK_DESI_SABIT, 'cargoCount' => (string)$t['parca'],
     'description' => $t['aciklama']];
   try {
     $y = kg_yanit(kg_soap('createShipment', ['wsUserName' => $kul, 'wsPassword' => $sif, 'userLanguage' => 'TR', 'ShippingOrderVO' => $vo], $ortam));
@@ -447,7 +425,7 @@ function kg_liste(PDO $pdo): array {
   if (!kg_tablo_var($pdo)) return [];
   $pdo->exec("UPDATE kargo_gonderi g LEFT JOIN siparisler s ON s.id = g.siparis_id SET g.durum = 'arsiv', g.kapatma = COALESCE(g.kapatma, NOW())
     WHERE g.durum = 'aktif' AND s.id IS NULL");
-  $q = $pdo->query("SELECT g.id, g.siparis_id, g.siparis_no, g.kargo_anahtari, g.odeme, g.ortam, g.durum, g.alici_ad, g.il, g.ilce, g.desi, g.parca, g.aciklama,
+  $q = $pdo->query("SELECT g.id, g.siparis_id, g.siparis_no, g.kargo_anahtari, g.odeme, g.ortam, g.durum, g.alici_ad, g.il, g.ilce, g.parca, g.aciklama,
       g.yk_mesaj, g.basim, g.olusturan, g.olusturma, g.kapatan, g.kapatma, s.urun_tipi
     FROM kargo_gonderi g LEFT JOIN siparisler s ON s.id = g.siparis_id
     WHERE g.durum IN ('aktif','hata') OR (g.durum IN ('iptal','arsiv') AND g.olusturma >= NOW() - INTERVAL 30 DAY)
@@ -455,7 +433,7 @@ function kg_liste(PDO $pdo): array {
   return array_map(static function ($r) {
     return ['id' => (int)$r['id'], 'siparis_id' => $r['siparis_id'] === null ? null : (int)$r['siparis_id'], 'siparis_no' => $r['siparis_no'], 'anahtar' => $r['kargo_anahtari'],
       'odeme' => $r['odeme'], 'ortam' => $r['ortam'], 'durum' => $r['durum'], 'alici' => $r['alici_ad'], 'il' => $r['il'], 'ilce' => $r['ilce'],
-      'desi' => (float)$r['desi'], 'parca' => (int)$r['parca'], 'aciklama' => $r['aciklama'], 'mesaj' => $r['yk_mesaj'], 'basim' => (int)$r['basim'],
+      'parca' => (int)$r['parca'], 'aciklama' => $r['aciklama'], 'mesaj' => $r['yk_mesaj'], 'basim' => (int)$r['basim'],
       'olusturan' => $r['olusturan'], 'olusturma' => $r['olusturma'], 'kapatan' => $r['kapatan'], 'kapatma' => $r['kapatma'], 'urun' => (string)$r['urun_tipi']];
   }, $q->fetchAll());
 }

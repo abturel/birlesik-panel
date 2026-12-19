@@ -2,7 +2,7 @@
 /**
  * Yurtici Kargo (app/kargo.php). Yalniz yonetici. Kullanici/sifre hicbir yanitta donmez (yalniz maske).
  *   GET  ?api=durum | taslak&ids=1,2 | liste
- *   POST ?api=ayar {...} | test {odeme} | kullanici_sil {odeme} | ac {id, t:{ad,tel,adres,il,ilce,desi,parca,odeme,aciklama}}
+ *   POST ?api=ayar {...} | test {odeme} | kullanici_sil {odeme} | ac {id, t:{ad,tel,adres,il,ilce,parca,odeme,aciklama}}
  *        | iptal {id} | sorgula {id} | basildi {ids[]}          (X-CSRF-Token)
  */
 require __DIR__ . '/app/auth.php';

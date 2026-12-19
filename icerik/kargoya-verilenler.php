@@ -137,7 +137,7 @@ ky_ui_baslat('Kargoya verilenler', 'kargo', ['alt_aktif' => 'kargoya-verilenler'
       L.panel.ac(L.panel.ust(o.anahtar, esc(ODEME[o.odeme] || '') + (o.ortam !== 'canli' ? ' · ' + (o.ortam === 'sahte' ? 'sahte sunucu' : 'Yurtiçi test') : '')) +
         '<dl class="lp-dl"><dt>Sipariş</dt><dd>' + esc(o.siparis_no) + (o.urun ? ' · ' + esc(o.urun) : '') + '</dd><dt>Açıklama</dt><dd>' + esc(o.aciklama || '—') + '</dd>' +
         '<dt>Alıcı</dt><dd>' + esc(o.alici) + '</dd><dt>İlçe / il</dt><dd>' + esc(o.ilce + ' / ' + o.il) + '</dd>' +
-        '<dt>Desi / parça</dt><dd>' + esc(String(o.desi).replace('.', ',')) + ' / ' + o.parca + '</dd><dt>Açan</dt><dd>' + esc(o.olusturan) + ' · ' + esc(L.tarih(o.olusturma, true)) + '</dd>' +
+        '<dt>Parça</dt><dd>' + o.parca + '</dd><dt>Açan</dt><dd>' + esc(o.olusturan) + ' · ' + esc(L.tarih(o.olusturma, true)) + '</dd>' +
         (o.kapatma ? '<dt>' + esc(DURUM[o.durum] || 'Kapandı') + '</dt><dd>' + esc((o.kapatan ? o.kapatan + ' · ' : '') + L.tarih(o.kapatma, true)) + '</dd>' : '') +
         (o.mesaj ? '<dt>Yurtiçi</dt><dd>' + esc(o.mesaj) + '</dd>' : '') + '<dt>Etiket</dt><dd>' + (o.basim ? o.basim + ' kez basıldı' : 'Basılmadı') + '</dd></dl>' +
         '<div class="lp-alt"><button type="button" class="dg" data-lp-kapat>Kapat</button>' + (o.durum === 'aktif' || o.durum === 'arsiv' ? '<button type="button" class="dg dg--ana" data-lp-bas>Etiketi bas</button>' : '') + '</div>',

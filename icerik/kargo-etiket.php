@@ -84,7 +84,7 @@ $yazdir = !empty($_GET['yazdir']);
       <div class="et-tel">Tel: <?= ky_e(kg_tel_goster($s['alici_tel'])) ?></div>
     </div>
     <div class="et-barkod"><?= kg_barkod_svg($s['kargo_anahtari']) ?><div class="no"><?= ky_e($s['kargo_anahtari']) ?></div></div>
-    <div class="et-alt"><span>Sipariş <b><?= ky_e($s['siparis_no']) ?></b></span><span>Desi <b><?= ky_e(rtrim(rtrim(number_format((float)$s['desi'], 2, ',', ''), '0'), ',')) ?></b></span><span>Parça <b><?= $p ?>/<?= $n ?></b></span><span><?= ky_e(date('d.m.Y', strtotime($s['olusturma']))) ?></span></div>
+    <div class="et-alt"><span>Sipariş <b><?= ky_e($s['siparis_no']) ?></b></span><span>Parça <b><?= $p ?>/<?= $n ?></b></span><span><?= ky_e(date('d.m.Y', strtotime($s['olusturma']))) ?></span></div>
     <?php if ($s['aciklama'] !== ''): ?><div class="et-not"><?= ky_e($s['aciklama']) ?></div><?php endif; ?>
   </section>
 <?php endfor; endforeach; ?>

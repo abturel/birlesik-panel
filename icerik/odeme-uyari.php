@@ -4,7 +4,8 @@
  *   GET  ?api=liste            -> vadesi gelen/gecen kalemler (+3 gun icinde yaklasanlar), bu turun kalemleri, zorunlu mu
  *   GET  ?api=gecmis[&anahtar] -> Odendi / Kismi / Ertele gecmisi
  *   POST ?api=odendi | kismi   (multipart: anahtar, tarih, tutar, yontem, cek_vade, aciklama, dosya)
- *   POST ?api=ertele           (multipart ya da JSON: anahtar, yeni_tarih, sebep)
+ *   POST ?api=ertele           (multipart ya da JSON: anahtar, yeni_tarih, sebep [istege bagli])
+ *   POST ?api=kapat            -> pencere kapatildi; tekrar saati sonra yeniden hatirlatir
  */
 require __DIR__ . '/app/auth.php';
 require_login();
@@ -35,6 +36,7 @@ try {
   $kim = (string)($_SESSION['kadi'] ?? '');
   $b = $_POST;
   if (!$b && str_starts_with((string)($_SERVER['CONTENT_TYPE'] ?? ''), 'application/json')) $b = json_decode((string)file_get_contents('php://input', false, null, 0, 100000), true) ?: [];
+  if ($api === 'kapat') { ou_tur_kapat(); $out(['ok' => true]); }
   $anahtar = (string)($b['anahtar'] ?? '');
   $sonuc = match ($api) {
     'odendi', 'kismi' => ['islem' => ou_odendi($pdo, $b, $_FILES['dosya'] ?? null, $kim, $api === 'kismi')],

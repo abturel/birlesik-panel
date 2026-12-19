@@ -6,6 +6,7 @@
  * Musteri carisi DEGIL; etiket 'Cariler' ile ilgisi yok.
  */
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/ikas.php'; // ikas_ayar (odeme kontrolu: vadeli takip edilen tedarikciler)
 
 const TD_YONTEMLER = ['nakit' => 'Nakit', 'havale' => 'Havale/EFT', 'kart' => 'Kredi kartı', 'cek' => 'Çek'];
 const TD_EK_BOYUT = 10 * 1024 * 1024;
@@ -61,7 +62,15 @@ function td_iban(string $v): string {
 function td_tedarikci(PDO $pdo, int $id): array {
   $st = $pdo->prepare('SELECT * FROM tedarikciler WHERE id = ?'); $st->execute([$id]);
   $t = $st->fetch(PDO::FETCH_ASSOC); if (!$t) throw new RuntimeException('Tedarikçi bulunamadı.');
+  $t['vadeli'] = in_array((int)$t['id'], td_vadeli_idleri(), true);
   return $t;
+}
+/** Odeme kontrolu (Ahmet 19.12.2026): tedarikcilerle cari / haftalik calisilir; vadesi kesin degil. Varsayilan: tedarikci vadesi pencerede SORULMAZ.
+ *  Yalniz "Vadeli takip" isaretli tedarikcilerin fatura vadeleri odeme kontrolune ve ust bara girer. ikas_ayar 'ou_vadeli_tedarikci' (JSON id listesi). Cekler her zaman girer. */
+function td_vadeli_idleri(): array { $j = json_decode((string)ikas_ayar('ou_vadeli_tedarikci', ''), true); return is_array($j) ? array_values(array_map('intval', $j)) : []; }
+function td_vadeli_yaz(int $id, bool $vadeli): void {
+  $l = array_values(array_diff(td_vadeli_idleri(), [$id])); if ($vadeli) $l[] = $id;
+  ikas_ayar_yaz('ou_vadeli_tedarikci', json_encode($l));
 }
 function td_tedarikci_kaydet(PDO $pdo, array $b): int {
   $ad = td_metin($b['ad'] ?? '', 160, 'Ad'); if ($ad === '') throw new RuntimeException('Tedarikçi adı gerekli.');
@@ -73,12 +82,15 @@ function td_tedarikci_kaydet(PDO $pdo, array $b): int {
   if ($id > 0) {
     td_tedarikci($pdo, $id);
     $pdo->prepare('UPDATE tedarikciler SET ad=?, yetkili=?, telefon=?, iban=?, vergi_no=?, vergi_dairesi=?, notlar=?, aktif=? WHERE id=?')->execute([...$v, $id]);
+    if (array_key_exists('vadeli', $b)) td_vadeli_yaz($id, !empty($b['vadeli']));
     return $id;
   }
   $st = $pdo->prepare('SELECT id FROM tedarikciler WHERE ad = ?'); $st->execute([$ad]);
   if ($st->fetchColumn()) throw new RuntimeException('Bu adla bir tedarikçi zaten var.');
   $pdo->prepare('INSERT INTO tedarikciler (ad, yetkili, telefon, iban, vergi_no, vergi_dairesi, notlar, aktif) VALUES (?,?,?,?,?,?,?,?)')->execute($v);
-  return (int)$pdo->lastInsertId();
+  $yeni = (int)$pdo->lastInsertId();
+  if (!empty($b['vadeli'])) td_vadeli_yaz($yeni, true);
+  return $yeni;
 }
 
 /* ---------------- hesap ---------------- */

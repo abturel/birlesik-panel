@@ -202,6 +202,7 @@
       '<div class="lp-ikili"><label>Vergi no<input name="vergi_no" inputmode="numeric" maxlength="11" value="' + E(t.vergi_no || '') + '"></label>' +
       '<label>Vergi dairesi<input name="vergi_dairesi" maxlength="80" value="' + E(t.vergi_dairesi || '') + '"></label></div>' +
       '<label>Not<textarea name="notlar" maxlength="4000">' + E(t.notlar || '') + '</textarea></label>' +
+      '<label class="td-onay"><input type="checkbox" name="vadeli"' + (t.vadeli ? ' checked' : '') + '><span>Vadeli takip: fatura vadeleri ödeme kontrolünde sorulsun <small>(işaretsiz = cari / haftalık ödeme; vade sorulmaz)</small></span></label>' +
       (t.id ? '<label class="td-onay"><input type="checkbox" name="pasif"' + (+t.aktif ? '' : ' checked') + '> Pasif (artık çalışmıyoruz; listede soluk görünür)</label>' : '') +
       '<p class="lp-hata" hidden></p>' +
       '<div class="lp-alt"><button type="submit" class="dg dg--ana">Kaydet</button><button type="button" class="dg" data-lp-kapat>Vazgeç</button></div></form>');
@@ -209,7 +210,7 @@
     k.querySelector('form').addEventListener('submit', function (e) {
       e.preventDefault(); var fm = e.target, btn = e.submitter; if (btn) btn.disabled = true;
       api('POST', 'tedarikci_kaydet', { id: t.id || 0, ad: fm.ad.value, yetkili: fm.yetkili.value, telefon: fm.telefon.value, iban: fm.iban.value, vergi_no: fm.vergi_no.value,
-        vergi_dairesi: fm.vergi_dairesi.value, notlar: fm.notlar.value, pasif: fm.pasif ? fm.pasif.checked : false })
+        vergi_dairesi: fm.vergi_dairesi.value, notlar: fm.notlar.value, pasif: fm.pasif ? fm.pasif.checked : false, vadeli: fm.vadeli.checked })
         .then(function (r) { L.panel.kapat(); L.bildir('Tedarikçi kaydedildi.'); return t.id ? yenile() : yukle().then(function () { return ekstreAc(r.id); }); })
         .catch(function (x) { hata(k, x.message); if (btn) btn.disabled = false; });
     });

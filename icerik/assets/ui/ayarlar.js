@@ -80,12 +80,13 @@
     if ((x = k('kapasite'))) x.innerHTML = '<div class="ay-satir"><label>Bir etiket sayfasına sığan adet<input type="number" min="1" max="500" name="adet" value="' + e(d.kapasite) + '"></label><button type="button" class="dg dg--ana" data-kay="kapasite">Kaydet</button></div><p class="ay-yardim">Çikolata etiketi hesaplarında kullanılır (yeni hesaplamalarda geçerli).</p><p class="ay-msj"></p>';
     if ((x = k('odeme'))) {
       var o = d.odeme, sn = o.sinir;
-      x.innerHTML = '<div class="ay-satir">'
-        + '<label>Ertelemede en çok (gün)<input type="number" name="ertele_gun" min="' + sn.ertele_gun[0] + '" max="' + sn.ertele_gun[1] + '" value="' + o.ertele_gun + '"></label>'
-        + '<label>Zorunlu pencere tekrar (saat)<input type="number" name="tekrar_saat" min="' + sn.tekrar_saat[0] + '" max="' + sn.tekrar_saat[1] + '" value="' + o.tekrar_saat + '"></label>'
+      x.innerHTML = '<label class="ay-onay"><input type="checkbox" name="kontrol"' + (o.kontrol ? ' checked' : '') + '> Ödeme kontrolü penceresi açık <small>(kapalıyken pencere kendiliğinden açılmaz; üst bardaki uyarı ve liste kalır)</small></label>'
+        + '<div class="ay-satir">'
+        + '<label>Pencere tekrar (saat)<input type="number" name="tekrar_saat" min="' + sn.tekrar_saat[0] + '" max="' + sn.tekrar_saat[1] + '" value="' + o.tekrar_saat + '"></label>'
         + '<label>Kaç ertelemeden sonra uyarı<input type="number" name="ertele_uyari" min="' + sn.ertele_uyari[0] + '" max="' + sn.ertele_uyari[1] + '" value="' + o.ertele_uyari + '"></label>'
         + '<button type="button" class="dg dg--ana" data-kay="odeme">Kaydet</button></div>'
-        + '<p class="ay-yardim">Zorunlu pencere ayrıca girişte ve günün ilk açılışında çıkar. Erteleme sebebi her zaman zorunludur.</p><p class="ay-msj"></p>';
+        + '<p class="ay-yardim">Pencere girişte, günün ilk açılışında ve bu süre geçince çıkar; her zaman kapatılabilir, kapatınca bu süre sonra yeniden hatırlatır. Erteleme sebebi isteğe bağlı, gün sınırı yok.</p>'
+        + '<p class="ay-yardim">Tedarikçilerle cari / haftalık çalışıldığı için tedarikçi fatura vadeleri pencerede ve üst barda <b>sorulmaz</b>. Vadesini takip etmek istediğin tedarikçide Tedarikçiler › tedarikçi kartı › <i>Vadeli takip</i> kutusunu işaretle' + (o.vadeli ? ' (şu an ' + o.vadeli + ' tedarikçi)' : ' (şu an hiçbiri)') + '. Verilen çekler her zaman sorulur.</p><p class="ay-msj"></p>';
     }
     if ((x = k('telegram'))) {
       var b = d.bildirim;
@@ -101,7 +102,7 @@
     if (t === 'ikas') kaydet(t, 'ikas_baslangic', { tarih: v('tarih') }, 'Kaydedildi.');
     if (t === 'hazir') kaydet(t, 'hazir_metin', { liste: v('liste').split('\n') }, 'Liste kaydedildi.');
     if (t === 'kapasite') kaydet(t, 'kapasite', { adet: +v('adet') }, 'Kaydedildi.');
-    if (t === 'odeme') kaydet(t, 'odeme_kural', { ertele_gun: +v('ertele_gun'), tekrar_saat: +v('tekrar_saat'), ertele_uyari: +v('ertele_uyari') }, 'Kurallar kaydedildi.');
+    if (t === 'odeme') kaydet(t, 'odeme_kural', { kontrol: !!(k('odeme').querySelector('[name=kontrol]') || {}).checked, tekrar_saat: +v('tekrar_saat'), ertele_uyari: +v('ertele_uyari') }, 'Kurallar kaydedildi.');
     if (t === 'telegram') kaydet(t, 'bildirim_saat', { saat: v('saat') }, 'Özet saati kaydedildi.');
   });
   /* ---------- ozel alan sablonlari (kategoriye gore; Yeni urun onerisi) ---------- */

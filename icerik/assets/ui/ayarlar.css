@@ -82,3 +82,6 @@
 .iy-yayin p { margin: 4px 0 0; font-size: 13px; color: var(--soluk); }
 .iy-yayin .iy-satir { margin-top: 6px; padding-top: 0; border-top: 0; gap: 4px 18px; }
 .iy-yayin small { font-weight: 400; color: var(--soluk); }
+.ay-onay { display: flex; gap: 8px; align-items: center; font-weight: 600; font-size: 14px; margin: 0 0 10px; }
+.ay-onay input { width: 18px; height: 18px; accent-color: #1e3a8a; flex: none; }
+.ay-onay small { font-weight: 400; color: var(--soluk); }

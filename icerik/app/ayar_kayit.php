@@ -13,7 +13,7 @@ function ky_ayar_gruplari(): array {
     'siparis-ikas' => ['Siparişler & ikas', 'siparis', 'ikas bağlantısı, yazma anahtarı, sipariş durumları, şablonlar.'],
     'etiket-folyo' => ['Etiket & Folyo', 'etiket', 'Etiket kalıbı, fontlar, şablonlar, folyo stüdyoları.'],
     'urun-icerik' => ['Ürün & İçerik', 'urun', 'Yapay zekâ modeli ve anahtarları, yazım kılavuzu, sosyal medya.'],
-    'odeme' => ['Ödemeler & Tedarikçiler', 'odeme', 'Erteleme kuralları ve zorunlu ödeme penceresi.'],
+    'odeme' => ['Ödemeler & Tedarikçiler', 'odeme', 'Ödeme kontrolü penceresi (aç/kapa) ve erteleme kuralları.'],
     'bildirim' => ['Bildirimler', 'zil', 'Telegram ödeme bildirimleri, sipariş sesleri.'],
     'personel' => ['Personel & Monitör', 'personel', 'Atölye ekranı anahtarları, ses ve motivasyon.'],
     'sistem' => ['Sistem', 'ayar', 'Yedek, modüller, resim temizliği, tüm modüller.'],
@@ -53,7 +53,7 @@ function ky_ayar_ogeleri(): array {
     ['id' => 'ai-hafiza', 'grup' => 'urun-icerik', 'baslik' => 'AI hafıza ve bilgi deposu', 'aciklama' => 'Marka kuralları, ürün standartları; bilgi dosyaları.', 'tur' => 'gom', 'src' => 'admin/memory.php', 'ara' => 'hafıza marka kural bilgi deposu'],
     ['id' => 'bilgi-deposu', 'grup' => 'urun-icerik', 'baslik' => 'Bilgi deposu dosyaları', 'aciklama' => 'MD/TXT bilgi dosyaları.', 'tur' => 'gom', 'src' => 'admin/knowledge.php', 'ara' => 'bilgi dosya md'],
     // Odemeler
-    ['id' => 'odeme-kural', 'grup' => 'odeme', 'baslik' => 'Ödeme uyarısı kuralları', 'aciklama' => 'Erteleme sınırı, zorunlu pencerenin tekrar süresi, çok erteleme uyarısı.', 'tur' => 'kart', 'ara' => 'ertele zorunlu pencere saat uyarı tedarikçi'],
+    ['id' => 'odeme-kural', 'grup' => 'odeme', 'baslik' => 'Ödeme uyarısı kuralları', 'aciklama' => 'Ödeme kontrolü penceresi aç/kapa, tekrar süresi, çok erteleme uyarısı; cari tedarikçiler sorulmaz.', 'tur' => 'kart', 'ara' => 'ödeme kontrolü pencere aç kapat ertele zorunlu saat uyarı tedarikçi cari haftalık vadeli'],
     // Bildirimler
     ['id' => 'telegram', 'grup' => 'bildirim', 'baslik' => 'Telegram ödeme bildirimleri', 'aciklama' => 'Günlük özet saati ve gönderim durumu.', 'tur' => 'kart', 'ara' => 'telegram bot özet sabah saat'],
     ['id' => 'siparis-ses', 'grup' => 'bildirim', 'baslik' => 'Sipariş bildirim sesleri', 'aciklama' => 'Yönetici ekranındaki yeni sipariş/bildirim sesleri (kişisel).', 'tur' => 'gom', 'src' => 'modules/atolye/ayarlar.php', 'ara' => 'ses bildirim ses düzeyi'],

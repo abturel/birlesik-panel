@@ -2,7 +2,7 @@
 /**
  * Ayarlar sayfasindaki dogrudan duzenlenen kucuk ayarlar (yalniz yonetici). Degerler mevcut anahtarlarda kalir (tasima = yalniz arayuz).
  *   GET  ?api=durum | oa_sablon (ikas ozel alan tanimlari + kategoriler + kategori sablonlari)
- *   POST ?api=ikas_baslangic {tarih} | kapasite {adet} | hazir_metin {liste[]} | odeme_kural {ertele_gun, tekrar_saat, ertele_uyari} | bildirim_saat {saat} | oa_sablon {kat, secim}
+ *   POST ?api=ikas_baslangic {tarih} | kapasite {adet} | hazir_metin {liste[]} | odeme_kural {kontrol, tekrar_saat, ertele_uyari} | bildirim_saat {saat} | oa_sablon {kat, secim}
  * Yapay zeka modeli: ai-model.php; ikas yazma: ikas-yaz.php.
  */
 require __DIR__ . '/app/auth.php';
@@ -23,7 +23,7 @@ $durum = static function () use ($pdo): array {
                'baslangic' => (string)ikas_ayar('baslangic_tarihi', ''), 'son' => (static function () { $j = json_decode((string)ikas_ayar('son_sonuc', ''), true); return is_array($j) ? ['zaman' => (string)($j['zaman'] ?? ''), 'ok' => !empty($j['ok'])] : null; })()],
     'kapasite' => ikas_etiket_kapasite(),
     'hazir_metin' => ky_etiket_hazir_metin($pdo),
-    'odeme' => ['ertele_gun' => ou_ertele_gun(), 'tekrar_saat' => ou_tekrar_saat(), 'ertele_uyari' => ou_ertele_uyari(), 'sinir' => OU_AYAR_SINIR],
+    'odeme' => ['kontrol' => ou_kontrol_acik(), 'tekrar_saat' => ou_tekrar_saat(), 'ertele_uyari' => ou_ertele_uyari(), 'sinir' => OU_AYAR_SINIR, 'vadeli' => count(td_vadeli_idleri())],
     'bildirim' => ['saat' => bl_ozet_saat(), 'son_cekim' => bl_son_cekim(), 'kurulu' => bl_tetik_kurulu()],
     'sistem' => ['gelistirme' => ky_gelistirme(), 'php' => PHP_VERSION, 'ikas_okuma' => ikas_yapilandirildi()],
   ];
@@ -56,6 +56,7 @@ try {
       $pdo->prepare("INSERT INTO etiket_store (k, v, updated_by) VALUES ('kyhome_hazir_metin_v1', ?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v), updated_by = VALUES(updated_by)")
           ->execute([json_encode($l, JSON_UNESCAPED_UNICODE), mb_substr((string)($_SESSION['kadi'] ?? ''), 0, 60)]); break;
     case 'odeme_kural':
+      if (array_key_exists('kontrol', $b)) ikas_ayar_yaz('ou_kontrol', !empty($b['kontrol']) ? '1' : '0');
       foreach (OU_AYAR_SINIR as $k => [$en, $ek]) {
         if (!isset($b[$k])) continue;
         $n = (int)$b[$k]; if ($n < $en || $n > $ek) throw new RuntimeException("Değer {$en}–{$ek} arasında olmalı.");

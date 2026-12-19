@@ -204,6 +204,8 @@ switch ($m) {
 
         if ($f === 'aktif') {
             $conds[] = "(d.listeden_dus IS NULL OR d.listeden_dus=0)";
+            require_once __DIR__ . '/../../../app/kargo_haric.php'; // Yurtici gonderisi acilan siparis Kargoya verilenler'de
+            $kh = kg_liste_haric_sql($pdo); if ($kh !== '') $conds[] = substr($kh, 5);
         } elseif ($f === 'arsiv') {
             $conds[] = "d.listeden_dus=1";
         } elseif (is_numeric($f)) {

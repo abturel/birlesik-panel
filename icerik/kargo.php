@@ -6,7 +6,7 @@ require __DIR__ . '/app/ui.php';
 $v = static fn(string $f): string => '?v=' . (int)@filemtime(__DIR__ . '/assets/ui/' . $f);
 $app = static fn(string $p): string => ky_e(ky_app_url($p));
 
-ky_ui_baslat('Kargo', 'kargo');
+ky_ui_baslat('Kargo', 'kargo', ['alt_aktif' => 'kargo']);
 ?>
   <link rel="stylesheet" href="<?= $app('assets/ui/liste.css') . $v('liste.css') ?>">
   <style>

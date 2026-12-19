@@ -30,6 +30,7 @@ $kart = static function (string $id) use ($app, $csrf): string {
     'etiket-kapasite' => '<div class="ay-k" data-k="kapasite"><p class="ay-not">Yükleniyor…</p></div>',
     'odeme-kural' => '<div class="ay-k" data-k="odeme"><p class="ay-not">Yükleniyor…</p></div>',
     'telegram' => '<div class="ay-k" data-k="telegram"><p class="ay-not">Yükleniyor…</p></div>',
+    'kargo' => '<div id="kargo-ayar" data-api="' . $app('kargo-api.php') . '" data-csrf="' . $csrf . '"><div class="kg-govde"><p class="ay-not">Yükleniyor…</p></div></div>',
     'oa-sablon' => '<div class="ay-oa" data-k="oa"><p class="ay-not">Yükleniyor…</p></div>',
     default => '',
   };
@@ -74,4 +75,6 @@ ky_ui_baslat('Ayarlar', 'ayar');
   <script src="<?= $app('assets/ui/ayarlar.js') . $v('assets/ui/ayarlar.js') ?>" defer></script>
   <script src="<?= $app('assets/ui/ai-model-ayar.js') . $v('assets/ui/ai-model-ayar.js') ?>" defer></script>
   <script src="<?= $app('assets/ui/ikas-yaz-ayar.js') . $v('assets/ui/ikas-yaz-ayar.js') ?>" defer></script>
+  <link rel="stylesheet" href="<?= $app('assets/ui/kargo.css') . $v('assets/ui/kargo.css') ?>">
+  <script src="<?= $app('assets/ui/kargo-ayar.js') . $v('assets/ui/kargo-ayar.js') ?>" defer></script>
 <?php ky_ui_bitir('ayar');

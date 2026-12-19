@@ -7,6 +7,7 @@
  * Tarayici belleginde kalici veri tutulmaz.
  */
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/kargo_haric.php';
 require_once __DIR__ . '/siparis_kural.php'; // ky_detay_ayristir, ky_siparis_sirala
 
 function ky_e($v): string { return htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
@@ -115,7 +116,7 @@ function ky_ana_veri(): array {
           LEFT JOIN kullanicilar u ON u.id = s.atanan_kullanici_id
           LEFT JOIN etiket_sablonlari es ON es.id = s.etiket_sablon_id
           LEFT JOIN ikas_kategori ik ON ik.id = s.kategori_id
-          WHERE d.listeden_dus IS NULL OR d.listeden_dus = 0";
+          WHERE (d.listeden_dus IS NULL OR d.listeden_dus = 0)" . kg_liste_haric_sql($pdo);
   $bugun = new DateTimeImmutable('today');
   $sip = [];
   foreach ($pdo->query($sql) as $r) {

@@ -65,7 +65,10 @@ function ky_ui_menu(): array {
       ['k' => 'etiket-studyo', 'ad' => 'Etiket stüdyosu'],
       ['k' => 'uretim-otomasyonu', 'ad' => 'Üretim otomasyonu', 'not' => 'geliştirilecek'],
     ]],
-    ['id' => 'kargo', 'ad' => 'Kargo', 'ikon' => 'kargo', 'href' => ky_app_url('kargo.php'), 'say' => 'hazir'],
+    ['id' => 'kargo', 'ad' => 'Kargo', 'ikon' => 'kargo', 'href' => ky_app_url('kargo.php'), 'say' => 'hazir', 'alt' => [
+      ['k' => 'kargo', 'ad' => 'Paketleme ve teslim', 'href' => ky_app_url('kargo.php')],
+      ['k' => 'kargoya-verilenler', 'ad' => 'Kargoya verilenler', 'href' => ky_app_url('kargoya-verilenler.php')],
+    ]],
     ['id' => 'odeme', 'ad' => 'Ödemeler', 'ikon' => 'odeme', 'href' => ky_app_url('odeme-takvimi.php'), 'alt' => [
       ['k' => 'odeme-takvimi', 'ad' => 'Ödeme takvimi', 'href' => ky_app_url('odeme-takvimi.php')],
       ['k' => 'tedarikciler', 'ad' => 'Tedarikçiler', 'href' => ky_app_url('tedarikciler.php')],

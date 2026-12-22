@@ -7,13 +7,22 @@
  * Gonderim: saveProduct.attributes = [{productAttributeId, productAttributeOptionId | value}] (ue_ikas_girdi).
  */
 require_once __DIR__ . '/ikas.php';
+require_once __DIR__ . '/urun_kural.php';
 
 const OA_SECIMLI = ['CHOICE', 'MULTIPLE_CHOICE', 'COLOR_THUMBNAIL_MULTIPLE_CHOICE'];
 const OA_ONERI_KAYNAK = ['anlatim', 'sablon', 'kategori'];
 const OA_KAYNAKLAR = ['anlatim', 'sablon', 'kategori', 'kopya', 'elle'];
 
-/** [{id, ad, tip, coklu, tur: cip|evethayir|metin|sayi|yok, secenekler:[{id, ad}]}] — ikas sirasinda. */
+/** [{id, ad, tip, coklu, tur: cip|evethayir|metin|sayi|yok, secenekler:[{id, ad}]}] — ikas sirasinda.
+ *  Site kurali: "Kampanyalı Ürün" kullanilmaz (oneri, kopya, gonderim ve ekranda yok; ikas'taki tanima dokunulmaz). */
 function oa_tanimlar(bool $yenile = false): array {
+  return array_values(array_filter(oa_tanimlar_ham($yenile), static fn($a) => !in_array(ikas_norm($a['ad']), ['kampanyali urun'], true)));
+}
+/** Kullanilmayan ozel alanlarin id'leri (eski taslaktaki secimi sorun sayilmaz, gonderilmez). */
+function oa_kullanilmaz_idler(): array {
+  try { return array_column(array_filter(oa_tanimlar_ham(), static fn($a) => in_array(ikas_norm($a['ad']), ['kampanyali urun'], true)), 'id'); } catch (Throwable $e) { return []; }
+}
+function oa_tanimlar_ham(bool $yenile = false): array {
   return ue_onbellek('ozel-alanlar', 600, static function () {
     $o = [];
     foreach (ikas_graphql('{ listProductAttribute { id name type deleted options { id name deleted } } }')['listProductAttribute'] ?? [] as $a) {
@@ -104,6 +113,7 @@ function oa_metinden(string $metin, array $tanim, bool $cikarim = true): array {
   $m = preg_replace('/ \d+ (adet )?(cikolata|cikolatali|truf)/', ' $2', $m);   // "80 çikolata": çiçek adedi değil
   $m = preg_replace('/ (\d+ )?anne gul\w*/', ' ', $m);                      // "2 anne gülü": çiçek cinsi/adedi değil
   $m = preg_replace('/ [a-z0-9]+ (li |lu )?yerine /', ' ', $m);             // "beyaz yerine pembe": eskisi sayılmaz (benzer üründen farkı)
+  $m = strtr($m, [' pudra ' => ' pudra pembe ', ' krem ' => ' krem beyaz ', ' ekru ' => ' ekru beyaz ', ' bordo ' => ' bordo kirmizi ']); // renk karsiliklari (Pudra=Pembe ...)
   $o = [];
   foreach ($tanim as $a) {
     if ($a['tur'] !== 'cip' || !$a['secenekler']) continue;
@@ -131,13 +141,15 @@ function oa_metinden(string $metin, array $tanim, bool $cikarim = true): array {
     usort($kalan, static fn($x, $y) => count($y['p']) <=> count($x['p']));
     $o[$a['id']] = ['o' => array_column($a['coklu'] ? $kalan : array_slice($kalan, 0, 1), 'id'), 'k' => 'anlatim'];
   }
-  // Set Çeşidi: açıkça yazılmadıysa içerikten (buket + çikolata = 2'li, + tepsi = 3'lü; yalnız buket / yalnız çikolata). Yalniz farki anlatan metinde ($cikarim=false) yapilmaz.
+  // Set Çeşidi: içerikten (çiçek + çikolata + söz tepsisi = Komple Söz Seti, 4'lü değil — açıkça yazılsa da; sunum sayısına göre 2'li/3'lü/4'lü; yalnız buket / yalnız çikolata).
+  // "İsteme tepsisi" çikolata sunumudur, söz tepsisi değil. Yalniz farki anlatan metinde ($cikarim=false) yapilmaz.
   if ($cikarim) foreach ($tanim as $a) {
-    if (isset($o[$a['id']]) || !str_contains(oa_norm($a['ad']), ' set cesidi ')) continue;
-    $buket = (bool)preg_match('/ (buket|aranjman|gul|sakayik|lilyum|manolya|lale|orkide|cicek)/', $m);
-    $cik = (bool)preg_match('/ (cikolata|sunumluk|truf)/', $m);
-    $tepsi = (bool)preg_match('/ tepsi/', $m);
-    $hedef = $buket && $cik ? ($tepsi ? '3lu set' : '2li set') : ($buket && !$tepsi ? 'sadece buket' : ($cik && !$tepsi ? 'sadece cikolata' : null));
+    if (!str_contains(oa_norm($a['ad']), ' set cesidi ')) continue;
+    $p = ur_parcalar($metin);
+    $komple = $p['cicek'] && $p['cikolata'] && $p['soz_tepsi'];
+    if (isset($o[$a['id']]) && !$komple) continue;
+    $hedef = $komple ? 'komple soz seti' : ($p['cicek'] && $p['cikolata'] ? [1 => '2li set', 2 => '3lu set'][$p['sunum_adet']] ?? ($p['sunum_adet'] >= 3 ? '4lu set' : '2li set')
+      : ($p['cicek'] && !$p['soz_tepsi'] ? 'sadece buket' : ($p['cikolata'] && !$p['soz_tepsi'] ? 'sadece cikolata' : null)));
     if ($hedef) foreach ($a['secenekler'] as $s) if (trim(oa_norm($s['ad'])) === $hedef) $o[$a['id']] = ['o' => [$s['id']], 'k' => 'anlatim'];
   }
   return $o;
@@ -150,7 +162,7 @@ function oa_kategoriden(array $katIdleri, array $tanim): array {
   $n = count($grup); if ($n < 3) return [];
   $o = [];
   foreach ($tanim as $a) {
-    if ($a['tur'] !== 'cip') continue;
+    if ($a['tur'] !== 'cip' || trim(oa_norm($a['ad'])) === 'renk') continue; // renk tahmin edilmez: anlatimda yoksa kullanici secer (Ahmet 22.12.2026)
     $say = [];
     foreach ($grup as $u) { $s = oa_ikastan($u['oa'] ?? [])[$a['id']]['o'] ?? []; if (!$s) continue; sort($s); $k = implode('|', $s); $say[$k] = ($say[$k] ?? 0) + 1; }
     if (!$say) continue; arsort($say); $k = (string)array_key_first($say);

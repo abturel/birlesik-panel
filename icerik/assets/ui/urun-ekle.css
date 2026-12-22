@@ -241,3 +241,14 @@
   .ue-tp-resim figure, #ue .ue-tp-rek { width: 64px; height: 64px; }
 }
 #ue .dg[hidden], #ue [hidden] { display: none !important; }
+/* site kurallari: rozet onizlemesi + denetim kutusu */
+.ue-rozet { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -4px 0 10px; font-size: 13px; }
+.ue-rozet .cip { font-size: 12px; }
+.ue-rozet .ue-rozet-yok { color: var(--bugun); border-color: var(--bugun-cizgi); background: transparent; }
+.ue-kural-k { margin: 10px 0; }
+.ue-kural-k p { margin: 6px 0 2px; }
+.ue-kural-k ul { margin: 2px 0 6px; padding-left: 18px; }
+.ue-kural-k details { margin-top: 6px; }
+.ue-kural-k summary { cursor: pointer; font-size: 13px; }
+.ue-kural-k .dg { margin: 4px 0; }
+.ue-ikas .ue-kural { flex: 1 0 100%; width: 100%; }

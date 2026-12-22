@@ -430,7 +430,7 @@
   async function detayCiz(id) {
     T = (await getir('taslak&id=' + id)).taslak;
     const ic = T.icerik || {}, gon = T.durum === 'gonderildi', dis = gon ? 'disabled' : '';
-    const sayac = (n, en) => `<small class="ue-say" data-en="${en}"></small>`;
+    const sayac = (n, en, az = 0) => `<small class="ue-say" data-en="${en}" data-az="${az}"></small>`;
     const s = set(T.secenek_set_id);
     govde.innerHTML = `
     <div class="ue-geri"><a href="#">← Ürünler</a><span class="cip ue-d--${e(T.durum)}">${e(V.durumlar[T.durum] || T.durum)}</span><b>${e(T.sku || '')}</b><span>${e(katAd(T.kategori_idleri).join(', '))}</span></div>
@@ -455,7 +455,8 @@
       </section>
       <form class="ue-sag" novalidate>
         <fieldset ${dis}>
-        <label>Ürün adı ${sayac(0, 0)}<input name="baslik" value="${e(ic.baslik)}" maxlength="250"></label>
+        <label>Ürün adı ${sayac(0, 80)}<input name="baslik" value="${e(ic.baslik)}" maxlength="250"></label>
+        <div class="ue-rozet" aria-live="polite"></div>
         <label class="ue-aciklama">Açıklama <span class="ue-sekme"><button type="button" data-g="onizle" class="on">Görünüm</button><button type="button" data-g="html">HTML</button></span>
           <div class="ue-onizleme">${ic.aciklama_html || '<p class="ue-soluk">Henüz açıklama yok.</p>'}</div>
           <textarea name="aciklama_html" rows="12" hidden>${e(ic.aciklama_html)}</textarea></label>
@@ -477,10 +478,10 @@
           ${gon || V.oa_hata ? '' : `<div class="ue-oa-dug"><button type="button" class="dg dg--sade" data-oa-oner>↻ Yeniden öner</button><button type="button" class="dg dg--sade" data-oa-kopya>Benzer üründen kopyala</button></div>
           <div class="ue-oa-benzer" hidden></div>`}
         </div>
-        <details class="ue-seo" ${ic.meta_baslik || ic.meta_aciklama || ic.slug || (ic.etiketler || []).length ? 'open' : ''}><summary>SEO alanları <small>isteğe bağlı — boş bırakırsan ikas kendisi oluşturur</small></summary>
-          <label>Meta başlık ${sayac(0, 60)}<input name="meta_baslik" value="${e(ic.meta_baslik)}" maxlength="200"></label>
-          <label>Meta açıklama ${sayac(0, 160)}<textarea name="meta_aciklama" rows="3" maxlength="400">${e(ic.meta_aciklama)}</textarea></label>
-          <label>Sayfa adresi<span class="ue-slug"><small>kyhome.com.tr/</small><input name="slug" value="${e(ic.slug)}" maxlength="200"></span></label>
+        <details class="ue-seo" open><summary>SEO alanları <small>başlık en fazla 60, açıklama 140–155 karakter</small></summary>
+          <label>SEO başlığı ${sayac(0, 60)}<input name="meta_baslik" value="${e(ic.meta_baslik)}" maxlength="200"></label>
+          <label>SEO açıklaması ${sayac(0, 155, 140)}<textarea name="meta_aciklama" rows="3" maxlength="400">${e(ic.meta_aciklama)}</textarea></label>
+          <label>Sayfa adresi <small>boşsa ikas addan oluşturur</small><span class="ue-slug"><small>kyhome.com.tr/</small><input name="slug" value="${e(ic.slug)}" maxlength="200"></span></label>
           <label>Etiketler <small>noktalı virgülle ayır</small><textarea name="etiketler" rows="2">${e((ic.etiketler || []).join('; '))}</textarea></label>
         </details>
         <div class="ue-kat"><span>Kategoriler</span><input type="search" placeholder="Kategori ara…" data-kat-ara>
@@ -493,12 +494,14 @@
         </div>
         <div class="ue-ikas">
           <button type="button" class="dg dg--yumusak" data-onizle>ikas'a gidecek veriyi göster</button>
+          <div class="ue-kural" aria-live="polite"></div>
           ${ikasDurum(T, gon)}
           <pre class="ue-pre" hidden></pre>
         </div>
       </form>
     </div>`;
     baglaDetay();
+    if (!gon) kuralCiz();
     if (!gon && sessionStorage.getItem('ue_ai_' + T.id) && !ic.baslik) { sessionStorage.removeItem('ue_ai_' + T.id); aiCalistir(); }
     else if (!gon && sessionStorage.getItem('ue_fark_' + T.id) && ic.kaynak) { sessionStorage.removeItem('ue_fark_' + T.id); aiCalistir('__fark', govde.querySelector('[data-fark]')); }
   }
@@ -547,7 +550,10 @@
   function baglaDetay() {
     const f = govde.querySelector('.ue-sag'), hata = f.querySelector('.ue-hata');
     baglaOzelAlan(f, T.durum === 'gonderildi');
-    const sayaclar = () => f.querySelectorAll('.ue-say').forEach(s => { const el = s.parentElement.querySelector('input,textarea'); const n = el.value.length, en = +s.dataset.en; s.textContent = en ? `${n}/${en}` : `${n} karakter`; s.classList.toggle('fazla', en > 0 && n > en); });
+    const sayaclar = () => f.querySelectorAll('.ue-say').forEach(s => { const el = s.parentElement.querySelector('input,textarea'); const n = el.value.length, en = +s.dataset.en; const az = +s.dataset.az || 0; s.textContent = en ? (az ? `${n} (${az}–${en})` : `${n}/${en}`) : `${n} karakter`; s.classList.toggle('fazla', en > 0 && (n > en || (az > 0 && n > 0 && n < az))); });
+    const rz = f.querySelector('.ue-rozet'), adIn = f.querySelector('[name=baslik]');
+    const rozetCiz = () => { const r = rozetOku(adIn.value); rz.innerHTML = adIn.value.trim() ? `<span class="ue-soluk">Kart rozetleri:</span> ${r.c ? `<span class="cip">${r.c} çiçek</span>` : '<span class="cip ue-rozet-yok">çiçek rozeti yok</span>'} ${r.k ? `<span class="cip">${r.k} çikolata</span>` : '<span class="cip ue-rozet-yok">çikolata rozeti yok</span>'}` : ''; };
+    rozetCiz(); adIn.addEventListener('input', rozetCiz);
     sayaclar(); f.addEventListener('input', sayaclar);
     // aciklama gorunum / HTML
     const on = f.querySelector('.ue-onizleme'), ta = f.querySelector('[name=aciklama_html]');
@@ -616,6 +622,31 @@
       if (h2.length) msj(h2.join(', '), 'hata'); else msj('Resimler eklendi', 'tamam');
       await yukle(); detayCiz(T.id);
     };
+  }
+
+  /* Sitedeki rozet okuyucunun (kyhome.com.tr sayiOku) birebir kopyasi; sunucuda app/urun_kural.php ur_rozet. */
+  function rozetOku(ad) {
+    var r = { c: 0, k: 0 }, re = /(\d{2,3})/g, m;
+    while ((m = re.exec(ad))) {
+      var n = +m[1], son = ad.slice(m.index + m[1].length, m.index + m[1].length + 48), sn = son.search(/\d{2,3}/); if (sn > -1) son = son.slice(0, sn);
+      var ic = son.search(/çikolata/i), fl = son.search(/buket|aranjman|çiçek|gül|şakayık|lilyum|lale|orkide|manolya|papatya/i);
+      if (ic > -1 && (fl < 0 || ic < fl)) { if (!r.k) r.k = n; } else if (fl > -1) { if (!r.c) r.c = n; }
+    }
+    return r;
+  }
+  /* Site kurallari: kayitli hal uzerinden (onizle); sorun gonderimi durdurur, uyari bakilacak, not bilgi */
+  async function kuralCiz() {
+    const k = govde.querySelector('.ue-kural'); if (!k) return;
+    let r; try { r = await getir('onizle&id=' + T.id); } catch (er) { k.innerHTML = `<p class="ue-ipucu">Kurallar denetlenemedi: ${e(er.message)}</p>`; return; }
+    const li = a => a.map(x => `<li>${e(x)}</li>`).join(''), so = (r.kural || {}).set_oneri;
+    k.innerHTML = `<div class="ue-not ue-kural-k"><b>Site kuralları</b>${r.kural && r.kural.tur_ad ? ` <small>· ürün tipi: ${e(r.kural.tur_ad)}</small>` : ''}
+      ${r.sorunlar.length ? `<p><b>Gönderimden önce düzelt:</b></p><ul>${li(r.sorunlar)}</ul>` : '<p>✓ Gönderimi durduran sorun yok.</p>'}
+      ${(r.uyarilar || []).length ? `<p><b>Kontrol et:</b></p><ul>${li(r.uyarilar)}</ul>` : ''}
+      ${so && so.id !== T.secenek_set_id ? `<button type="button" class="dg dg--yumusak" data-set-oner="${e(so.id)}">Kişiselleştirme: “${e(so.ad)}” seç</button>` : ''}
+      ${(r.set_notlari || []).length ? `<details><summary>ikas'taki sette kurala uymayanlar (${r.set_notlari.length}) — panel değiştirmez</summary><ul>${li(r.set_notlari)}</ul></details>` : ''}
+      <small class="ue-soluk">Kaydedilmiş hâle göre; değişiklikten sonra Kaydet.</small></div>`;
+    const b = k.querySelector('[data-set-oner]');
+    if (b) b.onclick = () => { const sel = govde.querySelector('[name=secenek_set_id]'); sel.value = b.dataset.setOner; sel.dispatchEvent(new Event('change')); msj('Kişiselleştirme seti seçildi; Kaydet ile kaydet.', 'tamam'); };
   }
 
   function ikasDurum(T, gon) {

@@ -370,6 +370,7 @@ $satir = static function (array $o) use ($app, $rozet, $kalemler, $eslemeAra, $a
 <?php foreach ($kl as $k): ?>
             <button type="button" class="ci<?= $k['kesildi'] ? ' ci--ok' : '' ?>" data-ck="folyo" data-kalem="<?= $k['id'] ?>"<?= $k['is'] ? '' : ' disabled data-bos' ?> title="<?= ky_e($k['tur']) . ($k['adet'] > 1 ? ' ×' . $k['adet'] : '') . ($k['kesildi'] ? ' (kesildi)' : '') . ($k['is'] ? ' — SVG indir' : ' — iş oluşmadı') ?>" aria-label="<?= ky_e($k['tur']) ?>"><?= ky_ui_ikon('makas') ?></button>
 <?php endforeach; ?>
+            <button type="button" class="ci ci--wa" data-wa="<?= (int)$o['id'] ?>" title="WhatsApp'a at: resim, ürün, kişiselleştirme, alıcı ve adres" aria-label="WhatsApp'a at"><?= ky_ui_ikon('whatsapp') ?></button>
 <?php if ($o['folyo_eksik']): ?>
             <a class="ci ci--eksik" href="<?= $app('ikas-urunler.php?f=tum&q=' . rawurlencode($eslemeAra[(int)$o['id']] ?? $o['urun'])) ?>" title="Folyo eşlenmemiş — Ürün eşlemede aç" aria-label="Folyo eşlenmemiş"><?= ky_ui_ikon('uyari') ?></a>
 <?php endif; ?>
@@ -428,7 +429,7 @@ ky_ui_baslat('Siparişler', 'siparisler');
   <p class="sp-durum" id="sp-durum" role="status" aria-live="polite" hidden></p>
 
   <div class="sp-baslik" aria-hidden="true"><span></span><span></span><span>Çift / sipariş</span><span>Ürün</span><span>Teslim</span><span>Aşama</span><span>Atanan</span><span>Çıktı</span><span></span></div>
-  <ol class="sp-liste" id="sp-aktif" data-csrf="<?= ky_e(csrf_token()) ?>">
+  <ol class="sp-liste" id="sp-aktif" data-csrf="<?= ky_e(csrf_token()) ?>" data-wa-api="<?= $app('siparis-whatsapp.php') ?>">
 <?php foreach ($aktif as $o) $satir($o); ?>
   </ol>
   <ol class="sp-liste" id="sp-bekle" hidden>
@@ -465,4 +466,5 @@ ky_ui_baslat('Siparişler', 'siparisler');
   <script src="<?= $app('assets/ui/kargo-gonder.js') . $v('kargo-gonder.js') ?>"></script>
   <script src="<?= $app('assets/ui/siparis-cikti.js') . $v('siparis-cikti.js') ?>"></script>
   <script src="<?= $app('assets/ui/siparis-panel.js') . $v('siparis-panel.js') ?>"></script>
+  <script src="<?= $app('assets/ui/siparis-whatsapp.js') . $v('siparis-whatsapp.js') ?>"></script>
 <?php ky_ui_bitir('siparisler');

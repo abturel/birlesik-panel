@@ -102,7 +102,7 @@
       return '<li><small>' + e(zaman(g.zaman)) + (g.kim ? ' · ' + e(g.kim) : '') + '</small><span><b>' + e(a) + '</b> ' + ye + '</span></li>';
     }).join('') + '<li><small>' + e(zaman(d.olusturma)) + '</small><span><b>Oluşturuldu</b></span></li></ol>');
 
-    h += '<footer class="dp-alt"><a class="dg dg--ana" href="' + e(V.duzenle + id) + '">' + ikon('siparis') + 'Düzenle</a></footer>';
+    h += '<footer class="dp-alt"><button type="button" class="dg" data-wa="' + id + '">' + ikon('whatsapp') + 'WhatsApp’a at</button><a class="dg dg--ana" href="' + e(V.duzenle + id) + '">' + ikon('siparis') + 'Düzenle</a></footer>';
     ic.innerHTML = h;
   }
 

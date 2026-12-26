@@ -328,3 +328,25 @@
 .dp-hz-alt { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .dp-hz-msj { margin: 0; font-size: 12px; color: var(--yazi-2); }
 .sp-hz-arac[hidden], .sp-hz-arac [hidden] { display: none !important; }
+
+/* ---- WhatsApp'a at (siparis-whatsapp.js) ---- */
+.ci--wa { color: var(--marka); }
+.wa-ust { display: flex; align-items: center; gap: var(--b3); }
+.wa-ust h2 { font-size: var(--fs-lg); }
+.wa-no { color: var(--soluk); font-size: var(--fs-sm); flex: 1; }
+.wa-ust .dg--ikon { font-size: 26px; line-height: 1; flex: 0 0 44px; }
+.wa-resimler { display: flex; flex-wrap: wrap; gap: var(--b3); }
+.wa-r { display: flex; flex-direction: column; gap: 6px; align-items: stretch; margin: 0; }
+.wa-r img { width: 120px; height: 120px; object-fit: cover; border-radius: var(--k-sm); border: 1px solid var(--cizgi); background: var(--zemin-2); }
+.wa-metin { margin: 0; padding: 12px 14px; max-height: 38dvh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: var(--fs-sm); line-height: 1.5;
+  background: var(--zemin-2); border-radius: var(--k-sm); color: var(--yazi); }
+.wa-metin:focus-visible { outline: none; box-shadow: var(--odak); }
+.wa-alt { display: flex; flex-wrap: wrap; gap: var(--b2); }
+.wa-alt .dg { flex: 1 1 auto; justify-content: center; }
+.wa-not { color: var(--soluk); font-size: var(--fs-sm); }
+.wa-not--uyari { color: var(--bugun); background: var(--bugun-50); border-radius: var(--k-sm); padding: 8px 12px; font-weight: 600; }
+.wa-msj { font-size: var(--fs-sm); font-weight: 600; color: var(--tamam); min-height: 1.2em; }
+.wa-msj:empty { display: none; }
+.wa-msj--hata { color: var(--bugun); }
+.wa-ipucu { color: var(--soluk); font-size: var(--fs-xs); }
+@media (max-width: 600px) { .wa-alt .dg { flex: 1 1 100%; } .wa-r img { width: 96px; height: 96px; } }

@@ -49,7 +49,9 @@
 .sr-onc--cok_acil, .sr-onc--acil { background: var(--bugun-50); color: var(--bugun); }
 .sr-onc--oncelikli { background: var(--marka-50); color: var(--marka); }
 .sr-sabit { background: var(--marka-50); color: var(--marka); }
-.sr-urun { min-width: 0; font-size: 13px; color: var(--yazi-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sr-urun { min-width: 0; font-size: 13px; color: var(--yazi-2); display: flex; align-items: center; gap: 10px; }
+.sr-urun > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ug--sr { border-radius: 8px; }
 .sr-teslim { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .sr-teslim small { font-size: 12px; color: var(--soluk); font-variant-numeric: tabular-nums; }
 .sr-teslim .rz { height: 22px; padding: 0 8px; }

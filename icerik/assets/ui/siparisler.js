@@ -23,7 +23,15 @@
   /* ---- sekmeler ---- */
   var araEl = document.getElementById('sp-ara'), araQ = '', hzk = '';
   var hzArac = document.getElementById('sp-hz-arac'), hzOnay = document.getElementById('sp-hz-onayla');
+  /* 'Son gelen' sekmesi: ikas'taki sira (verilme zamani yeni -> eski); diger sekmeler sunucu sirasina doner */
+  [aktif, bekle].forEach(function (l) { Array.prototype.forEach.call(l.children, function (li, i) { li.dataset.i = i; }); });
+  function diz(liste, son) {
+    var a = Array.prototype.slice.call(liste.children);
+    a.sort(son ? function (x, y) { return (+y.dataset.gelis - +x.dataset.gelis) || (+x.dataset.i - +y.dataset.i); } : function (x, y) { return +x.dataset.i - +y.dataset.i; });
+    a.forEach(function (li) { liste.appendChild(li); });
+  }
   function goster(k) {
+    if ((k === 'son') !== (sekme === 'son') || !goster.ilk) { diz(aktif, k === 'son'); goster.ilk = 1; }
     sekme = k;
     Array.prototype.forEach.call(sekmeler.querySelectorAll('button'), function (b) {
       var on = b.dataset.sekme === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
@@ -32,7 +40,7 @@
     aktif.hidden = bk; bekle.hidden = !bk;
     var liste = bk ? bekle : aktif, say = 0;
     Array.prototype.forEach.call(liste.children, function (li) {
-      var sev = +li.dataset.sev, sabit = li.dataset.sabit === '1', g = bk || k === 'tumu' || (k === 'acil' && (sev === 0 || sabit)) || (k === 'hafta' && (sev <= 1 || sabit)) ||
+      var sev = +li.dataset.sev, sabit = li.dataset.sabit === '1', g = bk || k === 'tumu' || k === 'son' || (k === 'acil' && (sev === 0 || sabit)) || (k === 'hafta' && (sev <= 1 || sabit)) ||
         (k === 'kontrol' && li.dataset.hz === 'kontrol' && (!hzk || (' ' + li.dataset.hzk + ' ').indexOf(' ' + hzk + ' ') >= 0)) || (k === 'hazirk' && li.dataset.hz === 'hazir');
       if (araQ) g = (li.dataset.ara || '').indexOf(araQ) >= 0 && (bk || true); // aramada sekme yerine tum grup
       li.hidden = !g; if (g) say++;

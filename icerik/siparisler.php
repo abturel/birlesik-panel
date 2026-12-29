@@ -262,10 +262,10 @@ $hafta = count(array_filter($aktif, static fn($o) => $o['sev'] <= 1 || $o['manue
 $hz = ky_hazirlik_toplu(db(), array_values(array_filter($aktif, static fn($o) => !$o['hazir'])));
 $hzSay = ['kontrol' => 0, 'hazir' => 0, 'onayli' => 0]; $hzTur = [];
 foreach ($hz as $h) { $hzSay[$h['durum']]++; if ($h['durum'] === 'kontrol') foreach (array_unique(array_column($h['sebep'], 'k')) as $k) $hzTur[$k] = ($hzTur[$k] ?? 0) + 1; }
-$sekmeler = ['acil' => ['Acil', $acil], 'hafta' => ['Bu hafta', $hafta], 'kontrol' => ['Kontrol bekliyor', $hzSay['kontrol']], 'hazirk' => ['Hazır', $hzSay['hazir']],
+$sekmeler = ['son' => ['Son gelen', count($aktif)], 'acil' => ['Acil', $acil], 'hafta' => ['Bu hafta', $hafta], 'kontrol' => ['Kontrol bekliyor', $hzSay['kontrol']], 'hazirk' => ['Hazır', $hzSay['hazir']],
              'tumu' => ['Tümü', count($aktif)], 'beklemede' => ['Beklemede', count($bekle)]];
 $ilk = (string)($_GET['sekme'] ?? '');
-if (!isset($sekmeler[$ilk])) $ilk = $acil > 0 ? 'acil' : 'tumu';
+if (!isset($sekmeler[$ilk])) $ilk = 'son'; // ilk acilan: ikas sirasi, son gelen en ustte (Ahmet 29.12.2026)
 /* Satirdaki cikti butonlari: siparisin folyo kalemleri (is durumuyla) ve "Folyo eslenmemis" icin urunun esleme aramasi */
 $kalemler = []; $eslemeAra = [];
 $tumId = array_map(static fn($o) => (int)$o['id'], $veri['sip']);
@@ -340,7 +340,7 @@ $satir = static function (array $o) use ($app, $rozet, $kalemler, $eslemeAra, $a
     'hz' => $h ? ['durum' => $h['durum'], 'sebep' => $h['sebep'], 'onay' => $h['onay']] : null];
   $ara = mb_strtolower($ad . ' ' . $o['musteri'] . ' ' . $o['no'] . ' ' . $urun . ' ' . $o['urun'] . ' ' . $o['atanan'], 'UTF-8');
   ?>
-        <li class="sp sp--<?= (int)$o['sev'] ?><?= $sabit ? ' sp--sabit' : '' ?><?= ($o['fark'] !== null && $o['fark'] < 0 && !$o['hazir']) ? ' sp--gec' : '' ?>" data-id="<?= (int)$o['id'] ?>" data-sabit="<?= $sabit ? 1 : 0 ?>" data-sev="<?= (int)$o['sev'] ?>" data-hz="<?= ky_e($h['durum'] ?? '') ?>" data-hzk="<?= ky_e($h ? implode(' ', array_unique(array_column($h['sebep'], 'k'))) : '') ?>" data-ara="<?= ky_e($ara) ?>" tabindex="0" aria-label="<?= ky_e($ad) ?>: ayrıntıları aç">
+        <li class="sp sp--<?= (int)$o['sev'] ?><?= $sabit ? ' sp--sabit' : '' ?><?= ($o['fark'] !== null && $o['fark'] < 0 && !$o['hazir']) ? ' sp--gec' : '' ?>" data-id="<?= (int)$o['id'] ?>" data-sabit="<?= $sabit ? 1 : 0 ?>" data-sev="<?= (int)$o['sev'] ?>" data-gelis="<?= (int)$o['gelis'] ?>" data-hz="<?= ky_e($h['durum'] ?? '') ?>" data-hzk="<?= ky_e($h ? implode(' ', array_unique(array_column($h['sebep'], 'k'))) : '') ?>" data-ara="<?= ky_e($ara) ?>" tabindex="0" aria-label="<?= ky_e($ad) ?>: ayrıntıları aç">
           <button type="button" class="sp-tut" data-tut aria-label="Sürükleyerek sırala: <?= ky_e($ad) ?>" title="Sürükleyerek sırala"><span></span><span></span><span></span></button>
           <label class="sp-sec" title="Seç (toplu işlem)"><input type="checkbox" data-sec value="<?= (int)$o['id'] ?>" aria-label="Seç: <?= ky_e($ad) ?>"></label>
           <div class="sr-ad">
@@ -354,9 +354,9 @@ $satir = static function (array $o) use ($app, $rozet, $kalemler, $eslemeAra, $a
             <?php elseif ($h && $h['durum'] === 'hazir'): ?><span class="sr-hz sr-hz--hazir" title="Denetimde sorun yok; onay bekliyor">Hazır</span>
             <?php endif; ?>
             <?php if (!empty($duzeltme[(int)$o['id']])): ?><span class="sr-duz" title="Düzeltildi: <?= ky_e(implode(', ', $duzeltme[(int)$o['id']])) ?>">✎ düzeltildi</span><?php endif; ?>
-            <small><?= ky_e($o['no']) ?></small>
+            <small><?= ky_e($o['no']) ?><?php if ($o['gelis'] > 0): ?> · <span title="<?= $o['ikas'] ? 'ikas\'ta verildi' : 'Panelde açıldı' ?>"><?= date('d.m H:i', $o['gelis']) ?></span><?php endif; ?></small>
           </div>
-          <div class="sr-urun" title="<?= ky_e($o['urun']) ?>"><?= ky_e($urun) ?></div>
+          <div class="sr-urun" title="<?= ky_e($o['urun']) ?>"><?= ky_urun_gorsel($o['gorsel'], $urun, 40, 'ug--sr') ?><span><?= ky_e($urun) ?></span></div>
           <div class="sr-teslim"><span class="rz <?= $rs ?>"><?= ky_e($ry) ?></span><small><?= $o['tarih'] ? ky_e(ky_tarih_tr($o['tarih'])) : '' ?></small></div>
           <div class="sr-asama" title="<?= ky_e(implode(' → ', array_map(static fn($a) => $a['ad'] . ($a['durum'] === 'tamam' ? ' ✓' : ''), array_filter($adim, static fn($a) => $a['durum'] !== 'yok')))) ?>">
             <span class="ilr"><?php foreach ($adim as $a): ?><i class="ilr-<?= ky_e($a['durum']) ?>"></i><?php endforeach; ?></span>

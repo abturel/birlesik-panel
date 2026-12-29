@@ -117,6 +117,7 @@ function ky_ana_veri(): array {
                  " . KY_PARCA_EKSIK_SQL . " AS parca_eksik,
                  " . KY_FOLYO_EKSIK_SQL . " AS folyo_eksik,
                  " . KY_ANA_GORSEL_SQL . " AS ozel_gorsel,
+                 (SELECT CAST(JSON_EXTRACT(h.json, '$.orderedAt') AS UNSIGNED) FROM ikas_siparis_satir x JOIN ikas_siparis_ham h ON h.ikas_order_id = x.ikas_order_id WHERE x.siparis_id = s.id ORDER BY x.id LIMIT 1) AS ikas_ms,
                  (SELECT iu.gorsel_url FROM ikas_siparis_satir x JOIN ikas_urun iu ON iu.id = x.urun_id WHERE x.siparis_id = s.id AND CHAR_LENGTH(iu.gorsel_url) > 0 ORDER BY x.id LIMIT 1) AS urun_gorsel,
                  d.ad AS durum_ad, u.ad_soyad AS atanan, es.kod AS sablon_kod, ik.ad AS kategori_ad,
                  EXISTS(SELECT 1 FROM siparis_isaretleri i WHERE i.siparis_id = s.id AND i.anahtar = 'folyo_basildi' AND i.deger = '1') AS folyo,
@@ -177,6 +178,8 @@ function ky_ana_veri(): array {
       'folyo_say' => (int)$r['folyo_say'], 'folyo_kesildi' => (int)$r['folyo_kesildi'],
       'gorsel' => ky_ozel_gorsel_url((string)$r['ozel_gorsel']) ?: ky_gorsel_guvenli((string)$r['urun_gorsel']), // secilen ana gorsel, yoksa ikas resmi
       'kargo_akis' => (string)$r['kargo_akis'],
+      // 'Son gelen' sekmesi (Ahmet 29.12.2026): ikas'ta verilme zamani (ikas sirasi), elle sipariste olusturma; unix saniye
+      'gelis' => (int)$r['ikas_ms'] > 0 ? intdiv((int)$r['ikas_ms'], 1000) : (int)strtotime((string)$r['olusturma']),
     ];
     $sip[count($sip) - 1]['serit'] = ky_is_seridi($sip[count($sip) - 1], $r['etiket_sablon_id'] !== null);
   }

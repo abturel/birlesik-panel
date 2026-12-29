@@ -68,10 +68,12 @@ function ur_parcalar(string $metin): array {
   ];
 }
 
-/** Urun tipi: once icerik (cicek + cikolata + soz tepsisi = komple), sonra kategori, sonra Set Cesidi secimi, sonra anlatim. */
+/** Urun tipi: once icerik, sonra kategori, sonra Set Cesidi secimi, sonra anlatim.
+ *  4'lu (Ahmet 29.12.2026) = cicek + 1 sunumluk + 1 isteme tepsisi (ya da 2. sunumluk) + soz tepsi seti -> cicek + cikolata + soz tepsisi
+ *  ve en az 2 cikolata sunumu. Komple = cicek + cikolata (tek sunum) + soz tepsisi. */
 function ur_tur(string $metin, array $katAdlari, ?string $setCesidi = null): ?string {
   $p = ur_parcalar($metin);
-  if ($p['cicek'] && $p['cikolata'] && $p['soz_tepsi']) return 'komple';
+  if ($p['cicek'] && $p['cikolata'] && $p['soz_tepsi']) return $p['sunum_adet'] >= 2 ? 'dortlu' : 'komple';
   $k = ur_norm(implode(' | ', $katAdlari));
   if (str_contains($k, ' komple soz setleri ')) return 'komple';
   foreach (['2li' => 'ikili', '3lu' => 'uclu', '4lu' => 'dortlu'] as $on => $t) if (str_contains($k, " $on isteme cicegi ve cikolatasi")) return $t;
@@ -269,6 +271,6 @@ function ur_ai_kurallari(): string {
     . "- Karttaki rozetler addan okunur. Çiçek adedi rakamla (2-3 hane) yazılır ve hemen ardından çiçek kelimesi gelir (buket, aranjman, çiçek, gül, şakayık, lilyum, lale, orkide, manolya, papatya); araya yalnızca renk girebilir. Örnek: \"41'li Beyaz Gül Buketi\".\n"
     . "- Çikolata toplamı tek sayı + \"çikolata\" kelimesi: \"80 Çikolatalı\". Madlen/dolgulu ayrımı (60 madlen + 20 dolgulu) adda yazılmaz, açıklamada yazılır.\n"
     . "- Çikolata adedi: her sunumluk ve cam kutu 80 (iki sunumluk 160), isteme tepsisi 36; anlatımdaki farklı adet önceliklidir. Adet bilinmiyorsa uydurma, 'uyarilar'a yaz.\n"
-    . "- Doğru ad örneği: \"41'li Beyaz Gül Buketi ve 80 Çikolatalı Cam Kutu 2'li Set\". Çiçek + çikolata + söz tepsisi birlikteyse Komple Söz Seti'dir (4'lü değil).\n"
+    . "- Doğru ad örneği: \"41'li Beyaz Gül Buketi ve 80 Çikolatalı Cam Kutu 2'li Set\". Çiçek + çikolata (tek sunum) + söz tepsisi Komple Söz Seti'dir; çiçek + sunumluk + isteme tepsisi (ya da ikinci sunumluk) + söz tepsi seti 4'lü settir.\n"
     . "- SEO başlığı (meta_baslik) en fazla 60 karakter; SEO açıklaması (meta_aciklama) 140-155 karakter, ürüne özgü ve doğal.\n";
 }

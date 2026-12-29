@@ -62,7 +62,7 @@ function wa_siparis_kisisel(PDO $pdo, array $s, array $notSatirlari): array {
   foreach ($notSatirlari as $l) $o[] = wa_tek($l);
   $uy = array_filter(array_map('trim', preg_split('/\R/u', (string)$s['uyari_notu']) ?: []), // panelin ic notu (eslesme) mesaja girmez
     static fn($l) => $l !== '' && !preg_match('/^ikas ürünü eşleşmedi:/iu', $l));
-  if ($uy) $o[] = 'Uyarı: ' . implode(' · ', $uy);
+  if ($uy) $o[] = 'Not: ' . implode(' · ', $uy);
   return array_values(array_unique($o));
 }
 
@@ -79,7 +79,7 @@ function wa_ikas_secenekler(array $satir): array {
     }
     $deger = implode(', ', $d); $n = ikas_norm($deger);
     if ($deger === '' || $n === 'false') continue;
-    $o[] = $n === 'true' ? $ad : $ad . ': ' . wa_tek($deger);
+    $o[] = $ad . ': ' . ($n === 'true' ? 'Evet' : wa_tek($deger));
   }
   return $o;
 }
@@ -89,7 +89,7 @@ function wa_ikas_secenekler(array $satir): array {
  * resim: siparisin secili ana gorseli (panel adresi) ya da ikas CDN adresi (paylasim boyutu) ya da ''.
  */
 function wa_paket(PDO $pdo, int $sid): ?array {
-  $sec = 'SELECT s.*, es.kod sablon_kod, es.ad sablon_ad, iu.gorsel_url urun_gorsel, ' . KY_ANA_GORSEL_SQL . ' ozel_gorsel FROM siparisler s
+  $sec = 'SELECT s.*, es.kod sablon_kod, es.ad sablon_ad, iu.gorsel_url urun_gorsel, iu.sku urun_sku, ' . KY_ANA_GORSEL_SQL . ' ozel_gorsel FROM siparisler s
             LEFT JOIN etiket_sablonlari es ON es.id = s.etiket_sablon_id LEFT JOIN ikas_urun iu ON iu.id = s.ikas_urun_id';
   $st = $pdo->prepare("$sec WHERE s.id = ?"); $st->execute([$sid]);
   $ana = $st->fetch(PDO::FETCH_ASSOC);
@@ -99,8 +99,8 @@ function wa_paket(PDO $pdo, int $sid): ?array {
   $ik = $q->fetch(PDO::FETCH_ASSOC) ?: null;
 
   $urunler = []; $musteriNot = [];
-  $ekle = static function (array $s, string $ad, int $adet, string $gorsel, array $notSatirlari) use ($pdo, &$urunler): void {
-    $urunler[] = ['ad' => wa_tek($ad), 'adet' => max(1, $adet), 'resim' => ky_ozel_gorsel_url((string)$s['ozel_gorsel']) ?: wa_resim_url($gorsel), 'satirlar' => wa_siparis_kisisel($pdo, $s, $notSatirlari)];
+  $ekle = static function (array $s, string $ad, int $adet, string $gorsel, array $notSatirlari, string $sku = '') use ($pdo, &$urunler): void {
+    $urunler[] = ['ad' => wa_tek($ad), 'sku' => wa_tek($sku), 'adet' => max(1, $adet), 'resim' => ky_ozel_gorsel_url((string)$s['ozel_gorsel']) ?: wa_resim_url($gorsel), 'satirlar' => wa_siparis_kisisel($pdo, $s, $notSatirlari)];
   };
 
   if ($ik) {
@@ -110,12 +110,12 @@ function wa_paket(PDO $pdo, int $sid): ?array {
     foreach (array_values((array)($ham['orderLineItems'] ?? [])) as $i => $l) $hamSatir[(string)($l['id'] ?? ('s' . $i))] = $l;
     if (trim((string)($ham['note'] ?? '')) !== '') $musteriNot[] = wa_tek((string)$ham['note']);
 
-    $x = $pdo->prepare('SELECT x.ikas_line_id, x.siparis_id, x.urun_id, x.urun_ad, iu.gorsel_url FROM ikas_siparis_satir x
+    $x = $pdo->prepare('SELECT x.ikas_line_id, x.siparis_id, x.urun_id, x.urun_ad, x.urun_sku, iu.gorsel_url FROM ikas_siparis_satir x
                         LEFT JOIN ikas_urun iu ON iu.id = x.urun_id WHERE x.ikas_order_id = ? AND x.iptal = 0 ORDER BY x.id');
     $x->execute([$ik['ikas_order_id']]);
     $sat = $x->fetchAll(PDO::FETCH_ASSOC);
     if (!$sat) { // hepsi iptal: yine de istenen siparis gosterilsin
-      $x = $pdo->prepare('SELECT x.ikas_line_id, x.siparis_id, x.urun_id, x.urun_ad, iu.gorsel_url FROM ikas_siparis_satir x
+      $x = $pdo->prepare('SELECT x.ikas_line_id, x.siparis_id, x.urun_id, x.urun_ad, x.urun_sku, iu.gorsel_url FROM ikas_siparis_satir x
                           LEFT JOIN ikas_urun iu ON iu.id = x.urun_id WHERE x.siparis_id = ? ORDER BY x.id LIMIT 1');
       $x->execute([$sid]); $sat = $x->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -129,39 +129,40 @@ function wa_paket(PDO $pdo, int $sid): ?array {
         if ($s) {
           [$notS, $mn, $na] = wa_notlar((string)$s['notlar']);
           if ($mn !== '') $musteriNot[] = $mn;
-          $ekle($s, $ad, $l ? $adet : ($na ?? 1), (string)($r['gorsel_url'] ?: $s['urun_gorsel']), $notS);
+          $ekle($s, $ad, $l ? $adet : ($na ?? 1), (string)($r['gorsel_url'] ?: $s['urun_gorsel']), $notS, (string)($r['urun_sku'] ?: ($l['variant']['sku'] ?? '')));
           continue;
         }
       }
-      $urunler[] = ['ad' => wa_tek($ad), 'adet' => max(1, $adet), 'resim' => wa_resim_url((string)$r['gorsel_url']), 'satirlar' => $l ? wa_ikas_secenekler($l) : []];
+      $urunler[] = ['ad' => wa_tek($ad), 'sku' => wa_tek((string)($r['urun_sku'] ?: ($l['variant']['sku'] ?? ''))), 'adet' => max(1, $adet), 'resim' => wa_resim_url((string)$r['gorsel_url']), 'satirlar' => $l ? wa_ikas_secenekler($l) : []];
     }
   } else {
     [$notS, $mn, $na] = wa_notlar((string)$ana['notlar']);
     if ($mn !== '') $musteriNot[] = $mn;
-    $ekle($ana, trim((string)$ana['urun_tipi']) !== '' ? (string)$ana['urun_tipi'] : 'Ürün', $na ?? 1, (string)$ana['urun_gorsel'], $notS);
+    $ekle($ana, trim((string)$ana['urun_tipi']) !== '' ? (string)$ana['urun_tipi'] : 'Ürün', $na ?? 1, (string)$ana['urun_gorsel'], $notS, (string)($ana['urun_sku'] ?? ''));
   }
 
-  /* Metin (WhatsApp bicimi: *kalin*) */
+  /* Metin: Ahmet'in WhatsApp'a elle yazdigi bicim (29.12.2026) -> urun adi, SKU, her alan "Baslik" alt satirda "deger";
+     sonra "Sevkiyat Adresi" blogu. Resim + metin tek mesaj (resim aciklamasi). Kalin isaret yok. */
   $no = (string)$ana['siparis_no'];
-  $ikasNo = $ik ? trim((string)($ik['siparis_no_ikas'] ?: $ana['web_siparis_no'])) : trim((string)$ana['web_siparis_no']);
-  $m = ['*Sipariş ' . $no . ($ikasNo !== '' && $ikasNo !== $no ? ' · ikas ' . $ikasNo : '') . '*'];
-  $cok = count($urunler) > 1;
+  $m = [];
   foreach ($urunler as $i => $u) {
-    $m[] = '';
-    $m[] = '*' . ($cok ? ($i + 1) . '. ' : '') . $u['ad'] . '* × ' . $u['adet'];
-    foreach ($u['satirlar'] as $l) $m[] = $l;
+    if ($i) $m[] = '';
+    $m[] = $u['ad'] . ($u['adet'] > 1 ? ' × ' . $u['adet'] . ' adet' : '');
+    if ($u['sku'] !== '') $m[] = $u['sku'];
+    foreach ($u['satirlar'] as $l) {
+      if (preg_match('/^([^:]{2,60}):\s*(.+)$/u', $l, $x)) { $m[] = trim($x[1]); $m[] = trim($x[2]); }
+      else $m[] = $l;
+    }
   }
   $musteriNot = array_values(array_unique(array_filter($musteriNot, 'strlen')));
-  if ($musteriNot) { $m[] = ''; $m[] = '*Müşteri notu:* ' . implode(' ', $musteriNot); }
+  if ($musteriNot) { $m[] = 'Müşteri Notu'; $m[] = implode(' ', $musteriNot); }
 
   $alici = wa_tek((string)$ana['alici_adi']);
   $adres = wa_tek((string)($ana['alici_adres'] ?: $ana['adres']));
   $tel = wa_tel((string)($ana['alici_telefon'] ?: $ana['telefon']));
   if ($alici !== '' || $adres !== '' || $tel !== '') {
-    $m[] = '';
-    if ($alici !== '') $m[] = '*Alıcı:* ' . $alici;
-    if ($adres !== '') $m[] = '*Adres:* ' . $adres;
-    if ($tel !== '') $m[] = '*Telefon:* ' . $tel;
+    $m[] = ''; $m[] = 'Sevkiyat Adresi'; $m[] = '';
+    foreach ([$alici, $adres, $tel] as $x) if ($x !== '') $m[] = $x;
   }
 
   return ['no' => $no, 'metin' => implode("\n", $m),

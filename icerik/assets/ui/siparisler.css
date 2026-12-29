@@ -349,4 +349,12 @@
 .wa-msj:empty { display: none; }
 .wa-msj--hata { color: var(--bugun); }
 .wa-ipucu { color: var(--soluk); font-size: var(--fs-xs); }
-@media (max-width: 600px) { .wa-alt .dg { flex: 1 1 100%; } .wa-r img { width: 96px; height: 96px; } }
+.wa-adim { margin: 0; padding: 0; list-style: none; counter-reset: wa; display: grid; gap: var(--b2); }
+.wa-adim li { counter-increment: wa; display: flex; align-items: center; gap: var(--b3); padding: 8px 10px; border: 1px solid var(--cizgi); border-radius: var(--k-sm); background: var(--yuzey); font-size: var(--fs-sm); }
+.wa-adim li::before { content: counter(wa); flex: 0 0 26px; height: 26px; border-radius: 50%; background: #1e3a8a; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.wa-adim li span { flex: 1; }
+.wa-adim li .dg { flex: 0 0 auto; }
+.wa-adim kbd { font: inherit; font-size: 12px; padding: 0 5px; border: 1px solid var(--cizgi-2); border-radius: 4px; background: var(--zemin-2); }
+.wa-elle summary { cursor: pointer; color: var(--yazi-2); font-size: var(--fs-sm); padding: 6px 0; }
+.wa-elle[open] summary { margin-bottom: var(--b2); }
+@media (max-width: 600px) { .wa-alt .dg { flex: 1 1 100%; } .wa-r img { width: 96px; height: 96px; } .wa-adim li { flex-wrap: wrap; } .wa-adim li .dg { flex: 1 1 100%; justify-content: center; } }

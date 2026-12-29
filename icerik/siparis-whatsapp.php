@@ -2,7 +2,7 @@
 /**
  * Siparisi WhatsApp'a atma (app/whatsapp.php). Giris korumali, yalniz okuma; mesaj gondermez, loglamaz.
  *  POST id + csrf          -> JSON {ok, no, metin, urunler:[{ad, adet, resim, vekil}]}
- *  GET  id + resim=i       -> i. urunun resmi (ikas CDN'den; tarayici CORS'a takilirsa yedek). Adres istemciden alinmaz.
+ *  GET  id + resim=i       -> i. urunun resmi (siparisin ana gorseli diskten, yoksa ikas CDN'den; tarayici CORS'a takilirsa yedek). Adres istemciden alinmaz.
  */
 require __DIR__ . '/app/auth.php';
 require_login();

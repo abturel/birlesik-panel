@@ -88,7 +88,12 @@ try {
                                  WHERE siparis_id=?
                                  ORDER BY id ASC");
             $st->execute([$siparisId]);
-            sga_json($st->fetchAll(PDO::FETCH_ASSOC));
+            $liste = $st->fetchAll(PDO::FETCH_ASSOC);
+            $ana = 0; // siparise ozel ana gorsel (migration 023)
+            try { $a = $pdo->prepare("SELECT ana_gorsel_id FROM siparisler WHERE id=?"); $a->execute([$siparisId]); $ana = (int)$a->fetchColumn(); } catch (Throwable $e) {}
+            foreach ($liste as &$g) $g['ana'] = (int)$g['id'] === $ana ? 1 : 0;
+            unset($g);
+            sga_json($liste);
         }
 
         sga_json([]);
@@ -97,6 +102,19 @@ try {
     if ($method === 'POST') {
         $siparisId = (int)($_POST['siparis_id'] ?? 0);
         if ($siparisId <= 0) sga_json(['hata' => 'Sipariş ID bulunamadı.'], 400);
+
+        // Ana gorsel sec / kaldir (gorsel_id=0): listede, personelde, WhatsApp'ta ikas resmi yerine gosterilir. ikas cekimi dokunmaz.
+        if (($_POST['eylem'] ?? '') === 'ana') {
+            $gid = (int)($_POST['gorsel_id'] ?? 0);
+            if ($gid > 0) {
+                $c = $pdo->prepare("SELECT 1 FROM siparis_gorselleri WHERE id=? AND siparis_id=?");
+                $c->execute([$gid, $siparisId]);
+                if (!$c->fetchColumn()) sga_json(['hata' => 'Görsel bu siparişe ait değil.'], 400);
+            }
+            $pdo->prepare("UPDATE siparisler SET ana_gorsel_id=? WHERE id=?")->execute([$gid > 0 ? $gid : null, $siparisId]);
+            try { logKaydet($pdo, 'siparis_ana_gorsel', $siparisId, $gid > 0 ? 'Ana görsel seçildi' : 'Ana görsel kaldırıldı (ikas resmi)'); } catch (Throwable $e) {}
+            sga_json(['ok' => 1, 'ana' => $gid]);
+        }
         if (empty($_FILES['image']) || !is_uploaded_file($_FILES['image']['tmp_name'])) {
             sga_json(['hata' => 'Yüklenecek görsel bulunamadı.'], 400);
         }
@@ -153,6 +171,7 @@ try {
         if (!$row) sga_json(['ok' => 1]);
 
         $pdo->prepare("DELETE FROM siparis_gorselleri WHERE id=?")->execute([$id]);
+        try { $pdo->prepare("UPDATE siparisler SET ana_gorsel_id=NULL WHERE id=? AND ana_gorsel_id=?")->execute([(int)$row['siparis_id'], $id]); } catch (Throwable $e) {}
 
         $path = dirname(__DIR__) . '/' . ltrim((string)$row['dosya_yolu'], '/');
         $base = realpath(dirname(__DIR__) . '/uploads/siparis-gorselleri');

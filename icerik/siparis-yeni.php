@@ -5,6 +5,7 @@
  *  - Urun: ikas katalogu + Urun esleme (modules/atolye/api/ikas_urun.php). Secilince parcalar, folyolar, kategori, cikolata adedi urunden.
  *  - Folyolar siparis bazinda eklenip cikarilir (yeni sipariste folyo_listesi; duzenlemede siparis_folyo.php). Urunun genel eslemesi degismez.
  *  - Elle girilenler: cift isimleri, tarih, alici, notlar, oncelik, konsept rengi, etiket sablonu, gorseller.
+ *  - Ana gorsel (migration 023): yuklenen gorsellerden biri secilirse ikas urun resmi yerine gosterilir (siparis_gorselleri.php eylem=ana).
  */
 require __DIR__ . '/app/auth.php';
 require_login();
@@ -147,6 +148,7 @@ ky_ui_baslat($s ? 'Siparişi düzenle' : 'Yeni sipariş', 'siparisler');
         <div class="sy-gorsel">
           <div class="sy-birak" tabindex="0" data-birak><?= ky_ui_ikon('arti') ?><b>Görsel ekle</b><small>Bırak, seç ya da Ctrl+V ile yapıştır · JPG, PNG, WebP</small><input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden data-dosya></div>
           <div class="sy-gorseller" data-gorseller></div>
+          <p class="sy-ipucu" data-ana-not hidden>Ürün resmi yanlışsa bir görseli <b>Ana görsel</b> seç: listede, personel ekranında ve WhatsApp'ta ikas resminin yerine o görünür. ikas'tan yeniden çekim bu seçimi değiştirmez; seçim yoksa ikas resmi kullanılır.</p>
         </div>
       </section>
     </div>

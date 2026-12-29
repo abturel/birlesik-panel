@@ -86,10 +86,10 @@ function wa_ikas_secenekler(array $satir): array {
 
 /**
  * Paket: ['no','metin','urunler'=>[['ad','adet','resim']]] ya da null (siparis yok).
- * resim: ikas CDN adresi (paylasim boyutu) ya da ''.
+ * resim: siparisin secili ana gorseli (panel adresi) ya da ikas CDN adresi (paylasim boyutu) ya da ''.
  */
 function wa_paket(PDO $pdo, int $sid): ?array {
-  $sec = 'SELECT s.*, es.kod sablon_kod, es.ad sablon_ad, iu.gorsel_url urun_gorsel FROM siparisler s
+  $sec = 'SELECT s.*, es.kod sablon_kod, es.ad sablon_ad, iu.gorsel_url urun_gorsel, ' . KY_ANA_GORSEL_SQL . ' ozel_gorsel FROM siparisler s
             LEFT JOIN etiket_sablonlari es ON es.id = s.etiket_sablon_id LEFT JOIN ikas_urun iu ON iu.id = s.ikas_urun_id';
   $st = $pdo->prepare("$sec WHERE s.id = ?"); $st->execute([$sid]);
   $ana = $st->fetch(PDO::FETCH_ASSOC);
@@ -100,7 +100,7 @@ function wa_paket(PDO $pdo, int $sid): ?array {
 
   $urunler = []; $musteriNot = [];
   $ekle = static function (array $s, string $ad, int $adet, string $gorsel, array $notSatirlari) use ($pdo, &$urunler): void {
-    $urunler[] = ['ad' => wa_tek($ad), 'adet' => max(1, $adet), 'resim' => wa_resim_url($gorsel), 'satirlar' => wa_siparis_kisisel($pdo, $s, $notSatirlari)];
+    $urunler[] = ['ad' => wa_tek($ad), 'adet' => max(1, $adet), 'resim' => ky_ozel_gorsel_url((string)$s['ozel_gorsel']) ?: wa_resim_url($gorsel), 'satirlar' => wa_siparis_kisisel($pdo, $s, $notSatirlari)];
   };
 
   if ($ik) {
@@ -175,6 +175,15 @@ function wa_paket(PDO $pdo, int $sid): ?array {
 function wa_resim_indir(PDO $pdo, int $sid, int $i): ?array {
   $p = wa_paket($pdo, $sid);
   $u = $p['urunler'][$i]['resim'] ?? '';
+  $yerel = ky_atolye_url('uploads/siparis-gorselleri/');
+  if ($u !== '' && str_starts_with($u, $yerel)) { // siparise ozel ana gorsel: diskten (yalniz o klasor)
+    $yol = ky_ozel_gorsel_yol('uploads/siparis-gorselleri/' . substr($u, strlen($yerel)));
+    $f = $yol !== '' ? __DIR__ . '/../modules/atolye/' . $yol : '';
+    $bin = $f !== '' && is_file($f) && filesize($f) <= 8 * 1024 * 1024 ? (string)file_get_contents($f) : '';
+    $bilgi = $bin !== '' ? @getimagesizefromstring($bin) : false;
+    $mime = is_array($bilgi) ? (string)($bilgi['mime'] ?? '') : '';
+    return in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true) ? [$bin, $mime] : null;
+  }
   if ($u === '' || !preg_match('~^https://cdn\.myikas\.com/images/[0-9a-f-]{36}/[0-9a-f-]{36}/image_\d{2,4}\.webp$~i', $u)) return null;
   $ch = curl_init($u);
   $bin = '';

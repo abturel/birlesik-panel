@@ -163,8 +163,12 @@
     gKutu.innerHTML = D.gorseller.map((g, i) => `<figure class="sy-g">
         <a href="${e(g.url)}" target="_blank" rel="noopener"><img src="${e(g.url)}" alt="Sipariş görseli ${i + 1}"></a>
         <figcaption>${g.id ? `<span>${e(g.not || 'not yok')}</span>` : `<input placeholder="Not (örn. dekont, müşteri onayı)" value="${e(g.not)}" data-gn="${i}" maxlength="500">`}</figcaption>
-        <button type="button" class="sy-x" data-gs="${i}" aria-label="Görseli kaldır">${ikon('arti')}</button></figure>`).join('');
+        <button type="button" class="sy-x" data-gs="${i}" aria-label="Görseli kaldır">${ikon('arti')}</button>
+        <button type="button" class="sy-ana-b${g.ana ? ' on' : ''}" data-ga="${i}" aria-pressed="${g.ana ? 'true' : 'false'}" title="Listede, personel ekranında ve WhatsApp'ta ürün resmi yerine bu görünür">${g.ana ? ikon('tik') + 'Ana görsel' : 'Ana görsel yap'}</button></figure>`).join('');
+    const n = f.querySelector('[data-ana-not]'); if (n) n.hidden = !D.gorseller.length;
   }
+  // Ana gorsel (migration 023): ikas resmi yerine gosterilir; ikas'tan yeniden cekim degistirmez. gid 0 = kaldir (ikas resmi)
+  const gAna = (sid, gid) => { const fd = new FormData(); fd.append('siparis_id', sid); fd.append('eylem', 'ana'); fd.append('gorsel_id', gid); return api('siparis_gorselleri.php', { metod: 'POST', form: fd }); };
   const gEkle = async dosyalar => {
     for (const d of dosyalar) {
       if (!/^image\/(jpeg|png|webp)$/.test(d.type)) { hata('Yalnız JPG, PNG veya WebP.'); continue; }
@@ -180,12 +184,21 @@
     try {
       const r = await api('siparis_gorselleri.php?siparis_id=' + S.id);
       const l = Array.isArray(r) ? r : (r.gorseller || r.data || []);
-      D.gorseller = l.map(g => ({ id: g.id, url: C.atolye + String(g.dosya_yolu || '').replace(/^\/+/, ''), not: g.not_metni || '' }));
-      gorselCiz();
+      D.gorseller = l.map(g => ({ id: g.id, url: C.atolye + String(g.dosya_yolu || '').replace(/^\/+/, ''), not: g.not_metni || '', ana: +g.ana === 1 }));
+      gorselCiz(); bilgiCiz();
     } catch (_) { }
   }
   gKutu.addEventListener('input', ev => { const i = ev.target.dataset.gn; if (i != null) D.gorseller[+i].not = ev.target.value; });
   gKutu.addEventListener('click', async ev => {
+    const a = ev.target.closest('[data-ga]');
+    if (a) {
+      const g = D.gorseller[+a.dataset.ga], yeni = !g.ana;
+      if (g.id) { // duzenleme: hemen kaydedilir
+        a.disabled = true;
+        try { await gAna(S.id, yeni ? g.id : 0); bildir(yeni ? 'Ana görsel seçildi' : 'Ana görsel kaldırıldı · ikas resmi kullanılacak'); await gMevcut(); } catch (er) { hata(er.message); a.disabled = false; }
+      } else { D.gorseller.forEach(x => { x.ana = false; }); g.ana = yeni; gorselCiz(); }
+      return;
+    }
     const b = ev.target.closest('[data-gs]'); if (!b) return; const g = D.gorseller[+b.dataset.gs];
     if (g.id) { if (!confirm('Görsel siparişten silinsin mi?')) return; try { await api('siparis_gorselleri.php?id=' + g.id, { metod: 'DELETE' }); await gMevcut(); } catch (er) { hata(er.message); } }
     else { D.gorseller.splice(+b.dataset.gs, 1); gorselCiz(); }
@@ -293,7 +306,10 @@
         const gh = [];
         for (let i = 0; i < D.gorseller.length; i++) {
           btn.textContent = `Görsel yükleniyor ${i + 1}/${D.gorseller.length}…`;
-          try { await gYukle(sid, D.gorseller[i].dosya, D.gorseller[i].not); } catch (er) { gh.push(er.message); }
+          try {
+            const y = await gYukle(sid, D.gorseller[i].dosya, D.gorseller[i].not);
+            if (D.gorseller[i].ana && y.id) await gAna(sid, y.id);
+          } catch (er) { gh.push(er.message); }
         }
         if (gh.length) r.gorsel_hata = gh;
       }

@@ -771,6 +771,7 @@ function ikas_calistir(array $o = []): array {
       $sonMs = (int)ikas_ayar('son_basarili_ms', '0');
       $basMs = $gun !== null || $sonMs === 0 ? (time() - ($gun ?? 30) * 86400) * 1000 : $sonMs - 15 * 60 * 1000; // son esitlemeden 15 dk geriye ortusme
       $baslangic = (int)(microtime(true) * 1000);
+      try { ikas_merchant_id(true); } catch (Throwable $e) { error_log('ikas merchant: ' . $e->getMessage()); } // urun resmi adresi icin (canlida urun katalogu cekilmemis olabilir; yalniz okuma)
       $liste = ikas_siparisleri_cek($basMs);
     }
     $r = ikas_esitle($pdo, $liste, $kuru);

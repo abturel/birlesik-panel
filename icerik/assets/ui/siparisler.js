@@ -147,13 +147,15 @@
 })();
 
 /* ---- ürün görseli: tıklayınca büyük (yedek: gorsel.js) ---- */
-(function () {
-  var d = document.getElementById('gl-dlg'); if (!d || !d.showModal) return;
+(function () { // pencere (gl-dlg) betikten sonra geldigi icin tiklama aninda aranir
   document.addEventListener('click', function (e) {
-    var k = e.target.closest('.ug[data-buyuk]'); if (!k) return;
-    e.stopPropagation();
-    document.getElementById('gl-img').src = k.dataset.buyuk; document.getElementById('gl-img').alt = k.dataset.ad || '';
+    var d = document.getElementById('gl-dlg');
+    if (d && e.target === d) { d.close(); return; }
+    var k = e.target.closest('.ug[data-buyuk]'); if (!k || !d || !d.showModal) return;
+    e.stopPropagation(); e.preventDefault(); // satirin detay panelini acmasin (yakalama asamasi)
+    var img = document.getElementById('gl-img'), kucuk = k.dataset.buyuk, buyuk = kucuk.replace(/\/image_\d{2,4}\.webp$/, '/image_1080.webp');
+    img.src = kucuk; img.alt = k.dataset.ad || ''; // once onbellekteki kucuk, sonra buyuk surum
+    if (buyuk !== kucuk) { var y = new Image(); y.onload = function () { if (img.src === kucuk || img.src.indexOf(kucuk) >= 0) img.src = buyuk; }; y.src = buyuk; }
     document.getElementById('gl-ad').textContent = k.dataset.ad || ''; d.showModal();
-  });
-  d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+  }, true);
 })();
